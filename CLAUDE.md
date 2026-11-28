@@ -6,7 +6,9 @@ Browser arcade game, one codebase for phone, tablet and desktop. Modern remake o
 ## Source of truth
 - `docs/PRD.md` — what we build and why (requirement IDs F-xx, T-xx, S-xx).
 - `docs/DESIGN.md` — how each stage plays, controls, tuning numbers, architecture, ticket list (T1–T14).
-- Read both before every ticket. If a number is missing, add it to `src/state/tuning.ts` and say so; never hard-code it in stage code.
+- `docs/NOTES_FOR_CLAUDE.md` — project memory: history of t1–t21, Phaser 4 gotchas, how the owner likes to work. Read it at the start of every session and update it at the end of each ticket.
+- `SETUP.md` — how to set the project up on a new computer.
+- Read the PRD and DESIGN before every ticket. If a number is missing, add it to `src/state/tuning.ts` and say so; never hard-code it in stage code.
 
 ## Stack (do not change without asking)
 - Vite + React + TypeScript (strict) + Phaser 4 (pin the exact 4.2.x version in package.json).
