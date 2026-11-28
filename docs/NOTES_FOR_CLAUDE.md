@@ -7,7 +7,9 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 ## How the owner likes to work
 - **Merge only when asked.** Build each ticket on its own branch (`t<N>-<name>`), push, and give the
   Vercel preview link. Merge to `main` only when the owner explicitly says "merge".
-- **The owner plays the production site** (the Vercel URL deployed from `main`), not branch previews.
+- **The owner plays the production site**, https://critical-mass-smoky.vercel.app (Vercel project
+  `critical-mass` on Lucas's account, deployed from `main`), not branch previews. The old
+  critical-mass-seven.vercel.app is retired.
   After pushing a branch, say plainly: "production won't have this until it's merged". Before debugging
   a "still broken" report, check `git log origin/main` against HEAD and ask which URL they're on.
 - **Keep the tutorial in sync.** When a main game mechanic changes (stage, control, weapon, rule, flow),
