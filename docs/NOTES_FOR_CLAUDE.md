@@ -73,3 +73,76 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - A touch pause button.
 - Different hangar / level music.
 - More characters later.
+
+## Who you're working with
+- The game is **Lucas's** (the owner). His dad helped set things up and ran the early sessions. Lucas
+  types fast and casually (typos, voice dictation, long run-on requests with several asks in one
+  message): read the whole message, split it into a list, and do every item. Confirm the list in the
+  plan so nothing is missed.
+- **Be careful with tokens.** He said "you are killing my tokens" during a long music bug hunt. Don't
+  re-debug things that may already work: first check whether he's on the live site and whether the fix
+  is merged (see "production site" above). Keep reports short and plain: what changed, what to test.
+- He tests on his phone and on a computer. Every change must work with touch and with keyboard.
+
+## Decisions and corrections (so they aren't repeated)
+Things he asked for, changed his mind on, or rejected. Follow these unless he says otherwise.
+
+**Look and feel**
+- Pixel art was tried and dropped ("illegible on real screens"): clean vector style, 1280×720,
+  antialiased. All text in the React overlay, never on the canvas.
+- Five levels, each a biome with its own look: swamp, desert, coldfront (pine forest), snow, moon. Each
+  level has its own buildings, vehicles, troop kits and hangar crew. Background layers are detailed
+  (forests, lakes, mountains).
+- Jets look like real 2D fighter jets. Enemy jets on the Moon are UFOs. Blue-side jets in dogfights are
+  grey fighters with a little blue, not solid blue.
+- Soldiers wear real regional military kit with only a tiny blue or red patch, not blue/red outfits.
+  Variety between soldiers: "different but not too different".
+- Swamp vehicle: an original heavy "hauler" (he named a vehicle from another game; we made an original
+  one). Desert: a camo humvee with a gunner on top.
+- Our side is blue and on the left; the enemy is red and on the right. Background troops and dogfights
+  are scenery the player can't interact with.
+
+**Flow**
+- No mission briefing pop-ups, no "4 missions" screen, no "launch spare" step, no MISSION COMPLETE
+  screen. Leaving the hangar flows straight into gameplay with no fade to black (crossfade).
+- Selecting a level shows it on the start screen; it doesn't start the mission right away.
+- The silo strike was removed and replaced by the ground assault: you eject and fight on foot to a
+  button (press T via a pop-up, not walk-into).
+- End of a level: a short result card (score, medal), then back to the menu.
+- The impact clock was given +50% time because levels felt too rushed.
+
+**Plane and attack run**
+- The plane takes 3 hits. Its movement is smooth with momentum, pitching up and down like real planes.
+- Player bullets fly straight forward (they don't follow the plane up and down).
+- Tanks aim their turret at you but fire one shot at a time, roughly every 10 seconds, not 3 at once.
+- Bombs can hit planes, look like real bombs, explode properly, and have a red marker showing where
+  they'll land. Bombs home in on a tank if they land within about a tank's width of it.
+- Destroyed planes fall and blow up; tanks blow up; buildings animate when they shoot.
+
+**Ground assault**
+- Enemies stand only on open ground (never on or in front of crates), never overlap, and there are
+  fewer of them. Everyone sits properly on the ground (no floating).
+- Enemy guns are only black pistols, shotguns, SMGs, machine guns and assault rifles (no snipers or
+  rockets for enemies).
+- You start with only the Service Pistol. Other guns are bought in the daily store (different for each
+  player, rarer guns show up less) or granted by a medal, but only a medal newly earned from then on
+  (no back-pay for old medals).
+- Credits come only from Endless mode: every enemy is 100 points, every 1000 points pays 5 credits.
+- Sandbags are low enough to shoot over. Grenades are aimed with a red landing marker. Deaths are
+  ragdolls.
+- Inventory has a Plane row and a Soldier row (Guns, Side tools, Armor). Characters were asked for, then
+  removed again "for right now" except the starter: don't bring them back unless he asks.
+
+**Sound**
+- Music must start with the game and keep playing. When paused it gets quieter, not silent. In the
+  hangar after a level, the battle music stops.
+- Sound effects he wants: jet engine (louder on boost), a whoosh when passing planes, explosions, all
+  mixed together with the music.
+- Voice lines and the blue word pop-ups ("ENGAGE" etc.) were tried and removed. Crew chatter is
+  background babble only: no text bubbles, no spoken lines.
+- The menu music is a tense orchestral war march (he referenced other games' menu music; ours is an
+  original composition).
+
+**Mobile**
+- Touch controls show labels for what each button does, and touch buttons only appear on touch devices.
+- Moving and shooting at the same time must work on touch (multi-touch).
