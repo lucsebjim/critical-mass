@@ -49,7 +49,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
       'After the run you eject and land on foot. Fight to the bunker; at the big red button, press T (tap the pop-up on touch).',
       '{move} to walk and crouch, {action} or up to jump, {fire} to shoot. You can take 5 hits.',
       'Hold H (Y on a pad, GUNS on touch) to pick from the 4 guns you carry.',
-      'Crouch next to a crate or sandbags to take cover; hold fire to pop up and shoot over it.',
+      'Crouch next to sandbags to take cover; hold fire to pop up and shoot over them.',
     ],
   },
   {
@@ -58,7 +58,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
       'J uses your side tool (RB on a pad, ITEM on touch); Q switches.',
       'Hold J to aim a grenade, firebomb or smoke: a red marker shows where it lands. Hold longer to throw farther, release to throw.',
       'A red ring on a live grenade is the blast: get out of it. Enemies cannot see or shoot through smoke.',
-      'Sandbags are low: you can shoot soldiers over them.',
+      'Keep your distance: walk up to an enemy and he kicks you down and shoots you (2 hits).',
     ],
   },
   {

@@ -33,7 +33,7 @@ export interface DifficultyTuning {
 
 export const TUNING: Record<Difficulty, DifficultyTuning> = {
   tutorial: {
-    timeToImpact: 360,
+    timeToImpact: 390, // t24: +30 s for the longer attack run and ground level
     startingPlanes: 7,
     groundContactCrash: false,
     enemyFireRate: 0.4,
@@ -44,7 +44,7 @@ export const TUNING: Record<Difficulty, DifficultyTuning> = {
     scoreMultiplier: 1,
   },
   cadet: {
-    timeToImpact: 270,
+    timeToImpact: 300,
     startingPlanes: 5,
     groundContactCrash: false,
     enemyFireRate: 0.7,
@@ -55,7 +55,7 @@ export const TUNING: Record<Difficulty, DifficultyTuning> = {
     scoreMultiplier: 1,
   },
   pilot: {
-    timeToImpact: 225,
+    timeToImpact: 250,
     startingPlanes: 4,
     groundContactCrash: true,
     enemyFireRate: 1.0,
@@ -66,7 +66,7 @@ export const TUNING: Record<Difficulty, DifficultyTuning> = {
     scoreMultiplier: 1.5,
   },
   suicidal: {
-    timeToImpact: 180,
+    timeToImpact: 200,
     startingPlanes: 3,
     groundContactCrash: true,
     enemyFireRate: 1.3,
@@ -161,8 +161,8 @@ export const HANGAR = {
 export const ATTACK_RUN = {
   /** Auto-scroll speed, px/s (80 × WORLD_SCALE). */
   scrollSpeed: 267,
-  /** Stage duration, seconds. */
-  duration: 45,
+  /** Stage duration, seconds (t24: was 45). */
+  duration: 60,
   /** Minimum altitude, px (8 × WORLD_SCALE). */
   altitudeMin: 27,
   /** Maximum altitude, px (150 × WORLD_SCALE). */
@@ -393,7 +393,7 @@ export const GROUND = {
   /** Invulnerable seconds after a hit. */
   hitInvuln: 1.1,
   /** Level length (px) from the landing zone to the launch-control bunker. */
-  levelLength: 5200,
+  levelLength: 7000, // t24: was 5200
   /** Rolling hills: total rise between the lowest and highest ground point, px. */
   hillHeight: 36,
   /** Walk speed px/s, acceleration (1/s easing), gravity px/s², jump speed px/s. */
@@ -432,12 +432,12 @@ export const GROUND = {
   enemyFireInterval: 1.5,
   enemyBulletSpeed: 560,
   enemyWalk: 70,
-  /** Machine-gun nests: count per level, hit points, burst size, burst gap s, shot gap s. */
-  nests: 2,
-  nestHp: 14,
-  nestBurst: 4,
-  nestBurstGap: 2.2,
-  nestShotGap: 0.12,
+  /** Gun posts (t24, replace the old static machine-gun nests): a machine gunner dug in behind
+   *  a sandbag wall near the bunker. Count per level, and the wall's width, px. */
+  posts: 2,
+  postWallW: 120,
+  /** Low sandbag walls along the way (cover for the player; crates and barrels were removed in t24). */
+  walls: 4,
   /** Auto-aim: max vertical angle toward a target in front, rad. */
   autoAimAngle: 0.42,
   /** Credits: per enemy soldier, per nest, for pressing the button. */
@@ -447,7 +447,7 @@ export const GROUND = {
   endlessMaxScale: 2.2,
   /** Score: per kill, per nest, for pressing the button. */
   scoreKill: 250,
-  scoreNest: 750,
+  scoreNest: 750, // a gun-post gunner
   scoreButton: 5000,
   /** Distance from the button that lets the soldier press it, px. */
   buttonReach: 70,
@@ -584,10 +584,16 @@ export const FOE_AI = {
   rushStop: 120,
   /** A crouched soldier this close to a crate/sandbags counts as in cover. */
   coverGap: 30,
-  /** Troops keep at least this far from each other and from the player. */
+  /** Troops keep at least this far from each other. The player can't walk through them. */
   personalSpace: 72,
-  /** …and this far from a machine-gun nest. */
-  nestSpace: 110,
+  /** Close combat (t24): walking up to a soldier gets you kicked down (ragdoll, 1 hit) and shot
+   *  while down (1 more hit). Reach between centres px, kick throw speed px/s, seconds before
+   *  the shot, seconds on the ground before getting up, and the kicker's cooldown s. */
+  kickRange: 64,
+  kickThrow: 520,
+  kickShotDelay: 0.35,
+  knockdownTime: 1.0,
+  kickCooldown: 2.5,
 } as const;
 
 /** Side items (J). Speeds px/s, gravity px/s², radii px. */
