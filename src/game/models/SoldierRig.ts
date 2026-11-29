@@ -113,7 +113,7 @@ function solve(face: 1 | -1, p: SoldierPose): Solved {
     if (p.move > 0.05) {
       const ph = p.walk + off;
       const stride = (2.4 + 0.9 * p.move) * (1 - c * 0.35);
-      foot = { x: Math.sin(ph) * stride, y: -Math.max(0, Math.cos(ph)) * 1.5 * p.move };
+      foot = { x: Math.sin(ph) * stride, y: -Math.max(0, Math.cos(ph)) * 2.1 * p.move }; // t28: higher step
     } else {
       foot = { x: i === 0 ? 1.2 + c * 1.4 : -1.0 - c * 1.3, y: 0 };
     }
@@ -133,6 +133,8 @@ function solve(face: 1 | -1, p: SoldierPose): Solved {
   const up = (len: number): P => ({ x: hip.x + Math.sin(lean) * len, y: hip.y - Math.cos(lean) * len });
   const shoulder = up(6.6);
   const head = up(9.0);
+  // t28: the head bobs a little with the stride.
+  head.y += Math.sin(p.walk * 2) * 0.12 * p.move;
 
   // Gun: along the aim, held low while relaxed, tipped down while reloading or throwing.
   let gunAng = localAim(face, p.aim);
@@ -141,9 +143,11 @@ function solve(face: 1 | -1, p: SoldierPose): Solved {
   if (p.throwT !== null) gunAng = 1.1;
   const dir = { x: Math.cos(gunAng), y: Math.sin(gunAng) };
   const kick = p.recoil * 1.3;
+  // t28: the gun sways with each step and drifts a touch with breathing.
+  const sway = Math.sin(p.walk * 2 + 0.6) * 0.28 * p.move + Math.sin(p.time * 1.7) * 0.06;
   const gunAt: P = {
     x: shoulder.x + 1.1 + Math.cos(gunAng) * 0.6 - dir.x * kick,
-    y: shoulder.y + 2.1 + Math.sin(gunAng) * 0.6 - dir.y * kick,
+    y: shoulder.y + 2.1 + Math.sin(gunAng) * 0.6 - dir.y * kick + sway,
   };
   const short = p.gun === 'pistol';
   const rearHand = gunAt;
@@ -247,7 +251,14 @@ export function drawSoldierRig(
     const L = s.legs[i];
     t.line(shade, 2.3, s.hip.x, s.hip.y, L.knee.x, L.knee.y, al);
     t.line(shade, 2.1, L.knee.x, L.knee.y, L.foot.x, L.foot.y, al);
-    t.line(pal.dark, 1.5, L.foot.x - 0.4, L.foot.y - 0.3, L.foot.x + 1.3, L.foot.y - 0.3, al); // boot
+    // Cargo pocket halfway down the thigh, knee pad, laced boot with a heavy sole (t28).
+    const mx = (s.hip.x + L.knee.x) / 2, my = (s.hip.y + L.knee.y) / 2;
+    t.line(pal.dark, 1.4, mx - 0.1, my - 0.4, mx + 0.15, my + 0.5, 0.35 * al);
+    if (i === 0) t.circle(pal.gear, L.knee.x + 0.35, L.knee.y, 0.8, al);
+    const bootTop = { x: L.knee.x + (L.foot.x - L.knee.x) * 0.72, y: L.knee.y + (L.foot.y - L.knee.y) * 0.72 };
+    t.line(pal.dark, 2.2, bootTop.x, bootTop.y, L.foot.x, L.foot.y - 0.2, al);
+    t.line(pal.dark, 1.6, L.foot.x - 0.5, L.foot.y - 0.35, L.foot.x + 1.5, L.foot.y - 0.35, al);
+    t.line(0x14110e, 0.5, L.foot.x - 0.6, L.foot.y + 0.25, L.foot.x + 1.6, L.foot.y + 0.25, al);
   };
   leg(1, pal.dark);
 
@@ -279,5 +290,7 @@ export function drawSoldierRig(
   const fElbow = ik(s.shoulder, s.frontHand, UPPER, FORE, p.throwT !== null ? -1 : 1);
   t.line(pal.uniform, 1.8, s.shoulder.x, s.shoulder.y, fElbow.x, fElbow.y, al);
   t.line(pal.uniform, 1.7, fElbow.x, fElbow.y, s.frontHand.x, s.frontHand.y, al);
-  t.circle(pal.skin, s.frontHand.x, s.frontHand.y, 0.55, al);
+  // Gloved hands (bare in a spacesuit you'd see the suit glove: same idea).
+  t.circle(pal.headgear === 'spacesuit' ? pal.uniform : pal.dark, s.frontHand.x, s.frontHand.y, 0.62, al);
+  t.circle(pal.uniform, fElbow.x, fElbow.y, 0.5, 0.6 * al); // sleeve fold at the elbow
 }

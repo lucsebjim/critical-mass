@@ -1,6 +1,6 @@
 # Notes for Claude: project memory
 
-Context carried over from the sessions that built t1–t27, so work can continue on any computer.
+Context carried over from the sessions that built t1–t28, so work can continue on any computer.
 CLAUDE.md has the rules; `docs/PRD.md` and `docs/DESIGN.md` have the design. This file has what those
 don't: history, gotchas and how the owner likes to work. Keep it up to date at the end of each ticket.
 
@@ -102,12 +102,14 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   of boxes; desert = domed sand-brick houses in the spirit of a famous desert movie planet (made an
   original design), 2 stories, interiors taken over by the military.
 
+- **t28:** looks (see DESIGN "t28"): soldier details and faces, gun rails/slings/sights, walk
+  bob and gun sway, shell casings, glowing tracers, rocket smoke, 5 dogfight groups with loops,
+  dives, furballs, bomber formations and flak, also in the ground-assault sky.
+
 ## Planned tickets (Lucas asked for these on Nov 28; build in order)
 
 Lucas said: when one is done, go straight on to the next (each on its own branch stacked on the
 previous one, pushed with a preview link; still merge only when he says "merge").
-- **t28 Looks:** more realistic soldiers and guns, better animations, bigger background dogfights
-  (more planes doing different things), better-looking bullets.
 - **t29 New rides:** Swamp reward = a Chinook helicopter (more durable; AI companions land with you
   and help fight). Moon reward = a UFO (faster; summons aliens that distract enemies on the ground).
   These replace those levels' current plane-part rewards.
