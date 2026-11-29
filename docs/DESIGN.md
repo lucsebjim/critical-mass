@@ -288,8 +288,8 @@ tests/           # Vitest unit tests
 | t23 | Tutorial first slide fixed (one strike per level), touch pause button, tutorial Back / Next always visible | Done |
 | t24 | Ground fixes: gun posts replace nests, no crates/barrels, no pushing, kick knockdown, longer ground and attack run | Done (not merged yet) |
 | t25 | Enterable buildings (wall fades inside, enemies busy inside grab guns when they notice you) and stealth | Done (not merged yet) |
-| t26 | Store and guns: tiered daily offers, everyone back to the Service Pistol (no refund), no guns from levels, hide locked guns | This ticket |
-| t27 | Building looks: per-biome houses and bases (desert: 2-story domed sand-brick houses), stairs, detailed military-occupied interiors | Planned |
+| t26 | Store and guns: tiered daily offers, everyone back to the Service Pistol (no refund), no guns from levels, hide locked guns | Done (not merged yet) |
+| t27 | Building looks: per-biome houses and bases (desert: 2-story domed sand-brick houses), stairs, detailed military-occupied interiors | This ticket |
 | t28 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Planned |
 | t29 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Planned |
 
@@ -433,4 +433,27 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   are kept, nothing is refunded (Lucas's choice).
 - **No guns from levels** (`grantMedalGun` removed); medals still unlock plane parts.
 - The Guns page lists only guns you own (no locked list); the store shows what's available.
+
+## t27 — Building looks
+
+Drawing lives in `src/game/models/GroundBuildings.ts`; the style is the biome's `building.kind`.
+
+| Biome | Style | Notes |
+| --- | --- | --- |
+| Cold Front (`block`) | Concrete barracks | Block walls, flat roof with vents and a sandbag lookout, camo netting |
+| Black Bayou (`cabin`) | Plank shack | Short stilts, porch boards, rusty corrugated tin roof |
+| Red Dunes (`adobe`) | Two-story sand-brick house | Rounded corners, arched doors and windows, two domes, vent pipe, rigged antenna; stairs inside to a second floor |
+| White Out (`logcabin`) | Log cabin | Stacked logs with log ends, steep snowy roof, chimney |
+| Far Side (`dome`) | Moon base module | Panelled hull, hazard stripe, glass dome, dish antenna, airlock lights |
+
+- **Military-occupied interiors:** sandbagged back windows, ceiling lamps, gun racks, plus clutter
+  placed where nobody works: ammo crate stacks, a pinned battle map, field radios, cots with
+  bedrolls, lockers, jerrycans, a red faction banner; the Red Dunes house also has pots and a rug.
+  Sandbags are piled under some front windows too.
+- **Second floor (Red Dunes):** stairs (`GBuilding.stairs`, a ramp in `supportY`) from just inside
+  the left door up to a slab (`GBuilding.upper`, also a `slab` box: you stand on it, it blocks
+  bullets and sight, enemies ignore it for movement). One soldier is upstairs (`Enemy.upper`) and
+  stays on that floor. You can also jump up through the slab from below.
+- Sight now needs a clear line (`blocked`): sandbags hide a crouched player, floors block sight,
+  and soldiers inside a building don't shoot through floors.
 

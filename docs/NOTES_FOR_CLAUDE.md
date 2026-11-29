@@ -1,6 +1,6 @@
 # Notes for Claude: project memory
 
-Context carried over from the sessions that built t1–t26, so work can continue on any computer.
+Context carried over from the sessions that built t1–t27, so work can continue on any computer.
 CLAUDE.md has the rules; `docs/PRD.md` and `docs/DESIGN.md` have the design. This file has what those
 don't: history, gotchas and how the owner likes to work. Keep it up to date at the end of each ticket.
 
@@ -98,11 +98,12 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   upgrades, save v3 wipes to the Service Pistol (credits kept, no refund), no guns from medals,
   Guns page shows only owned guns.
 
+- **t27:** building looks per biome (see DESIGN "t27"). Lucas asked for houses or bases instead
+  of boxes; desert = domed sand-brick houses in the spirit of a famous desert movie planet (made an
+  original design), 2 stories, interiors taken over by the military.
+
 ## Planned tickets (Lucas asked for these on Nov 28; build in order)
-- **t27 Building looks** (Lucas, mid-t26): houses should look like houses or bases, not big boxes,
-  a style per biome. Desert: like the domed adobe houses of a famous desert movie planet (make an
-  original design, don't copy), **2 stories**, detailed interior "affected by military"
-  (occupied: sandbagged windows, ammo crates, maps, radios, bedrolls).
+
 Lucas said: when one is done, go straight on to the next (each on its own branch stacked on the
 previous one, pushed with a preview link; still merge only when he says "merge").
 - **t28 Looks:** more realistic soldiers and guns, better animations, bigger background dogfights
