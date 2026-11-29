@@ -624,8 +624,7 @@ export const BUILDINGS = {
   count: 3,
   minW: 560,
   maxW: 700,
-  /** Wall height and door height above the floor, px. */
-  height: 250,
+  /** Door height above the floor, px (wall heights per style are in models/GroundBuildings). */
   doorH: 140,
   /** Soldiers inside: min and max per building. */
   troopsMin: 2,
