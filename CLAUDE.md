@@ -54,7 +54,7 @@ menu. Five biome levels plus Endless mode. Owner: Lucas.
 | Interact | T | X | Tap the pop-up |
 | Weapon wheel (hold) / slots | H / 1–4 | Y | GUNS |
 | Side tool (hold to aim) / next | J / Q | RB / LB | ITEM / tap the card |
-| Pause | Esc or P | Start | App switch (no button yet) |
+| Pause | Esc or P | Start | ❚❚ button, top right |
 
 `gameUi.device` tracks the last active device for labels. Touch buttons show only on touch devices.
 When a main mechanic changes (stage, control, weapon, rule, flow), update `src/state/tutorial.ts`

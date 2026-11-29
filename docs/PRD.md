@@ -140,7 +140,7 @@ ticket.
 | F-20 | Touch controls with labels, shown only on touch devices; multi-touch (move and shoot together) | Built |
 | F-21 | Keyboard and gamepad | Built |
 | F-22 | Pause on Esc / P / Start and when the tab or app goes to the background; music gets quieter, not silent | Built |
-| F-22b | On-screen touch pause button | Idea |
+| F-22b | On-screen touch pause button (top right, touch devices only) | Built |
 | F-23 | Settings: music volume, SFX volume, haptics, reduced flashing | Built |
 | F-24 | Saves in localStorage (settings, progress, armory, kit, tutorial) | Built |
 | F-25 | Installable PWA, offline after first load | Idea |
@@ -193,7 +193,7 @@ launch.
 
 ## Status and open questions
 
-- t1–t21 are built and live. t22 is this docs cleanup.
+- t1–t22 are built and live. t23 adds the touch pause button and tutorial fixes.
 - The original PRD's 6-week milestone plan (Dec 2026 – Jan 2027 launch) no longer applies.
 
 ### Open questions

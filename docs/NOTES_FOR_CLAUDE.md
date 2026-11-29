@@ -1,6 +1,6 @@
 # Notes for Claude: project memory
 
-Context carried over from the sessions that built t1–t22, so work can continue on any computer.
+Context carried over from the sessions that built t1–t23, so work can continue on any computer.
 CLAUDE.md has the rules; `docs/PRD.md` and `docs/DESIGN.md` have the design. This file has what those
 don't: history, gotchas and how the owner likes to work. Keep it up to date at the end of each ticket.
 
@@ -73,13 +73,20 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t22:** docs cleanup only (no game code). DESIGN, PRD and CLAUDE.md rewritten to match the game
   (1280×720 vector style; no map, silo, briefing, reactor or sharing; current controls; current
   ticket list). The t19–t21 sections in DESIGN were kept. KICKOFF.md deleted. Playwright made optional.
-  After the merge, the old merged `t*` branches on GitHub are deleted.
+  After the merge, Lucas asked to delete the old merged `t*` branches on GitHub; the cloud session's
+  git connection refused branch deletes, so he deletes them on GitHub's Branches page.
+- **t23:** tutorial first slide says one strike per level (art labels HANGAR / FLY / EJECT / BUTTON).
+  Touch pause button, top right (`TouchPauseButton`, `InputRouter.tapPause()`), only on touch devices;
+  the pause screen says "TAP ▶ TO RESUME" on touch. Tutorial slides have a fixed height and
+  Back / Next always stay on screen. Lucas wanted the text to fit (no cut-off, no "scroll for more"
+  hint), so the long slides were split (8 slides now: Ground assault / Grenades and smoke, Medals
+  and parts / Endless and the store) and text shrinks 26 → 22 px to fit, scrolling only as a last
+  resort. Keep every tutorial slide short enough to fit. Contextual hints hide while paused.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.
 
 From Lucas:
-- A touch pause button.
 - Different hangar / level music.
 - More characters later.
 
@@ -93,8 +100,6 @@ Found in the t22 check (to do later as separate tickets):
   in `BootScene` are unused; old tuning for removed stages (`ASSAULT`, `REACTOR`, reactor/silo
   `SCORE` values, `sniperPool` / `robots` / `meltdownTimer` / `mortarArcPreview`). See DESIGN
   "Known leftovers".
-- **Tutorial text:** the first slide in `state/tutorial.ts` says to fly four strikes per level, but a
-  level ends after one.
 - **Node version:** `.nvmrc` says 24; the t22 check ran on Node 22 without problems.
 - **Playwright smoke tests:** optional for now (not installed).
 
@@ -170,3 +175,6 @@ Things he asked for, changed his mind on, or rejected. Follow these unless he sa
 **Mobile**
 - Touch controls show labels for what each button does, and touch buttons only appear on touch devices.
 - Moving and shooting at the same time must work on touch (multi-touch).
+- Tutorial (and any menu page) navigation buttons must always stay visible on screen; long content
+  scrolls inside the page, never pushing Back / Next off screen (t23).
+- Touch has an on-screen pause button, top right (t23).
