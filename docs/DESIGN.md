@@ -59,7 +59,7 @@ are scenery the player can't touch.
 - Selecting a level shows it on the start screen; it doesn't start the mission.
 - Settings: music volume, SFX volume, haptics, reduced flashing, How to play (replays the tutorial).
 - Inventory: a Plane row (jet, gun, bomb) and a Soldier row (Guns, Side tools, Armor). Guns & store
-  holds the daily store. Achievements are 3D medal coins.
+  holds the daily store. The Guns page lists only guns you own. Achievements are 3D medal coins.
 
 ### Hangar launch (`HangarScene`)
 - Level-themed bay with a walking crew that babbles over a crowd murmur (audio only, no text).
@@ -88,7 +88,7 @@ are scenery the player can't touch.
 ### Result card
 - Button pressed: "LAUNCH ABORTED", score, and a gold/silver/bronze medal by health left. Clock ran
   out: "LAUNCH SUCCEEDED: CITY LOST". About 3 s, then the menu.
-- Beating a level the first time earns its medal, a plane part and that medal's ground gun.
+- Beating a level the first time earns its medal and a plane part (no guns since t26).
 
 ### Game Over (`GameOverScene`)
 - Shown when the planes run out or 2 cities are lost. It is drawn on the canvas
@@ -287,10 +287,11 @@ tests/           # Vitest unit tests
 | t22 | Docs cleanup: DESIGN, PRD and CLAUDE.md match the game; KICKOFF.md removed | Done |
 | t23 | Tutorial first slide fixed (one strike per level), touch pause button, tutorial Back / Next always visible | Done |
 | t24 | Ground fixes: gun posts replace nests, no crates/barrels, no pushing, kick knockdown, longer ground and attack run | Done (not merged yet) |
-| t25 | Enterable buildings (wall fades inside, enemies busy inside grab guns when they notice you) and stealth | This ticket |
-| t26 | Store and guns: tiered daily offers, everyone back to the Service Pistol (no refund), no guns from levels, hide locked guns | Planned |
-| t27 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Planned |
-| t28 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Planned |
+| t25 | Enterable buildings (wall fades inside, enemies busy inside grab guns when they notice you) and stealth | Done (not merged yet) |
+| t26 | Store and guns: tiered daily offers, everyone back to the Service Pistol (no refund), no guns from levels, hide locked guns | This ticket |
+| t27 | Building looks: per-biome houses and bases (desert: 2-story domed sand-brick houses), stairs, detailed military-occupied interiors | Planned |
+| t28 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Planned |
+| t29 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Planned |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -417,4 +418,19 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   soldiers inside don't turn around. The meter shows as an outlined "!" over his head that fills up.
 - The rig has `armed` and `activity` pose fields (no gun drawn; hands on the table, gesturing, or
   swinging while running).
+
+## t26 — Store and guns
+
+- **Tiers:** common, uncommon, rare, epic, legendary, **mythic** (`RARITIES`). Each gun has a
+  lowest tier it can come in (`GunDef.rarity`). A gun's stats at a tier: `TIER_BONUS` per step above
+  common (damage +20%, time between shots −5%, reload −7%, magazine +10%), via `gunStats(id, tier)`;
+  in battle a gun uses the tier you own it at (`gunTier`).
+- **Daily store:** still 4 offers per player per day; each slot rolls a tier by `STORE.weight`
+  (mythic 1.5%), then a gun that can come in that tier and isn't offered yet; the Service Pistol
+  only above common (an upgrade). Price = `STORE.price[tier]` × (1 + `classPrice` × the gun's
+  lowest-tier step). Buying a higher tier of a gun you own upgrades it ("UPGRADE" on the card).
+- **Reset:** save format v3. Any older save goes back to just the Service Pistol (common); credits
+  are kept, nothing is refunded (Lucas's choice).
+- **No guns from levels** (`grantMedalGun` removed); medals still unlock plane parts.
+- The Guns page lists only guns you own (no locked list); the store shows what's available.
 

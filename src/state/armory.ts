@@ -2,52 +2,74 @@
 // which ones the player owns, the 4 carried in the weapon wheel, credits, and the daily store.
 // Plain TypeScript (no Phaser). Saved to localStorage; every access is guarded.
 //
-// Daily store: 4 offers that change at local midnight and differ per player. The offers are
-// picked with a seeded rng from (player id, date), weighted by rarity, so rarer guns turn up
-// less often. The player id is a random token made once per browser profile.
-import type { LevelId } from './levels';
+// Daily store (t26): 4 offers that change at local midnight and differ per player. Each offer is
+// a gun at a tier (common … mythic): the tier is rolled by weight, then a gun that can come in
+// that tier. Higher tiers have better stats (TIER_BONUS) and cost more. Buying a higher tier of a
+// gun you own upgrades it. Guns only come from the store (not from level medals).
+// The player id is a random token made once per browser profile.
 import { createRng } from './rng';
-import { GUN_STATS, STORE, type GunStats } from './tuning';
+import { GUN_STATS, STORE, TIER_BONUS, type GunStats } from './tuning';
 
 export type GunId = keyof typeof GUN_STATS;
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
-export const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic';
+export const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
 
 export interface GunDef {
   id: GunId;
   name: string;
+  /** Lowest tier this gun can come in (stronger guns start higher). */
   rarity: Rarity;
   desc: string;
-  /** Level medal that unlocks it for free; null = only from the store (or owned at start). */
-  unlock: LevelId | null;
 }
 
 export const GUNS: readonly GunDef[] = [
-  { id: 'pistol',  name: 'Service Pistol', rarity: 'common',    desc: 'Reliable sidearm. Tap to fire.',              unlock: null },
-  { id: 'smg',     name: 'Bullpup SMG',    rarity: 'common',    desc: 'Sprays fast, hits light. Hold to fire.',      unlock: null },
-  { id: 'shotgun', name: 'Pump Shotgun',   rarity: 'uncommon',  desc: 'Seven pellets. Devastating up close.',        unlock: 'desert' },
-  { id: 'rifle',   name: 'Assault Rifle',  rarity: 'uncommon',  desc: 'Accurate automatic rifle.',                   unlock: 'swamp' },
-  { id: 'burst',   name: 'Burst Carbine',  rarity: 'rare',      desc: 'Three-round bursts that hit hard.',           unlock: 'coldfront' },
-  { id: 'sniper',  name: 'Longshot Sniper', rarity: 'rare',     desc: 'One shot, one kill. Goes through targets.',   unlock: 'snow' },
-  { id: 'lmg',     name: 'Heavy LMG',      rarity: 'epic',      desc: 'Ninety-round belt. Long reload.',             unlock: null },
-  { id: 'rocket',  name: 'Rocket Tube',    rarity: 'epic',      desc: 'Explosive rockets. Clears gun posts.', unlock: null },
-  { id: 'laser',   name: 'Photon Lance',   rarity: 'legendary', desc: 'Piercing beam rifle from the Far Side.',      unlock: 'moon' },
+  { id: 'pistol',  name: 'Service Pistol', rarity: 'common',    desc: 'Reliable sidearm. Tap to fire.' },
+  { id: 'smg',     name: 'Bullpup SMG',    rarity: 'common',    desc: 'Sprays fast, hits light. Hold to fire.' },
+  { id: 'shotgun', name: 'Pump Shotgun',   rarity: 'common',    desc: 'Seven pellets. Devastating up close.' },
+  { id: 'rifle',   name: 'Assault Rifle',  rarity: 'uncommon',  desc: 'Accurate automatic rifle.' },
+  { id: 'burst',   name: 'Burst Carbine',  rarity: 'uncommon',  desc: 'Three-round bursts that hit hard.' },
+  { id: 'sniper',  name: 'Longshot Sniper', rarity: 'rare',     desc: 'One shot, one kill. Goes through targets.' },
+  { id: 'lmg',     name: 'Heavy LMG',      rarity: 'rare',      desc: 'Ninety-round belt. Long reload.' },
+  { id: 'rocket',  name: 'Rocket Tube',    rarity: 'epic',      desc: 'Explosive rockets. Clears gun posts.' },
+  { id: 'laser',   name: 'Photon Lance',   rarity: 'legendary', desc: 'Piercing beam rifle from the Far Side.' },
 ];
+
+export interface Offer { id: GunId; tier: Rarity }
+export const tierIndex = (r: Rarity): number => RARITIES.indexOf(r);
 
 export const SLOT_COUNT = 4;
 
 export function gunDef(id: GunId): GunDef { return GUNS.find(g => g.id === id)!; }
-export function gunStats(id: GunId): GunStats { return GUN_STATS[id]; }
-export function gunPrice(id: GunId): number { return STORE.price[gunDef(id).rarity]; }
 
-/** Chance (0–1) that a single store slot rolls this rarity. */
+/** The tier of a gun you own (the gun's lowest tier if not owned). */
+export function gunTier(id: GunId): Rarity { return armory.tiers[id] ?? gunDef(id).rarity; }
+
+/** Stats of a gun at a tier (default: the tier you own it at). */
+export function gunStats(id: GunId, tier: Rarity = gunTier(id)): GunStats {
+  const b = GUN_STATS[id], n = tierIndex(tier);
+  return {
+    ...b,
+    damage: Math.round(b.damage * (1 + TIER_BONUS.damage * n) * 10) / 10,
+    fireInterval: b.fireInterval * (1 - TIER_BONUS.fireInterval * n),
+    reload: b.reload * (1 - TIER_BONUS.reload * n),
+    mag: Math.round(b.mag * (1 + TIER_BONUS.mag * n)),
+  };
+}
+
+export function gunPrice(id: GunId, tier: Rarity = gunDef(id).rarity): number {
+  return Math.round(STORE.price[tier] * (1 + STORE.classPrice * tierIndex(gunDef(id).rarity)) / 10) * 10;
+}
+
+/** Chance (percent) that a single store slot rolls this tier. */
 export function rarityChance(r: Rarity): number {
   const total = RARITIES.reduce((s, x) => s + STORE.weight[x], 0);
-  return STORE.weight[r] / total;
+  return Math.round((STORE.weight[r] / total) * 1000) / 10;
 }
 
 export interface Armory {
   owned: GunId[];
+  /** Tier each owned gun is at. */
+  tiers: Partial<Record<GunId, Rarity>>;
   /** Guns carried into battle (weapon wheel); null = empty slot. */
   slots: (GunId | null)[];
   credits: number;
@@ -57,16 +79,18 @@ export interface Armory {
 
 const KEY = 'cm_armory_v1';
 const ID_KEY = 'cm_player_id';
-/** Everyone starts with only the Service Pistol; other guns come from the store or level medals. */
+/** Everyone starts with only the Service Pistol (common); other guns come from the store. */
 export const STARTER_GUN: GunId = 'pistol';
 const START_OWNED: GunId[] = [STARTER_GUN];
-/** Save format: v2 = only the pistol is free; medal guns are granted only when a medal is newly
- *  earned (v1 gave a free SMG and granted guns for every medal already held). */
-const SAVE_VERSION = 2;
+/** Save format: v3 (t26) = tiered guns. Older saves lose every gun except the Service Pistol,
+ *  with no refund (Lucas's call); credits are kept. */
+const SAVE_VERSION = 3;
 
 function fresh(): Armory {
-  return { owned: [...START_OWNED], slots: [STARTER_GUN, null, null, null], credits: STORE.startingCredits, bought: [] };
+  return { owned: [...START_OWNED], tiers: { pistol: 'common' }, slots: [STARTER_GUN, null, null, null], credits: STORE.startingCredits, bought: [] };
 }
+
+const isRarity = (r: unknown): r is Rarity => typeof r === 'string' && (RARITIES as readonly string[]).includes(r);
 
 function isGun(id: unknown): id is GunId { return typeof id === 'string' && id in GUN_STATS; }
 
@@ -76,13 +100,13 @@ function load(): Armory {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null;
     if (!raw) return a;
     const p = JSON.parse(raw) as Partial<Armory> & { v?: number };
+    if (typeof p.credits === 'number' && p.credits >= 0) a.credits = Math.floor(p.credits);
+    // Older saves: back to just the Service Pistol (credits kept, no refund).
+    if ((p.v ?? 1) < SAVE_VERSION) return a;
     if (Array.isArray(p.bought)) a.bought = p.bought.filter(b => typeof b === 'string').slice(-40);
-    if (Array.isArray(p.owned)) {
-      let owned = p.owned.filter(isGun);
-      // Older saves: keep only guns that were actually bought (no free SMG, no guns from medals
-      // earned before this change).
-      if ((p.v ?? 1) < SAVE_VERSION) owned = owned.filter(g => a.bought.some(b => b.endsWith(`:${g}`)));
-      a.owned = [...new Set([...START_OWNED, ...owned])];
+    if (Array.isArray(p.owned)) a.owned = [...new Set([...START_OWNED, ...p.owned.filter(isGun)])];
+    if (p.tiers && typeof p.tiers === 'object') {
+      for (const g of a.owned) { const t = (p.tiers as Record<string, unknown>)[g]; a.tiers[g] = isRarity(t) ? t : gunDef(g).rarity; }
     }
     if (Array.isArray(p.slots)) {
       a.slots = Array.from({ length: SLOT_COUNT }, (_, i) => {
@@ -90,7 +114,6 @@ function load(): Armory {
         return isGun(g) && a.owned.includes(g) ? g : null;
       });
     }
-    if (typeof p.credits === 'number' && p.credits >= 0) a.credits = Math.floor(p.credits);
     if (!a.slots.some(g => g !== null)) a.slots[0] = STARTER_GUN;
   } catch { /* storage unavailable: defaults */ }
   return a;
@@ -101,18 +124,6 @@ function save(): void {
 }
 
 export const armory: Armory = load();
-
-/** A level medal was just earned for the first time: grants that level's gun (if any, and not
- *  already owned). Medals earned before are not rewarded again. Returns the new gun or null. */
-export function grantMedalGun(level: LevelId): GunId | null {
-  const g = GUNS.find(x => x.unlock === level);
-  if (!g || armory.owned.includes(g.id)) return null;
-  armory.owned.push(g.id);
-  const empty = armory.slots.indexOf(null);
-  if (empty >= 0) armory.slots[empty] = g.id;
-  save();
-  return g.id;
-}
 
 /** Spends store credits if there are enough. */
 export function spendCredits(n: number): boolean {
@@ -197,44 +208,56 @@ export function playerId(): string {
 }
 
 /**
- * Today's offers for a player: STORE.offers different guns. Each slot first rolls a rarity
- * (weighted), then a gun of that rarity not already offered. Pure: same inputs, same offers.
+ * Today's offers for a player: STORE.offers different guns, each at a tier. Each slot rolls a
+ * tier (weighted), then a gun that can come in that tier and isn't offered yet (the Service
+ * Pistol only as an upgrade, above common). Pure: same inputs, same offers.
  */
-export function dailyOffers(player: string, day: string): GunId[] {
+export function dailyOffers(player: string, day: string): Offer[] {
   const rng = createRng(hashString(`${player}|${day}`));
-  const picked: GunId[] = [];
+  const picked: Offer[] = [];
   const total = RARITIES.reduce((s, r) => s + STORE.weight[r], 0);
   let guard = 0;
-  while (picked.length < Math.min(STORE.offers, GUNS.length - 1) && guard++ < 200) {
-    let roll = rng.next() * total, rarity: Rarity = 'common';
-    for (const r of RARITIES) { roll -= STORE.weight[r]; if (roll < 0) { rarity = r; break; } }
-    const pool = GUNS.filter(g => g.rarity === rarity && g.id !== STARTER_GUN && !picked.includes(g.id));
-    if (pool.length) picked.push(rng.pick(pool).id);
+  while (picked.length < STORE.offers && guard++ < 200) {
+    let roll = rng.next() * total, tier: Rarity = 'common';
+    for (const r of RARITIES) { roll -= STORE.weight[r]; if (roll < 0) { tier = r; break; } }
+    const pool = GUNS.filter(g => tierIndex(g.rarity) <= tierIndex(tier) && !(g.id === STARTER_GUN && tier === 'common') && !picked.some(o => o.id === g.id));
+    if (pool.length) picked.push({ id: rng.pick(pool).id, tier });
   }
   return picked;
 }
 
-export function todaysOffers(): GunId[] { return dailyOffers(playerId(), dayKey()); }
+export function todaysOffers(): Offer[] { return dailyOffers(playerId(), dayKey()); }
 
-export type BuyResult = 'ok' | 'owned' | 'poor' | 'unavailable';
+export type BuyResult = 'ok' | 'upgraded' | 'owned' | 'poor' | 'unavailable';
 
-/** Buys one of today's offers. */
-export function buy(id: GunId, offers: readonly GunId[] = todaysOffers(), day = dayKey()): BuyResult {
-  if (!offers.includes(id)) return 'unavailable';
-  if (armory.owned.includes(id)) return 'owned';
-  const price = gunPrice(id);
+/** You already own this gun at this tier or better. */
+export function ownsAtLeast(o: Offer): boolean {
+  return armory.owned.includes(o.id) && tierIndex(gunTier(o.id)) >= tierIndex(o.tier);
+}
+
+/** Buys one of today's offers (a new gun, or an upgrade of one you own at a lower tier). */
+export function buy(o: Offer, offers: readonly Offer[] = todaysOffers(), day = dayKey()): BuyResult {
+  if (!offers.some(x => x.id === o.id && x.tier === o.tier)) return 'unavailable';
+  if (ownsAtLeast(o)) return 'owned';
+  const price = gunPrice(o.id, o.tier);
   if (armory.credits < price) return 'poor';
   armory.credits -= price;
-  armory.owned.push(id);
-  armory.bought.push(`${day}:${id}`);
-  const empty = armory.slots.indexOf(null);
-  if (empty >= 0) armory.slots[empty] = id;
+  const had = armory.owned.includes(o.id);
+  if (!had) armory.owned.push(o.id);
+  armory.tiers[o.id] = o.tier;
+  armory.bought.push(`${day}:${o.id}:${o.tier}`);
+  if (!had) {
+    const empty = armory.slots.indexOf(null);
+    if (empty >= 0) armory.slots[empty] = o.id;
+  }
   save();
-  return 'ok';
+  return had ? 'upgraded' : 'ok';
 }
 
 /** Test helper: back to a fresh armory. */
 export function resetArmory(): void {
-  Object.assign(armory, fresh());
+  const f = fresh();
+  Object.assign(armory, f);
+  armory.tiers = f.tiers;
   save();
 }

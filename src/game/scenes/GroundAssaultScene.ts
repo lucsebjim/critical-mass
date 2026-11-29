@@ -21,7 +21,7 @@ import {
 } from '../../state/tuning';
 import { createRng, type Rng } from '../../state/rng';
 import { segRect } from '../../state/geom';
-import { armory, gunDef, gunStats, grantMedalGun, startingLoadout, SLOT_COUNT, type GunId } from '../../state/armory';
+import { armory, gunDef, gunStats, gunTier, startingLoadout, SLOT_COUNT, type GunId } from '../../state/armory';
 import { earnLevelAchievement } from '../../state/progress';
 import { foeRoster, foeTier } from '../../state/foes';
 import { settings, haptic } from '../../state/settings';
@@ -1468,11 +1468,10 @@ export class GroundAssaultScene extends Phaser.Scene {
     missionState.siteDestroyed();
     missionState.hudCue = '';
     haptic(150);
-    // Beating the level earns its medal the first time, and that medal's gun.
+    // Beating the level earns its medal the first time (guns only come from the store, t26).
     const earned = earnLevelAchievement(missionState.level);
-    const newGun = earned ? grantMedalGun(missionState.level) : null;
     if (earned) {
-      gameUi.callout = `ACHIEVEMENT UNLOCKED: ${earned.name.toUpperCase()}${newGun ? ` · NEW GUN: ${gunDef(newGun).name.toUpperCase()}` : ''}`;
+      gameUi.callout = `ACHIEVEMENT UNLOCKED: ${earned.name.toUpperCase()}`;
       gameUi.calloutExpiry = Date.now() + 4000;
     }
     this.time.delayedCall(900, () => this.finish(true));
@@ -1529,11 +1528,11 @@ export class GroundAssaultScene extends Phaser.Scene {
   private syncUi(wheel = false): void {
     const g = this.gun(), st = gunStats(g.id), d = gunDef(g.id);
     gameUi.weapon = {
-      name: d.name, rarity: d.rarity, ammo: g.ammo, mag: st.mag,
+      name: d.name, rarity: gunTier(g.id), ammo: g.ammo, mag: st.mag,
       reload: g.reloadT > 0 ? 1 - g.reloadT / st.reload : -1, slot: this.cur,
     };
     gameUi.wheel = wheel ? {
-      slots: this.guns.map(s => s ? { name: gunDef(s.id).name, rarity: gunDef(s.id).rarity, ammo: s.ammo, mag: gunStats(s.id).mag } : { name: '', rarity: '', ammo: 0, mag: 0 }),
+      slots: this.guns.map(s => s ? { name: gunDef(s.id).name, rarity: gunTier(s.id), ammo: s.ammo, mag: gunStats(s.id).mag } : { name: '', rarity: '', ammo: 0, mag: 0 }),
       highlight: this.wheelHi, equipped: this.cur,
     } : null;
     const it = gameUi.item;
