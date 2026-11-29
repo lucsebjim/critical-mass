@@ -1,6 +1,6 @@
 # Notes for Claude: project memory
 
-Context carried over from the sessions that built t1–t23, so work can continue on any computer.
+Context carried over from the sessions that built t1–t24, so work can continue on any computer.
 CLAUDE.md has the rules; `docs/PRD.md` and `docs/DESIGN.md` have the design. This file has what those
 don't: history, gotchas and how the owner likes to work. Keep it up to date at the end of each ticket.
 
@@ -82,6 +82,26 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   hint), so the long slides were split (8 slides now: Ground assault / Grenades and smoke, Medals
   and parts / Endless and the store) and text shrinks 26 → 22 px to fit, scrolling only as a last
   resort. Keep every tutorial slide short enough to fit. Contextual hints hide while paused.
+- **t24:** ground fixes from Lucas's big request (split into t24–t28). Machine-gun nests (static
+  drawing, 14 HP, fired one way: the "soldiers behind sandbags" glitch) replaced by gun posts: a
+  normal animated gunner behind a sandbag wall who ducks and pops up. Crates, stacks and barrels
+  removed (only sandbag walls). Soldiers are solid (no pushing). Walk up to a soldier: he kicks you
+  (1 hit, ragdoll knockback), shoots you on the ground (1 hit), you get back up. Ground level 7000 px,
+  attack run 60 s, clock +20–30 s. Tutorial and stage intros updated. Dev-only `window.__cmGame`
+  hook for browser tests (`/tmp`-style Playwright scripts with system Chrome at /usr/bin/google-chrome).
+
+## Planned tickets (Lucas asked for these on Nov 28; build in order, one per session)
+- **t25 Buildings:** a few enterable buildings; the front wall fades when you're inside so you can
+  see in; enemies inside are busy doing things and grab their guns and attack if they notice you.
+- **t26 Store and guns:** daily store offers stay, with tiers common, uncommon, rare, epic,
+  legendary and **mythic**; better guns in higher tiers. Remove every gun players own except the
+  Service Pistol, **no refund** (Lucas's choice). Beating levels no longer gives guns. The gun
+  inventory doesn't show guns you could get; the store shows what's available.
+- **t27 Looks:** more realistic soldiers and guns, better animations, bigger background dogfights
+  (more planes doing different things), better-looking bullets.
+- **t28 New rides:** Swamp reward = a Chinook helicopter (more durable; AI companions land with you
+  and help fight). Moon reward = a UFO (faster; summons aliens that distract enemies on the ground).
+  These replace those levels' current plane-part rewards.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.
@@ -149,7 +169,9 @@ Things he asked for, changed his mind on, or rejected. Follow these unless he sa
 - Destroyed planes fall and blow up; tanks blow up; buildings animate when they shoot.
 
 **Ground assault**
-- Enemies stand only on open ground (never on or in front of crates), never overlap, and there are
+- No crates or barrels (removed in t24, Lucas said they were in the way); only sandbag walls.
+- Soldiers are solid (no pushing them); up close they kick you down and shoot (t24).
+- Enemies stand only on open ground (never on or in front of cover), never overlap, and there are
   fewer of them. Everyone sits properly on the ground (no floating).
 - Enemy guns are only black pistols, shotguns, SMGs, machine guns and assault rifles (no snipers or
   rockets for enemies).

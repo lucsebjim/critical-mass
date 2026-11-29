@@ -22,7 +22,7 @@ per-ticket sections at the end (t19, Endless, t20, t21) have the detail for the 
 
 ```
 Main menu (choose level + difficulty)
-   -> Hangar launch -> takeoff (crossfade) -> Attack run (45 s)
+   -> Hangar launch -> takeoff (crossfade) -> Attack run (60 s)
    -> Eject + parachute -> Ground assault -> Press T at the launch button
    -> Result card (~3 s) -> Main menu
 
@@ -70,7 +70,7 @@ are scenery the player can't touch.
   attack run. No fade to black.
 
 ### Attack run (`AttackRunScene`)
-- Side-scroller over the level's terrain for `ATTACK_RUN.duration` (45 s).
+- Side-scroller over the level's terrain for `ATTACK_RUN.duration` (60 s; 45 s before t24).
 - The plane has momentum and pitches up and down. Bullets fly straight forward.
 - It takes `ATTACK_RUN.planeHits` (3) hits; the hull gauge is top right. On Pilot and Suicidal,
   touching the ground crashes.
@@ -83,7 +83,7 @@ are scenery the player can't touch.
 ### Eject and ground assault (`GroundAssaultScene`)
 - When the run ends the pilot ejects (seat rocket, parachute) and lands in a side-scroller on foot.
 - Goal: reach the big red button in the launch bunker and press T at the pop-up.
-- Full rules: see the t19, t20 and t21 sections below.
+- Full rules: see the t19, t20 and t21 sections below; t24 changes are in the t24 section.
 
 ### Result card
 - Button pressed: "LAUNCH ABORTED", score, and a gold/silver/bronze medal by health left. Clock ran
@@ -140,7 +140,7 @@ Every number lives in `src/state/tuning.ts`. Stage code never hard-codes numbers
 
 | Parameter | Tutorial | Cadet | Pilot | Suicidal |
 | --- | --- | --- | --- | --- |
-| Impact clock | 360 s | 270 s | 225 s | 180 s |
+| Impact clock | 390 s | 300 s | 250 s | 200 s |
 | Starting planes | 7 | 5 | 4 | 3 |
 | Ground contact in attack run | Harmless | Harmless | Crash | Crash |
 | Enemy fire rate | ×0.4 | ×0.7 | ×1.0 | ×1.3 |
@@ -162,7 +162,7 @@ Every number lives in `src/state/tuning.ts`. Stage code never hard-codes numbers
 | Enemy jet | 250 |
 | Heat-seeker shot from behind | 500 |
 | Enemy soldier (ground) | 250 (`GROUND.scoreKill`) |
-| Machine-gun nest | 750 |
+| Gun-post gunner (`GROUND.scoreNest`) | 750 |
 | Launch button pressed | 5,000 |
 | Seconds left on the impact clock | ×10 each |
 | Endless: any enemy | 100 flat; every 1,000 points pays 5 store credits |
@@ -285,7 +285,12 @@ tests/           # Vitest unit tests
 | t20 | Alive enemies, animated soldiers, cover, side items, no end screens, +50% clock | Done |
 | t21 | Lower sandbags, swept hits, grenade aiming, smoke, ragdolls, detailed guns, inventory rows, armor | Done |
 | t22 | Docs cleanup: DESIGN, PRD and CLAUDE.md match the game; KICKOFF.md removed | Done |
-| t23 | Tutorial first slide fixed (one strike per level), touch pause button, tutorial Back / Next always visible | This ticket |
+| t23 | Tutorial first slide fixed (one strike per level), touch pause button, tutorial Back / Next always visible | Done |
+| t24 | Ground fixes: gun posts replace nests, no crates/barrels, no pushing, kick knockdown, longer ground and attack run | This ticket |
+| t25 | Enterable buildings (wall fades inside, enemies busy inside grab guns when they notice you) | Planned |
+| t26 | Store and guns: tiered daily offers, everyone back to the Service Pistol (no refund), no guns from levels, hide locked guns | Planned |
+| t27 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Planned |
+| t28 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Planned |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -370,3 +375,24 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   heavy armor +2 hits and `KIT.heavySpeed` walk speed; bought once with credits, `KIT.armorPrice`).
   Saved in `state/soldierKit.ts` (`cm_kit_v1`). Characters: only the starter soldier (Rook) for now; the
   extra looks and the Character page were removed at the user's request (may return later).
+
+## t24 — Ground fixes (supersedes parts of t19–t21 above)
+
+- **Gun posts replace machine-gun nests.** The old nest was a static drawing with 14 HP that only
+  fired one way. Now each of `GROUND.posts` (2) posts is a normal animated `gunner` (7 HP) standing
+  behind a sandbag wall (`GROUND.postWallW`) on the side facing the player's way in. He ducks behind
+  it and pops up to fire (the normal cover / peek states), re-decides if you get past the wall, and
+  goes back to the post after running from a grenade. Killing him is worth `GROUND.scoreNest` (750).
+- **No crates, crate stacks or barrels.** Only sandbag walls: the gun-post walls plus `GROUND.walls`
+  (4) low walls along the way as cover. Troops fight in the open (riflemen kneel) until t25 adds
+  buildings.
+- **Soldiers are solid.** You stop against them and can't push them; they never walk into you.
+- **Close combat.** Walk within `FOE_AI.kickRange` of a soldier and he kicks you: 1 hit, you fly
+  back as a ragdoll (`kickThrow`); `kickShotDelay` later he fires once at you on the ground (1 more
+  hit); after `knockdownTime` you get back up with the usual hit invulnerability. Each soldier
+  waits `kickCooldown` before kicking again. The rig has a `kick` pose (front leg snaps out).
+- **Longer:** ground level 7000 px (was 5200; enemy count scales with length), attack run 60 s (was
+  45), impact clock +30 s on Tutorial / Cadet, +25 s on Pilot, +20 s on Suicidal.
+- **Dev test hook:** on the dev server only, `window.__cmGame` is the Phaser game, so browser test
+  scripts can jump to a scene. It is stripped from production builds.
+

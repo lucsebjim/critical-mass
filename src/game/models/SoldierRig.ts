@@ -49,13 +49,15 @@ export interface SoldierPose {
   gunTint: { body: number; accent: number } | null;
   /** Body armor drawn over the torso: 0 none, 1 light vest, 2 heavy armor. */
   armor: 0 | 1 | 2;
+  /** Front kick progress 0…1 (0 = not kicking): the front leg snaps out and back. */
+  kick: number;
 }
 
 export function basePose(gun: GunId, aim: number, time: number): SoldierPose {
   return {
     gun, aim, walk: 0, move: 0, crouch: 0, air: null, recoil: 0, flinch: 0, land: 0, time,
     throwT: null, reload: null, relaxed: false, dead: null, deadDir: -1, alpha: 1, flash: false,
-    slope: 0, pack: true, gunTint: null, armor: 0,
+    slope: 0, pack: true, gunTint: null, armor: 0, kick: 0,
   };
 }
 
@@ -114,12 +116,15 @@ function solve(face: 1 | -1, p: SoldierPose): Solved {
     foot.y += p.slope * face * foot.x;
     return foot;
   });
-  if (air === null) hipH -= Math.max(0, Math.max(feet[0].y, feet[1].y) - 0.3);
+  // Kick: the front foot swings up and out to hip height, then back down.
+  const kickE = p.kick > 0 && air === null ? Math.sin(Math.min(1, p.kick) * Math.PI) : 0;
+  if (kickE > 0) feet[0] = { x: feet[0].x + (5.6 - feet[0].x) * kickE, y: feet[0].y + (-hipH + 1.2 - feet[0].y) * kickE };
+  if (air === null) hipH -= Math.max(0, Math.max(kickE > 0 ? feet[1].y : feet[0].y, feet[1].y) - 0.3);
   const hip: P = { x: 0, y: -hipH };
   const legs = feet.map(foot => ({ knee: ik(hip, foot, THIGH, SHIN, -1), foot })); // knees bend forward
 
   // Torso lean: forward when running or crouched, back on recoil/flinch.
-  let lean = p.move * 0.16 + c * 0.22 - p.recoil * 0.08 - p.flinch * 0.35;
+  let lean = p.move * 0.16 + c * 0.22 - p.recoil * 0.08 - p.flinch * 0.35 - kickE * 0.3;
   if (p.air !== null) lean = 0.05;
   const up = (len: number): P => ({ x: hip.x + Math.sin(lean) * len, y: hip.y - Math.cos(lean) * len });
   const shoulder = up(6.6);

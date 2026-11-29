@@ -32,7 +32,6 @@ import { soldierLook, type SoldierLook } from '../theme/troops';
 import { Backdrop, hash01 } from '../effects/Backdrop';
 import { Effects } from '../effects/Effects';
 import { Xform } from '../models/shapes';
-import { trooperHead, trooperTorso } from '../models/Trooper';
 import { drawGun } from '../models/Guns';
 import { basePose, drawSoldierRig, rigHand, rigHead, rigJoints, rigMuzzle, type SoldierPose } from '../models/SoldierRig';
 import { Ragdoll, type RagdollWorld } from '../models/Ragdoll';
@@ -49,6 +48,8 @@ const GROUND_BASE = 610;
 const SEG = 160;
 const START_X = 230;
 const FOE_HALF_W = 18;
+/** Kick swing time, s (animation only). */
+const KICK_ANIM = 0.3;
 const FOE_GUN = { body: C.foeGun, accent: C.foeGunAccent };
 
 interface SceneData { launchIndex: number }
@@ -59,7 +60,12 @@ interface Box { x: number; w: number; top: number; bottom: number; kind: BoxKind
 type FoeState = 'idle' | 'patrol' | 'alert' | 'move' | 'cover' | 'peek' | 'fight' | 'reload' | 'throw' | 'flee' | 'dead';
 
 interface Enemy {
-  kind: FoeKind | 'nest';
+  kind: FoeKind;
+  /** Gun post (t24): the sandbag wall this machine gunner is dug in behind; null for other troops. */
+  post: Box | null;
+  /** Seconds until this soldier can kick again (close combat), and the kick swing timer. */
+  kickCd: number;
+  kickT: number;
   st: FoeStats;
   look: SoldierLook;
   x: number; y: number; vx: number; home: number;
@@ -150,7 +156,11 @@ export class GroundAssaultScene extends Phaser.Scene {
   private crouchV = 0;
   private peekT = 0;
   private cover: Box | null = null;
-  private state: 'chute' | 'live' | 'down' | 'won' = 'chute';
+  /** 'knocked': kicked down by a soldier, lying as a ragdoll until getting back up. */
+  private state: 'chute' | 'live' | 'knocked' | 'down' | 'won' = 'chute';
+  private knockT = 0;
+  /** The soldier who kicked you shoots once while you are down. */
+  private kickShot: { e: Enemy; t: number } | null = null;
   private hits: number = GROUND.playerHits;
   private maxHits: number = GROUND.playerHits;
   private prevInteract = false;
@@ -201,6 +211,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.bullets = []; this.throwables = []; this.fires = []; this.drops = [];
     this.accumulator = 0; this.simT = 0;
     this.state = 'chute';
+    this.knockT = 0; this.kickShot = null;
     this.armor = kit.armor === 'heavy' ? 2 : kit.armor === 'light' ? 1 : 0;
     this.maxHits = (missionState.endless ? GROUND.endlessHits : GROUND.playerHits) + KIT.armorHits[kit.armor];
     this.hits = this.maxHits;
@@ -282,31 +293,26 @@ export class GroundAssaultScene extends Phaser.Scene {
       return GROUND_BASE + (flat ? 0 : (this.rng.next() - 0.5) * GROUND.hillHeight);
     });
 
-    // Machine-gun nests near the bunker first, so cover and troops keep clear of them.
-    const nestXs = Array.from({ length: GROUND.nests }, (_, n) => len - 1500 + n * 800 + this.rng.next() * 200);
-
-    // Cover and platforms: crates, sandbag walls and barrels, spaced along the way.
+    // Gun posts near the bunker first: a machine gunner dug in behind a sandbag wall that faces
+    // the player's way in. Then a few low sandbag walls along the way, clear of the posts. No
+    // crates or barrels (t24: they were in the way).
     this.boxes = [];
-    let x = 700;
-    while (x < len - 450) {
-      const r = this.rng.next();
-      const kind: BoxKind = r < 0.5 ? 'crate' : r < 0.8 ? 'sandbag' : 'barrel';
-      const w = kind === 'crate' ? 90 + this.rng.nextInt(3) * 40 : kind === 'sandbag' ? 130 + this.rng.nextInt(60) : 56;
-      const h = kind === 'crate' ? 70 + this.rng.nextInt(3) * 35 : kind === 'sandbag' ? GROUND.sandbagHeight : 74;
-      const seed = this.rng.nextInt(1000);
-      const stack = this.rng.chance(0.4);
-      if (!nestXs.some(nx => x + w > nx - 140 && x < nx + 140)) {
-        // Sits on the lowest ground under its whole width, so it never floats over a dip.
-        const bottom = this.lowestGround(x, x + w) + 6;
-        this.boxes.push({ x, w, top: bottom - h - 6, bottom, kind, seed });
-        // Sometimes stack a second crate on the right end of a wide one for a high perch; the
-        // exposed left part of the lower crate is the step up (a full stack is too tall to jump).
-        if (kind === 'crate' && w >= 130 && stack) {
-          const w2 = 80, x2 = x + w - w2, top = bottom - h - 6;
-          this.boxes.push({ x: x2, w: w2, top: top - 80, bottom: top, kind: 'crate', seed: seed + 1 });
-        }
-      }
-      x += w + 260 + this.rng.next() * 380;
+    const sandbag = (x: number, w: number): Box => {
+      const bottom = this.lowestGround(x, x + w) + 6; // sits on the lowest ground under it
+      return { x, w, top: bottom - GROUND.sandbagHeight - 6, bottom, kind: 'sandbag', seed: this.rng.nextInt(1000) };
+    };
+    const posts = Array.from({ length: GROUND.posts }, (_, n) => {
+      const gx = len - 1500 + n * 800 + this.rng.next() * 200;
+      const wall = sandbag(gx - FOE_HALF_W - 8 - GROUND.postWallW, GROUND.postWallW);
+      this.boxes.push(wall);
+      return { x: gx, wall };
+    });
+    const postXs = posts.map(p => p.x);
+    const gap = (len - 1400) / GROUND.walls;
+    for (let i = 0; i < GROUND.walls; i++) {
+      const x = 900 + i * gap + this.rng.next() * gap * 0.5, w = 130 + this.rng.nextInt(50);
+      if (postXs.some(px => x + w > px - 400 && x < px + 140)) continue;
+      this.boxes.push(sandbag(x, w));
     }
 
     // Enemy troops: only on open ground, never on or in front of cover or a nest.
@@ -319,7 +325,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const clear = (ex: number) =>
       ex < len - 200 &&
       !this.boxes.some(b => ex + FOE_HALF_W + 30 > b.x && ex - FOE_HALF_W - 30 < b.x + b.w) &&
-      !nestXs.some(nx => Math.abs(ex - nx) < 140) &&
+      !postXs.some(nx => Math.abs(ex - nx) < 140) &&
       !this.enemies.some(o => Math.abs(o.x - ex) < 220);
     roster.forEach((kind, i) => {
       const want = 1000 + (i + this.rng.next() * 0.7) * ((len - 1300) / count);
@@ -330,9 +336,9 @@ export class GroundAssaultScene extends Phaser.Scene {
       }
       if (clear(ex)) this.enemies.push(this.newEnemy(kind, ex));
     });
-    for (const nx of nestXs) this.enemies.push(this.newEnemy('nest', nx));
+    for (const p of posts) this.enemies.push(this.newEnemy('gunner', p.x, p.wall));
     // Patrol stretches never reach a neighbour's.
-    const troops = this.enemies.filter(e => e.kind !== 'nest').sort((a, b) => a.x - b.x);
+    const troops = this.enemies.filter(e => !e.post).sort((a, b) => a.x - b.x);
     troops.forEach((e, i) => {
       const prev = troops[i - 1], next = troops[i + 1];
       if (prev) e.lo = Math.max(e.lo, (prev.x + e.x) / 2 + FOE_AI.personalSpace / 2);
@@ -340,18 +346,19 @@ export class GroundAssaultScene extends Phaser.Scene {
     });
   }
 
-  private newEnemy(kind: FoeKind | 'nest', x: number): Enemy {
-    const st = FOES[kind === 'nest' ? 'gunner' : kind];
-    const hp = kind === 'nest' ? GROUND.nestHp : st.hp;
+  private newEnemy(kind: FoeKind, x: number, post: Box | null = null): Enemy {
+    const st = FOES[kind];
+    const hp = st.hp;
     // Patrol only over the open ground between the nearest cover on each side.
     let lo = x - 90, hi = x + 90;
     for (const b of this.boxes) {
       if (b.x + b.w <= x) lo = Math.max(lo, b.x + b.w + FOE_HALF_W + 8);
       if (b.x >= x) hi = Math.min(hi, b.x - FOE_HALF_W - 8);
     }
+    if (post) { lo = x; hi = x; } // a posted gunner stays at his post
     return {
-      kind, st, look: soldierLook(this.biome.troops.red, Math.floor(x * 7.31) + this.launchIndex * 101),
-      x, y: kind === 'nest' ? this.lowestGround(x - 70, x + 70) : this.groundY(x), vx: 0, home: x, lo, hi,
+      kind, post, kickCd: 0, kickT: 0, st, look: soldierLook(this.biome.troops.red, Math.floor(x * 7.31) + this.launchIndex * 101),
+      x, y: this.groundY(x), vx: 0, home: x, lo, hi,
       hp, maxHp: hp, face: -1, aware: false, state: 'idle', stateT: 0.5 + this.rng.next() * 2, alertT: 0,
       goal: x, coverBox: null,
       fireT: 0.6 + this.rng.next() * st.fireInterval, burstLeft: 0, burstT: 0, bursts: 0,
@@ -442,7 +449,10 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.flash = Math.max(0, this.flash - dt);
     this.itemCd = Math.max(0, this.itemCd - dt);
 
-    if (this.state === 'chute') {
+    if (this.state === 'knocked') {
+      this.stepKnocked(dt);
+      if ((this.state as string) === 'down') return; // put down by the kick or the shot
+    } else if (this.state === 'chute') {
       this.vx = mx * GROUND.chuteDrift;
       this.px = Math.max(60, this.px + this.vx * dt);
       this.py += GROUND.chuteSinkSpeed * dt;
@@ -461,9 +471,12 @@ export class GroundAssaultScene extends Phaser.Scene {
     const low = this.crouch && !(this.cover && this.peekT > 0);
     this.crouchV += ((low ? 1 : 0) - this.crouchV) * (1 - Math.exp(-14 * dt));
 
-    this.stepGun(dt, fire, fireJust);
-    this.stepItem(dt, itemJust, item);
+    if (this.state !== 'knocked') {
+      this.stepGun(dt, fire, fireJust);
+      this.stepItem(dt, itemJust, item);
+    }
     this.stepEnemies(dt);
+    this.checkKick();
     this.stepBullets(dt);
     this.stepThrowables(dt);
     this.stepDrops(dt);
@@ -494,6 +507,12 @@ export class GroundAssaultScene extends Phaser.Scene {
         nx = this.px <= b.x + b.w / 2 ? b.x - GROUND.playerHalfW : b.x + b.w + GROUND.playerHalfW;
         this.vx = 0;
       }
+    }
+    // Soldiers are solid: you stop against them (you can't push them), but can always step away.
+    for (const e of this.enemies) {
+      if (e.hp <= 0 || Math.abs(e.y - this.py) > 50) continue;
+      const d = Math.abs(nx - e.x);
+      if (d < GROUND.playerHalfW + FOE_HALF_W && d < Math.abs(this.px - e.x)) { nx = this.px; this.vx = 0; }
     }
     this.px = Phaser.Math.Clamp(nx, 40, this.bunkerX + 300);
 
@@ -589,9 +608,9 @@ export class GroundAssaultScene extends Phaser.Scene {
       const dx = e.x - m.x;
       if (Math.sign(dx) !== this.face || Math.abs(dx) > GROUND.enemySight) continue;
       // Aim at the chest; if cover is in the way, aim over it at the head instead.
-      let ty = e.y - (e.kind === 'nest' ? 34 : 44 - e.crouch * 14);
+      let ty = e.y - (44 - e.crouch * 14);
       if (this.blocked(m.x, m.y, e.x, ty)) {
-        const head = e.y - (e.kind === 'nest' ? 52 : (74 * e.look.scale - 10) * (1 - e.crouch * 0.33));
+        const head = e.y - (74 * e.look.scale - 10) * (1 - e.crouch * 0.33);
         if (this.blocked(m.x, m.y, e.x, head)) continue;
         ty = head;
       }
@@ -772,7 +791,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       const tick = f.tick <= 0;
       if (tick) f.tick = ITEMS.burnTick;
       for (const e of this.enemies) {
-        if (e.hp <= 0 || e.kind === 'nest' || Math.abs(e.x - f.x) > f.w / 2) continue;
+        if (e.hp <= 0 || Math.abs(e.x - f.x) > f.w / 2) continue;
         if (tick) this.damageEnemy(e, ITEMS.burnDamage, f.x, false);
         if (e.hp > 0 && e.state !== 'flee') this.flee(e, f.x);
       }
@@ -854,32 +873,17 @@ export class GroundAssaultScene extends Phaser.Scene {
       e.flash = Math.max(0, e.flash - dt);
       e.hitT = Math.max(0, e.hitT - dt);
       if (e.hp <= 0) { e.deadT += dt; e.rag?.step(dt, this.ragWorld()); continue; }
-      if (e.kind === 'nest') this.stepNest(e, dt, rate);
-      else this.stepFoe(e, dt, rate);
+      this.stepFoe(e, dt, rate);
     }
   }
 
+  /** Can be seen, shot and hit (not while lying kicked down: only the kicker's shot lands then). */
   private playerOk(): boolean { return this.state === 'live' || this.state === 'chute'; }
 
   private playerCenterY(): number { return this.py - this.height() * 0.55; }
 
-  private stepNest(e: Enemy, dt: number, rate: number): void {
-    const dx = this.px - e.x;
-    if (Math.abs(dx) > GROUND.enemySight || !this.playerOk() || this.px > e.x) return;
-    const gx = e.x - 10, gy = e.y - 34;
-    e.aim = Phaser.Math.Clamp(Math.atan2(this.playerCenterY() - gy, this.px - gx), Math.PI - 0.5, Math.PI + 0.5);
-    e.fireT -= dt * rate;
-    if (e.burstLeft > 0) {
-      if (e.fireT <= 0) {
-        this.foeBullet(e, gx + Math.cos(e.aim) * 60, gy + Math.sin(e.aim) * 60, 0.08, GROUND.enemyBulletSpeed, 1);
-        playShot('nest');
-        e.burstLeft--; e.fireT = GROUND.nestShotGap;
-      }
-    } else if (e.fireT <= 0) { e.burstLeft = GROUND.nestBurst; e.fireT = GROUND.nestBurstGap; }
-  }
-
   private alertFoe(e: Enemy, delay: number = FOE_AI.alertTime): void {
-    if (e.aware || e.hp <= 0 || e.kind === 'nest') return;
+    if (e.aware || e.hp <= 0) return;
     e.aware = true;
     e.alertT = delay;
     e.state = 'alert';
@@ -920,6 +924,8 @@ export class GroundAssaultScene extends Phaser.Scene {
     e.flinchT = Math.max(0, e.flinchT - dt);
     e.recoilT = Math.max(0, e.recoilT - dt);
     e.alertT = Math.max(0, e.alertT - dt);
+    e.kickCd = Math.max(0, e.kickCd - dt);
+    e.kickT = Math.max(0, e.kickT - dt);
     const dx = this.px - e.x, adx = Math.abs(dx);
     let want = 0, crouch = 0;
 
@@ -970,6 +976,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         case 'cover':
           e.face = face; crouch = 1;
           e.stateT -= dt;
+          if (e.post && dx > 0) { this.decide(e); break; } // you got past his wall
           if (e.stateT <= 0) { e.state = 'peek'; e.stateT = FOE_AI.peekTime; }
           break;
         case 'peek':
@@ -1047,7 +1054,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     // Never overlap: keep at least personalSpace from other troops and from the player. Moving
     // toward someone stops at that distance; if already too close, step apart.
     for (const o of this.enemies) {
-      if (o === e || o.hp <= 0 || o.kind === 'nest') continue;
+      if (o === e || o.hp <= 0) continue;
       const space = FOE_AI.personalSpace;
       const d = nx - o.x;
       if (Math.abs(d) >= space) continue;
@@ -1056,11 +1063,10 @@ export class GroundAssaultScene extends Phaser.Scene {
       nx = was >= space ? o.x + side * space : e.x + side * Math.min(120 * dt, space - was);
       if (e.state === 'move' && Math.abs(e.goal - o.x) < space) { e.state = 'fight'; e.coverBox = null; e.stateT = 1; }
     }
-    for (const o of this.enemies) {
-      if (o.kind === 'nest' && o.hp > 0 && Math.abs(nx - o.x) < FOE_AI.nestSpace) nx = e.x;
-    }
-    if (this.playerOk() && Math.abs(nx - this.px) < FOE_AI.personalSpace && Math.abs(this.py - e.y) < 40) {
-      nx = this.px + Math.sign(nx - this.px || -this.face) * FOE_AI.personalSpace;
+    // The player is solid: a soldier never walks into you (and you can't push him either).
+    const touch = GROUND.playerHalfW + FOE_HALF_W;
+    if (this.state !== 'down' && Math.abs(this.py - e.y) < 40 && Math.abs(nx - this.px) < touch && Math.abs(nx - this.px) < Math.abs(e.x - this.px)) {
+      nx = e.x;
     }
     for (const b of this.boxes) if (nx + FOE_HALF_W > b.x && nx - FOE_HALF_W < b.x + b.w) nx = e.x;
     e.x = Phaser.Math.Clamp(nx, 40, this.bunkerX - 40);
@@ -1075,6 +1081,12 @@ export class GroundAssaultScene extends Phaser.Scene {
   /** Next move after spotting the player or finishing a run. */
   private decide(e: Enemy): void {
     e.coverBox = null;
+    if (e.post) {
+      // Back to the post if he left it (a grenade); behind the wall while you're in front of it.
+      const spot = e.post.x + e.post.w + FOE_HALF_W + 8;
+      if (Math.abs(e.x - spot) > 10) { e.coverBox = e.post; e.goal = spot; e.state = 'move'; return; }
+      if (this.px < e.post.x) { e.coverBox = e.post; e.state = 'cover'; e.stateT = this.duckTime(); return; }
+    }
     if (e.st.style === 'cover') {
       const b = this.pickCover(e);
       if (b) {
@@ -1101,6 +1113,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     p.slope = this.slopeAt(e.x);
     p.pack = e.look.pack;
     p.gunTint = FOE_GUN;
+    p.kick = e.kickT > 0 ? 1 - e.kickT / KICK_ANIM : 0;
     if (e.hp <= 0) {
       p.dead = e.deadT / 0.4; p.deadDir = e.deadDir; p.move = 0; p.relaxed = true; p.flinch = 0;
       p.alpha = e.deadT > 3 ? Math.max(0, 1 - (e.deadT - 3)) : 1;
@@ -1146,14 +1159,6 @@ export class GroundAssaultScene extends Phaser.Scene {
   private damageEnemy(e: Enemy, dmg: number, fromX: number, knock = true, fling?: { vx: number; vy: number }): void {
     if (e.hp <= 0) return;
     e.hp -= dmg; e.hitT = 0.12;
-    if (e.kind === 'nest') {
-      if (e.hp <= 0) {
-        const pts = missionState.addKill(GROUND.scoreNest);
-        missionState.hudCue = `+${pts}`;
-        this.fx.explosion(e.x, e.y - 30, 50, 10, false, true); playExplosion(45);
-      }
-      return;
-    }
     e.flinchT = FOE_AI.flinchTime;
     const push = e.x >= fromX ? 1 : -1;
     if (knock) e.vx += push * FOE_AI.knockback;
@@ -1169,7 +1174,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     e.deadT = 0;
     e.vx = 0;
     e.deadDir = push === e.face ? 1 : -1; // falls away from the shot
-    const pts = missionState.addKill(GROUND.scoreKill);
+    const pts = missionState.addKill(e.post ? GROUND.scoreNest : GROUND.scoreKill);
     missionState.hudCue = `+${pts}`;
     // The gun drops and clatters to the ground.
     const m = rigMuzzle(e.x, e.y, e.face, k, live);
@@ -1209,8 +1214,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         const hits: { e: Enemy; t: number }[] = [];
         for (const e of this.enemies) {
           if (e.hp <= 0 || b.hit.has(e)) continue;
-          const nest = e.kind === 'nest';
-          const hw = nest ? 52 : FOE_HALF_W, hh = nest ? 56 : 74 * e.look.scale * (1 - e.crouch * 0.33);
+          const hw = FOE_HALF_W, hh = 74 * e.look.scale * (1 - e.crouch * 0.33);
           const t = segRect(x0, y0, b.x, b.y, e.x - hw, e.y - hh, e.x + hw, e.y);
           if (t !== null && t <= stop) hits.push({ e, t });
         }
@@ -1252,25 +1256,105 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   private hitPlayer(n = 1): void {
     if (this.invuln > 0 || !this.playerOk()) return;
+    if (this.loseHits(n, 'HIT!')) this.invuln = GROUND.hitInvuln;
+  }
+
+  /** Takes hits off the player's health; false if that put the soldier down. */
+  private loseHits(n: number, cue: string): boolean {
     this.hits -= n;
     gameUi.hull = Math.max(0, this.hits);
     this.flinchT = FOE_AI.flinchTime;
     haptic(90);
     if (!settings.reducedFlashing) this.cameras.main.shake(140, 0.005);
-    if (this.hits <= 0) { this.goDown(); return; }
-    this.invuln = GROUND.hitInvuln;
-    missionState.hudCue = this.hits === 1 ? 'ONE HIT LEFT!' : 'HIT!';
+    if (this.hits <= 0) { this.goDown(); return false; }
+    missionState.hudCue = this.hits === 1 ? 'ONE HIT LEFT!' : cue;
+    return true;
+  }
+
+  // ── Close combat (t24) ───────────────────────────────────────────────────
+
+  /** Walk up to a soldier and he kicks you down. */
+  private checkKick(): void {
+    if (this.state !== 'live' || this.invuln > 0) return;
+    for (const e of this.enemies) {
+      if (e.hp <= 0 || e.kickCd > 0 || e.state === 'flee' || e.state === 'throw') continue;
+      if (Math.abs(e.x - this.px) > FOE_AI.kickRange || Math.abs(e.y - this.py) > 40) continue;
+      this.kick(e);
+      return;
+    }
+  }
+
+  /** Kicked: 1 hit, thrown back as a ragdoll; the kicker shoots once while you're down (1 more). */
+  private kick(e: Enemy): void {
+    const dir: 1 | -1 = this.px >= e.x ? 1 : -1;
+    e.face = dir; e.kickCd = FOE_AI.kickCooldown; e.kickT = KICK_ANIM; e.burstLeft = 0;
+    if (!e.aware) { e.aware = true; e.alertT = 0; e.state = 'fight'; e.stateT = 1; }
+    const live = this.playerPose(this.simT);
+    live.dead = null; live.flinch = 0;
+    this.playerRag = new Ragdoll(
+      rigJoints(this.px, this.py, this.face, GROUND.soldierScale, live),
+      dir * FOE_AI.kickThrow, -FOE_AI.kickThrow * 0.45, this.pal, GROUND.soldierScale, this.face, live.pack, this.armor, FIXED_DT,
+    );
+    this.fx.smokePuff(this.px - dir * 10, this.py - 40, 5);
+    this.state = 'knocked';
+    this.knockT = FOE_AI.knockdownTime;
+    this.kickShot = { e, t: FOE_AI.kickShotDelay };
+    this.throwT = null; this.aimT = null; this.burstLeft = 0;
+    this.crouch = false; this.crouchV = 0; this.vx = 0; this.cover = null;
+    this.loseHits(1, 'KICKED!');
+  }
+
+  /** Lying kicked down: the body tumbles, the kicker fires once, then you get back up. */
+  private stepKnocked(dt: number): void {
+    const rag = this.playerRag;
+    if (!rag) { this.state = 'live'; return; }
+    rag.step(dt, this.ragWorld());
+    const c = rag.center();
+    this.px = Phaser.Math.Clamp(c.x, 40, this.bunkerX + 300);
+    if (this.kickShot) {
+      this.kickShot.t -= dt;
+      if (this.kickShot.t <= 0) {
+        const e = this.kickShot.e;
+        this.kickShot = null;
+        if (e.hp > 0) {
+          e.face = c.x >= e.x ? 1 : -1;
+          const k = GROUND.soldierScale * e.look.scale, pose = this.foePose(e, this.simT);
+          pose.recoil = 0; pose.kick = 0;
+          pose.aim = Math.atan2(c.y - (e.y - 46), c.x - e.x);
+          const m = rigMuzzle(e.x, e.y, e.face, k, pose);
+          e.aim = Math.atan2(c.y - m.y, c.x - m.x);
+          this.foeBullet(e, m.x, m.y, 0, e.st.bulletSpeed, 0); // the tracer you see; the hit is applied here
+          e.recoilT = SOLDIER_ANIM.recoilTime;
+          playShot(e.st.gun);
+          if (!this.loseHits(1, 'SHOT!')) return;
+        }
+      }
+    }
+    this.knockT -= dt;
+    if (this.knockT <= 0 && !this.kickShot && (rag.resting || this.knockT < -0.8)) {
+      // Back on your feet where the body landed.
+      this.playerRag = null;
+      this.state = 'live';
+      this.py = this.supportY(this.px, c.y - 20);
+      this.vx = 0; this.vy = 0; this.onGround = true;
+      this.landT = SOLDIER_ANIM.landTime;
+      this.invuln = GROUND.hitInvuln;
+    }
   }
 
   // ── Endings ──────────────────────────────────────────────────────────────
 
   private goDown(): void {
-    const live = this.playerPose(this.simT);
-    live.dead = null; live.flinch = 0;
-    this.playerRag = new Ragdoll(
-      rigJoints(this.px, this.py, this.face, GROUND.soldierScale, live),
-      -this.face * GROUND.shotThrow, -GROUND.shotThrow * 0.5, this.pal, GROUND.soldierScale, this.face, live.pack, this.armor, FIXED_DT,
-    );
+    // Already a ragdoll if kicked down: keep that body.
+    if (!this.playerRag) {
+      const live = this.playerPose(this.simT);
+      live.dead = null; live.flinch = 0;
+      this.playerRag = new Ragdoll(
+        rigJoints(this.px, this.py, this.face, GROUND.soldierScale, live),
+        -this.face * GROUND.shotThrow, -GROUND.shotThrow * 0.5, this.pal, GROUND.soldierScale, this.face, live.pack, this.armor, FIXED_DT,
+      );
+    }
+    this.kickShot = null;
     this.state = 'down';
     this.endT = 0;
     this.vy = -300;
@@ -1534,27 +1618,6 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   private drawEnemy(a: Phaser.GameObjects.Graphics, e: Enemy, cx: number, t: number): void {
     const x = e.x - cx;
-    if (e.kind === 'nest') {
-      // Sandbag horseshoe with a heavy MG and the gunner's head and shoulders.
-      const kit = this.biome.hangar.local.kit, gy = e.y + 4, pal = e.look.pal;
-      if (e.hp > 0) {
-        const k = GROUND.soldierScale;
-        const tx = new Xform(a, x + 6, gy - 22, 0, -1, k);
-        trooperTorso(tx, pal, -2.5, -8, 5, 8);
-        trooperHead(tx, pal, 0.5, -9.8, 2);
-        const gx = x - 10, gyy = gy - 38;
-        a.lineStyle(7, C.foeGun, 1); a.lineBetween(gx, gyy, gx + Math.cos(e.aim) * 60, gyy + Math.sin(e.aim) * 60);
-        a.fillStyle(C.foeGunAccent, 1); a.fillRect(gx - 8, gyy - 5, 16, 10);
-        if (e.flash > 0) { a.fillStyle(C.muzzle, 1); a.fillCircle(gx + Math.cos(e.aim) * 64, gyy + Math.sin(e.aim) * 64, 9); }
-      }
-      for (let r = 0; r < 3; r++) for (let i = 0; i < 5 - r; i++) {
-        const bx = x - 56 + i * 24 + r * 12, by = gy - 8 - r * 14;
-        a.fillStyle(kit.sandbagDark, 1); a.fillEllipse(bx, by + 2, 28, 16);
-        a.fillStyle(e.hitT > 0 ? 0xffffff : kit.sandbag, 1); a.fillEllipse(bx, by, 26, 14);
-      }
-      if (e.hp > 0 && e.hp < e.maxHp) this.hpBar(a, x, gy - 100, e.hp / e.maxHp);
-      return;
-    }
     if (e.rag) {
       const fade = e.deadT > GROUND.bodyFadeAt ? Math.max(0, 1 - (e.deadT - GROUND.bodyFadeAt)) : 1;
       if (fade > 0) e.rag.draw(a, cx, fade);

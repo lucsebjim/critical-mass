@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import { getGameConfig } from './config';
@@ -25,6 +26,8 @@ export default function GameCanvas() {
       ...getGameConfig(),
       parent: container,
     });
+    // Dev server only (stripped from production builds): lets browser test scripts reach the game.
+    if (import.meta.env.DEV) (window as unknown as { __cmGame?: Phaser.Game }).__cmGame = gameRef.current;
 
     return () => {
       document.removeEventListener('click',      unlock);

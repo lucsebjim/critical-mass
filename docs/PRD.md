@@ -120,8 +120,9 @@ ticket.
 | ID | Requirement | Status |
 | --- | --- | --- |
 | F-10 | Hangar: inertial flight (rotate + thrust, no brake), timed bay doors, level-themed crew (audio-only babble), takeoff animation and crossfade | Built |
-| F-11 | Attack run: 45 s side-scroller, momentum and pitch, 3-hit hull, tanks, SAMs, towers, enemy jets (UFOs on the Moon), heat-seekers, homing bombs with a landing marker | Built |
-| F-12 | Ground assault: eject and fight on foot to the bunker button (press T), 5 hits, cover, enemy types and AI, weapon wheel, side tools with aimed throws, ragdolls | Built |
+| F-11 | Attack run: 60 s side-scroller, momentum and pitch, 3-hit hull, tanks, SAMs, towers, enemy jets (UFOs on the Moon), heat-seekers, homing bombs with a landing marker | Built |
+| F-12 | Ground assault: eject and fight on foot to the bunker button (press T), 5 hits, sandbag cover, enemy types and AI, gun posts, close-combat kick knockdown, weapon wheel, side tools with aimed throws, ragdolls | Built |
+| F-13 | Enterable buildings with enemies inside (t25) | Planned |
 
 ### Progression
 
@@ -193,7 +194,7 @@ launch.
 
 ## Status and open questions
 
-- t1–t22 are built and live. t23 adds the touch pause button and tutorial fixes.
+- t1–t23 are built and live. t24 is the ground fixes; t25–t28 are planned (see DESIGN ticket list).
 - The original PRD's 6-week milestone plan (Dec 2026 – Jan 2027 launch) no longer applies.
 
 ### Open questions

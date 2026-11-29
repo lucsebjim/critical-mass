@@ -30,7 +30,7 @@ export const GUNS: readonly GunDef[] = [
   { id: 'burst',   name: 'Burst Carbine',  rarity: 'rare',      desc: 'Three-round bursts that hit hard.',           unlock: 'coldfront' },
   { id: 'sniper',  name: 'Longshot Sniper', rarity: 'rare',     desc: 'One shot, one kill. Goes through targets.',   unlock: 'snow' },
   { id: 'lmg',     name: 'Heavy LMG',      rarity: 'epic',      desc: 'Ninety-round belt. Long reload.',             unlock: null },
-  { id: 'rocket',  name: 'Rocket Tube',    rarity: 'epic',      desc: 'Explosive rockets. Clears machine-gun nests.', unlock: null },
+  { id: 'rocket',  name: 'Rocket Tube',    rarity: 'epic',      desc: 'Explosive rockets. Clears gun posts.', unlock: null },
   { id: 'laser',   name: 'Photon Lance',   rarity: 'legendary', desc: 'Piercing beam rifle from the Far Side.',      unlock: 'moon' },
 ];
 
