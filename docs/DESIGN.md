@@ -286,8 +286,8 @@ tests/           # Vitest unit tests
 | t21 | Lower sandbags, swept hits, grenade aiming, smoke, ragdolls, detailed guns, inventory rows, armor | Done |
 | t22 | Docs cleanup: DESIGN, PRD and CLAUDE.md match the game; KICKOFF.md removed | Done |
 | t23 | Tutorial first slide fixed (one strike per level), touch pause button, tutorial Back / Next always visible | Done |
-| t24 | Ground fixes: gun posts replace nests, no crates/barrels, no pushing, kick knockdown, longer ground and attack run | This ticket |
-| t25 | Enterable buildings (wall fades inside, enemies busy inside grab guns when they notice you) | Planned |
+| t24 | Ground fixes: gun posts replace nests, no crates/barrels, no pushing, kick knockdown, longer ground and attack run | Done (not merged yet) |
+| t25 | Enterable buildings (wall fades inside, enemies busy inside grab guns when they notice you) and stealth | This ticket |
 | t26 | Store and guns: tiered daily offers, everyone back to the Service Pistol (no refund), no guns from levels, hide locked guns | Planned |
 | t27 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Planned |
 | t28 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Planned |
@@ -395,4 +395,26 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   45), impact clock +30 s on Tutorial / Cadet, +25 s on Pilot, +20 s on Suicidal.
 - **Dev test hook:** on the dev server only, `window.__cmGame` is the Phaser game, so browser test
   scripts can jump to a scene. It is stripped from production builds.
+
+## t25 — Buildings and stealth
+
+- **Buildings** (`BUILDINGS` in tuning): 3 per level between the landing zone and the gun posts, on
+  flattened ground, 560–700 px wide. Walk-through: an open doorway at each end, no collision. The
+  front wall (`facadeGfx`, drawn over everyone inside) fades to `1 - BUILDINGS.fade` while the player
+  is inside; the roof always stays. The back layer (on `worldGfx`) has the back wall, ceiling lamps,
+  floor slab and props: tables and chairs, consoles, lockers, gun racks. Colours come from
+  `biome.building`.
+- **Soldiers inside:** 2–3 per building, busy (`activity`: sit at a table, work at a console or
+  locker, chat in pairs), unarmed, their gun standing in a rack beside them. Alerted, they run to the
+  rack, grab the gun (`pickupTime`) and fight. Killed unarmed, the gun stays on the rack. Unarmed
+  kickers don't fire the follow-up shot.
+- **Stealth** (`STEALTH` in tuning): an unaware enemy only sees the player in front of him (his
+  facing), in the same space (same building, or both outside; `spaceOf`), and not through smoke.
+  Range is `GROUND.enemySight` standing, `STEALTH.crouchSight` crouched. While he sees you, his
+  suspicion meter fills over `noticeStand` / `noticeCrouch` seconds (up to 2.5× faster up close) and
+  drains at `forget`/s out of sight; full = alerted, and he alerts friends within 320 px in the same
+  space. Within `feelRange` you are always noticed. Every shot alerts every enemy on screen. Busy
+  soldiers inside don't turn around. The meter shows as an outlined "!" over his head that fills up.
+- The rig has `armed` and `activity` pose fields (no gun drawn; hands on the table, gesturing, or
+  swinging while running).
 

@@ -122,7 +122,8 @@ ticket.
 | F-10 | Hangar: inertial flight (rotate + thrust, no brake), timed bay doors, level-themed crew (audio-only babble), takeoff animation and crossfade | Built |
 | F-11 | Attack run: 60 s side-scroller, momentum and pitch, 3-hit hull, tanks, SAMs, towers, enemy jets (UFOs on the Moon), heat-seekers, homing bombs with a landing marker | Built |
 | F-12 | Ground assault: eject and fight on foot to the bunker button (press T), 5 hits, sandbag cover, enemy types and AI, gun posts, close-combat kick knockdown, weapon wheel, side tools with aimed throws, ragdolls | Built |
-| F-13 | Enterable buildings with enemies inside (t25) | Planned |
+| F-13 | Enterable buildings: front wall fades inside; busy unarmed soldiers grab their racked guns when alerted | Built (t25) |
+| F-14 | Stealth: facing-based sight, crouch to sneak, suspicion meter, shots alert everyone on screen | Built (t25) |
 
 ### Progression
 

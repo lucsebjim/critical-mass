@@ -28,14 +28,14 @@ const INTRO_DATA: Record<StageKey, StageIntroData> = {
   ground: {
     stageName: 'GROUND ASSAULT',
     goal: 'Fight to the bunker and press the red button (T). You can take 5 hits (more with armor). Keep your distance: up close, enemies kick you down',
-    keyboard: ['← → — move, ↓ — crouch (next to sandbags = cover)', '↑ or Shift K X — jump', 'Space — shoot (in cover: pop up)', 'J — use tool (hold to aim a throw), Q — switch', 'Hold H — pick a gun (1–4 also swap)', 'T — press button'],
-    touch: ['Stick — move / crouch (next to sandbags = cover)', 'JUMP — jump', 'SHOOT — fire (in cover: pop up)', 'Hold ITEM — aim a throw, release to throw; tap the item card to switch', 'Hold GUNS — pick a gun', 'Tap the pop-up — press'],
+    keyboard: ['← → — move, ↓ — crouch (sneak; next to sandbags = cover)', '↑ or Shift K X — jump', 'Space — shoot (in cover: pop up)', 'J — use tool (hold to aim a throw), Q — switch', 'Hold H — pick a gun (1–4 also swap)', 'T — press button'],
+    touch: ['Stick — move / crouch (sneak; next to sandbags = cover)', 'JUMP — jump', 'SHOOT — fire (in cover: pop up)', 'Hold ITEM — aim a throw, release to throw; tap the item card to switch', 'Hold GUNS — pick a gun', 'Tap the pop-up — press'],
   },
   ground_endless: {
     stageName: 'ENDLESS · ON FOOT',
     goal: 'Fight through to the hangar and board your plane (T). You can take 8 hits (more with armor). Keep your distance: up close, enemies kick you down. Every enemy is 100 points; 1000 points = 5 credits',
-    keyboard: ['← → — move, ↓ — crouch (next to sandbags = cover)', '↑ or Shift K X — jump', 'Space — shoot (in cover: pop up)', 'J — use tool (hold to aim a throw), Q — switch', 'Hold H — pick a gun (1–4 also swap)', 'T — board plane'],
-    touch: ['Stick — move / crouch (next to sandbags = cover)', 'JUMP — jump', 'SHOOT — fire (in cover: pop up)', 'Hold ITEM — aim a throw, release to throw; tap the item card to switch', 'Hold GUNS — pick a gun', 'Tap the pop-up — board'],
+    keyboard: ['← → — move, ↓ — crouch (sneak; next to sandbags = cover)', '↑ or Shift K X — jump', 'Space — shoot (in cover: pop up)', 'J — use tool (hold to aim a throw), Q — switch', 'Hold H — pick a gun (1–4 also swap)', 'T — board plane'],
+    touch: ['Stick — move / crouch (sneak; next to sandbags = cover)', 'JUMP — jump', 'SHOOT — fire (in cover: pop up)', 'Hold ITEM — aim a throw, release to throw; tap the item card to switch', 'Hold GUNS — pick a gun', 'Tap the pop-up — board'],
   },
 };
 
