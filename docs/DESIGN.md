@@ -129,7 +129,8 @@ The game also pauses on tab switch or app background. Touch buttons only appear 
 - The pause button (`TouchPauseButton` in `ui/PauseOverlay.tsx`, position in `input/touchLayout.ts`)
   shows only while the touch controls show. Its tap area is 96 canvas px (about 50 CSS px on a
   375 px-tall phone). It toggles pause through `InputRouter.tapPause()`.
-- Tutorial slides: the slide text scrolls on its own and the Back / Next row always stays on screen.
+- Tutorial slides (8): every slide's text fits on a phone screen. Text shrinks from 26 to 22 canvas
+  px if needed, and only scrolls as a last resort. The Back / Next row always stays on screen.
 
 ## Tuning and difficulty
 

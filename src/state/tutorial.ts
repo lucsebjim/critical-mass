@@ -6,7 +6,7 @@ import type { DeviceHint } from './gameUi';
 
 export interface TutorialSlide {
   /** Which illustration the menu draws for this slide. */
-  art: 'mission' | 'fly' | 'weapons' | 'danger' | 'ground' | 'loadout';
+  art: 'mission' | 'fly' | 'weapons' | 'danger' | 'ground' | 'tools' | 'loadout' | 'store';
   title: string;
   /** Short lines; `{move}`, `{fire}`, `{action}`, `{pause}` are replaced with the device's controls. */
   lines: string[];
@@ -46,21 +46,35 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
   {
     art: 'ground', title: 'Ground assault',
     lines: [
-      'At the end of each run you eject and parachute in. Fight to the bunker; at the big red button a pop-up says press T (tap it on touch).',
+      'After the run you eject and land on foot. Fight to the bunker; at the big red button, press T (tap the pop-up on touch).',
       '{move} to walk and crouch, {action} or up to jump, {fire} to shoot. You can take 5 hits.',
       'Hold H (Y on a pad, GUNS on touch) to pick from the 4 guns you carry.',
-      'Crouch right next to a crate or sandbags to take cover; hold fire to pop up and shoot over it.',
-      'J uses your side tool (RB on a pad, ITEM on touch); Q switches. Hold J with a grenade, firebomb or smoke to aim: a dotted arc and a red marker show where it lands, and holding longer throws farther. Release to throw.',
-      'Live grenades show a red ring: that is the blast. Get out of it. Smoke hides you: enemies cannot see or shoot through it.',
-      'Enemies carry rifles, SMGs, shotguns, machine guns or pistols, and some throw grenades. Sandbags are low: you can shoot soldiers over them.',
+      'Crouch next to a crate or sandbags to take cover; hold fire to pop up and shoot over it.',
+    ],
+  },
+  {
+    art: 'tools', title: 'Grenades and smoke',
+    lines: [
+      'J uses your side tool (RB on a pad, ITEM on touch); Q switches.',
+      'Hold J to aim a grenade, firebomb or smoke: a red marker shows where it lands. Hold longer to throw farther, release to throw.',
+      'A red ring on a live grenade is the blast: get out of it. Enemies cannot see or shoot through smoke.',
+      'Sandbags are low: you can shoot soldiers over them.',
     ],
   },
   {
     art: 'loadout', title: 'Medals and parts',
     lines: [
       'Beating a level earns its medal and unlocks a new jet, gun or bomb, plus a ground gun.',
-      'Endless mode (in Select level) runs random biomes back to back: reach the hangar to fly again. Every enemy is 100 points and each 1000 points earns 5 credits for the daily store (Guns & store), new every day; rarer guns show up less often. On foot you start with only the Service Pistol; buy guns there or earn them with medals.',
-      'Inventory on the main menu has your plane parts and your soldier kit: guns, 3 side-tool slots and armor (light vest = 1 extra hit, heavy armor = 2 extra hits but a little slower; buy armor once with credits). {pause} pauses the game.',
+      'Inventory on the main menu has your plane parts and your soldier kit: guns, 3 side-tool slots and armor.',
+      '{pause} pauses the game.',
+    ],
+  },
+  {
+    art: 'store', title: 'Endless and the store',
+    lines: [
+      'Endless mode (in Select level) runs random biomes back to back: reach the hangar to fly again.',
+      'Every enemy is 100 points; each 1000 points earns 5 credits for the daily store (Guns & store).',
+      'You start with only the Service Pistol: buy guns in the store or earn them with medals. Armor: light vest +1 hit, heavy +2 hits but slower.',
     ],
   },
 ];

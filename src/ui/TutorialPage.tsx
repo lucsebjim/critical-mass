@@ -1,9 +1,13 @@
 // First-play tutorial slides, shown in the menu before the practice run.
 // Content lives in state/tutorial.ts; this file only lays it out and draws the pictures.
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { TUTORIAL_SLIDES, withControls, type TutorialSlide } from '../state/tutorial';
 import type { DeviceHint } from '../state/gameUi';
 import { ACCENT, MONO, MenuButton, Panel, resetBtn } from './menuKit';
+
+/** Slide text size in canvas px: largest, and smallest that is still readable on a phone. */
+const FONT_MAX = 26;
+const FONT_MIN = 22;
 
 export function TutorialPage({ device, onDone, onSkip, onCancel, finishLabel }: {
   device: DeviceHint;
@@ -19,10 +23,17 @@ export function TutorialPage({ device, onDone, onSkip, onCancel, finishLabel }: 
   const slide = TUTORIAL_SLIDES[i];
   const last = i === TUTORIAL_SLIDES.length - 1;
 
-  // Long slides use smaller text. The slide area has a fixed height and its text scrolls on its
-  // own (touch-action: pan-y, since the page blocks touch scrolling), so the Back / Next row below
-  // always stays on screen.
-  const long = slide.lines.length > 4;
+  // The slide area has a fixed height so the Back / Next row below always stays on screen.
+  // Text starts at FONT_MAX and shrinks until it fits (not below FONT_MIN, to stay readable on a
+  // phone). If it still doesn't fit, it scrolls inside the slide (touch-action: pan-y, since the
+  // page blocks touch scrolling).
+  const textRef = useRef<HTMLDivElement>(null);
+  const [font, setFont] = useState(FONT_MAX);
+  useLayoutEffect(() => { setFont(FONT_MAX); }, [i, device]);
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (el && font > FONT_MIN && el.scrollHeight > el.clientHeight + 1) setFont(f => f - 1);
+  }, [font, i, device]);
   return (
     <Panel title="How to play" onBack={onCancel}>
       <div style={{ display: 'flex', gap: 32, alignItems: 'center', height: 430, marginBottom: 20 }}>
@@ -33,7 +44,7 @@ export function TutorialPage({ device, onDone, onSkip, onCancel, finishLabel }: 
         }}>
           <Art kind={slide.art} />
         </div>
-        <div key={i} style={{
+        <div key={i} ref={textRef} style={{
           flex: 1, minWidth: 0, maxHeight: '100%', overflowY: 'auto', paddingRight: 8,
           touchAction: 'pan-y', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch',
         }}>
@@ -41,9 +52,9 @@ export function TutorialPage({ device, onDone, onSkip, onCancel, finishLabel }: 
             STEP {i + 1} / {TUTORIAL_SLIDES.length}
           </div>
           <div style={{ fontSize: 46, fontWeight: 700, color: '#fff', marginBottom: 14 }}>{slide.title}</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: long ? 9 : 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: Math.round(font * 0.45) }}>
             {slide.lines.map(l => (
-              <div key={l} style={{ fontSize: long ? 21 : 26, lineHeight: 1.35, color: '#cfdde9' }}>
+              <div key={l} style={{ fontSize: font, lineHeight: 1.35, color: '#cfdde9' }}>
                 <Highlight text={withControls(l, device)} />
               </div>
             ))}
@@ -184,6 +195,27 @@ function Art({ kind }: { kind: TutorialSlide['art'] }) {
         <rect x="200" y="184" width="22" height="4" fill="#1e2226" /><line x1="226" y1="186" x2="270" y2="186" stroke="#fff0a0" strokeWidth="3" />
         <Arrow x1={240} y1={150} x2={330} y2={160} />
         <text x="230" y="260" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="18" fill="#cfdde9">5 hits · reach the button</text>
+      </>;
+      break;
+    case 'tools':
+      body = <>
+        <rect x="0" y="210" width="460" height="90" fill="#4a5a3a" />
+        <rect x="70" y="168" width="16" height="42" rx="3" fill="#4a5634" /><circle cx="78" cy="160" r="8" fill="#3a4428" />
+        <path d="M90 160 Q230 20 360 206" fill="none" stroke="#e8eef4" strokeWidth="3" strokeDasharray="4 8" />
+        <ellipse cx="360" cy="210" rx="56" ry="12" fill="none" stroke="#e0302a" strokeWidth="3" />
+        <ellipse cx="360" cy="210" rx="9" ry="4" fill="#e0302a" />
+        <ellipse cx="222" cy="92" rx="9" ry="11" fill="#55603a" /><rect x="218" y="78" width="8" height="5" fill="#8a8f96" />
+        <text x="230" y="262" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="18" fill="#cfdde9">Hold J to aim · release to throw</text>
+      </>;
+      break;
+    case 'store':
+      body = <>
+        <circle cx="140" cy="126" r="54" fill="#a8781e" /><circle cx="140" cy="120" r="54" fill="#e8b83c" />
+        <text x="140" y="134" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="40" fontWeight="700" fill="#5a3e0c">+5</text>
+        <Arrow x1={208} y1={120} x2={256} y2={120} />
+        <rect x="286" y="108" width="120" height="16" rx="3" fill="#1e2226" /><rect x="300" y="124" width="18" height="30" rx="3" fill="#1e2226" />
+        <rect x="340" y="124" width="12" height="24" rx="2" fill="#2c3238" /><rect x="406" y="112" width="20" height="6" fill="#1e2226" />
+        <text x="230" y="250" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="18" fill="#cfdde9">1000 points = 5 credits · daily store</text>
       </>;
       break;
     case 'loadout':

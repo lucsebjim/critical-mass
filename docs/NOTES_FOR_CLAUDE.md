@@ -77,9 +77,11 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   git connection refused branch deletes, so he deletes them on GitHub's Branches page.
 - **t23:** tutorial first slide says one strike per level (art labels HANGAR / FLY / EJECT / BUTTON).
   Touch pause button, top right (`TouchPauseButton`, `InputRouter.tapPause()`), only on touch devices;
-  the pause screen says "TAP ▶ TO RESUME" on touch. Tutorial slides have a fixed height: long text
-  scrolls inside the slide (`touch-action: pan-y`, because the page blocks touch scrolling) and
-  Back / Next always stay on screen. Contextual hints hide while paused.
+  the pause screen says "TAP ▶ TO RESUME" on touch. Tutorial slides have a fixed height and
+  Back / Next always stay on screen. Lucas wanted the text to fit (no cut-off, no "scroll for more"
+  hint), so the long slides were split (8 slides now: Ground assault / Grenades and smoke, Medals
+  and parts / Endless and the store) and text shrinks 26 → 22 px to fit, scrolling only as a last
+  resort. Keep every tutorial slide short enough to fit. Contextual hints hide while paused.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.
