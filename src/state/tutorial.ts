@@ -6,7 +6,7 @@ import type { DeviceHint } from './gameUi';
 
 export interface TutorialSlide {
   /** Which illustration the menu draws for this slide. */
-  art: 'mission' | 'fly' | 'weapons' | 'danger' | 'ground' | 'tools' | 'loadout' | 'store';
+  art: 'mission' | 'fly' | 'weapons' | 'danger' | 'ground' | 'tools' | 'stealth' | 'loadout' | 'store';
   title: string;
   /** Short lines; `{move}`, `{fire}`, `{action}`, `{pause}` are replaced with the device's controls. */
   lines: string[];
@@ -59,6 +59,15 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
       'Hold J to aim a grenade, firebomb or smoke: a red marker shows where it lands. Hold longer to throw farther, release to throw.',
       'A red ring on a live grenade is the blast: get out of it. Enemies cannot see or shoot through smoke.',
       'Keep your distance: walk up to an enemy and he kicks you down and shoots you (2 hits).',
+    ],
+  },
+  {
+    art: 'stealth', title: 'Stealth and buildings',
+    lines: [
+      'Enemies only see what is in front of them. Crouch to be much harder to spot.',
+      'A yellow mark over an enemy fills while he watches you: get out of sight before it is full.',
+      'Shooting is loud: every enemy on screen hears it.',
+      'Walk into a building to see inside. Soldiers in there keep their guns on a rack: spotted, they run to grab them.',
     ],
   },
   {

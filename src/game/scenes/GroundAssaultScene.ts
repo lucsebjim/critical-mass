@@ -17,7 +17,7 @@ import { missionState } from '../../state/MissionState';
 import { debugInfo } from '../../state/debugInfo';
 import { gameUi } from '../../state/gameUi';
 import {
-  FOE_AI, FOES, GROUND, ITEMS, KIT, SCORE, SOLDIER_ANIM, TUNING, type FoeKind, type FoeStats, type GunStats,
+  BUILDINGS, FOE_AI, FOES, GROUND, ITEMS, KIT, SCORE, SOLDIER_ANIM, STEALTH, TUNING, type FoeKind, type FoeStats, type GunStats,
 } from '../../state/tuning';
 import { createRng, type Rng } from '../../state/rng';
 import { segRect } from '../../state/geom';
@@ -57,6 +57,10 @@ interface SceneData { launchIndex: number }
 type BoxKind = 'crate' | 'sandbag' | 'barrel';
 interface Box { x: number; w: number; top: number; bottom: number; kind: BoxKind; seed: number }
 
+/** Enterable building (t25): walk-through, doors at both ends; the front wall fades when you're in. */
+type PropKind = 'table' | 'chair' | 'console' | 'locker' | 'rack';
+interface Building { x: number; w: number; top: number; floor: number; fade: number; seed: number; props: { kind: PropKind; x: number }[] }
+
 type FoeState = 'idle' | 'patrol' | 'alert' | 'move' | 'cover' | 'peek' | 'fight' | 'reload' | 'throw' | 'flee' | 'dead';
 
 interface Enemy {
@@ -66,6 +70,13 @@ interface Enemy {
   /** Seconds until this soldier can kick again (close combat), and the kick swing timer. */
   kickCd: number;
   kickT: number;
+  /** Stealth: suspicion 0…1 while he watches you; full = alerted. */
+  sus: number;
+  /** Inside a building: busy without a gun until alerted, then grabs it from the rack. */
+  armed: boolean;
+  activity: 'sit' | 'work' | 'chat' | null;
+  rackX: number;
+  pickT: number;
   st: FoeStats;
   look: SoldierLook;
   x: number; y: number; vx: number; home: number;
@@ -124,6 +135,8 @@ export class GroundAssaultScene extends Phaser.Scene {
   private actorGfx!: Phaser.GameObjects.Graphics;
   /** Crates and sandbags draw over soldiers, so anyone beside cover is behind it. */
   private coverGfx!: Phaser.GameObjects.Graphics;
+  /** Building fronts (and roofs) draw over everyone inside. */
+  private facadeGfx!: Phaser.GameObjects.Graphics;
   private bulletGfx!: Phaser.GameObjects.Graphics;
   private fxGfx!: Phaser.GameObjects.Graphics;
   private touchControls!: TouchControls;
@@ -133,6 +146,7 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   private heights: number[] = [];
   private boxes: Box[] = [];
+  private buildings: Building[] = [];
   private enemies: Enemy[] = [];
   private bullets: Bullet[] = [];
   private throwables: Throwable[] = [];
@@ -248,6 +262,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.worldGfx  = this.add.graphics().setDepth(1);
     this.actorGfx  = this.add.graphics().setDepth(2);
     this.coverGfx  = this.add.graphics().setDepth(2.5);
+    this.facadeGfx = this.add.graphics().setDepth(2.7);
     this.bulletGfx = this.add.graphics().setDepth(3);
     this.fxGfx     = this.add.graphics().setDepth(4);
     this.fx = new Effects(this.fxGfx, (wx) => this.groundY(wx), createRng(missionState.seed + 77), () => undefined, this.biome.enemyJet);
@@ -293,6 +308,19 @@ export class GroundAssaultScene extends Phaser.Scene {
       return GROUND_BASE + (flat ? 0 : (this.rng.next() - 0.5) * GROUND.hillHeight);
     });
 
+    // Buildings between the landing zone and the gun posts, on flattened ground.
+    this.buildings = [];
+    const bStart = 1400, bEnd = len - 2300, bSpan = (bEnd - bStart) / BUILDINGS.count;
+    for (let i = 0; i < BUILDINGS.count; i++) {
+      const w = Math.round(BUILDINGS.minW + this.rng.next() * (BUILDINGS.maxW - BUILDINGS.minW));
+      const x = Math.round(bStart + i * bSpan + this.rng.next() * Math.max(0, bSpan - w - 300));
+      const level = this.heights[Math.round((x + w / 2) / SEG)] ?? GROUND_BASE;
+      for (let j = Math.floor(x / SEG) - 1; j <= Math.ceil((x + w) / SEG) + 1; j++) if (j >= 0 && j < segs) this.heights[j] = level;
+      const props: Building['props'] = [];
+      this.buildings.push({ x, w, top: level - BUILDINGS.height, floor: level, fade: 0, seed: this.rng.nextInt(1000), props });
+    }
+    const inBuilding = (x0: number, x1: number) => this.buildings.some(b => x1 > b.x - 60 && x0 < b.x + b.w + 60);
+
     // Gun posts near the bunker first: a machine gunner dug in behind a sandbag wall that faces
     // the player's way in. Then a few low sandbag walls along the way, clear of the posts. No
     // crates or barrels (t24: they were in the way).
@@ -311,7 +339,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const gap = (len - 1400) / GROUND.walls;
     for (let i = 0; i < GROUND.walls; i++) {
       const x = 900 + i * gap + this.rng.next() * gap * 0.5, w = 130 + this.rng.nextInt(50);
-      if (postXs.some(px => x + w > px - 400 && x < px + 140)) continue;
+      if (postXs.some(px => x + w > px - 400 && x < px + 140) || inBuilding(x, x + w)) continue;
       this.boxes.push(sandbag(x, w));
     }
 
@@ -326,6 +354,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       ex < len - 200 &&
       !this.boxes.some(b => ex + FOE_HALF_W + 30 > b.x && ex - FOE_HALF_W - 30 < b.x + b.w) &&
       !postXs.some(nx => Math.abs(ex - nx) < 140) &&
+      !inBuilding(ex - FOE_HALF_W, ex + FOE_HALF_W) &&
       !this.enemies.some(o => Math.abs(o.x - ex) < 220);
     roster.forEach((kind, i) => {
       const want = 1000 + (i + this.rng.next() * 0.7) * ((len - 1300) / count);
@@ -337,6 +366,29 @@ export class GroundAssaultScene extends Phaser.Scene {
       if (clear(ex)) this.enemies.push(this.newEnemy(kind, ex));
     });
     for (const p of posts) this.enemies.push(this.newEnemy('gunner', p.x, p.wall));
+    // Soldiers inside each building, busy, their guns on a rack beside them.
+    const kinds: FoeKind[] = ['rifleman', 'smg', 'shotgun'];
+    for (const b of this.buildings) {
+      const n = BUILDINGS.troopsMin + this.rng.nextInt(BUILDINGS.troopsMax - BUILDINGS.troopsMin + 1);
+      const step = (b.w - 260) / Math.max(1, n - 1);
+      for (let j = 0; j < n; j++) {
+        const x = Math.round(b.x + 130 + (n === 1 ? (b.w - 260) / 2 : j * step));
+        const e = this.newEnemy(kinds[this.rng.nextInt(kinds.length)], x);
+        e.armed = false;
+        e.activity = j === n - 1 && n > 1 && step < 260 ? 'chat' : this.rng.chance(0.5) ? 'sit' : 'work';
+        e.face = e.activity === 'chat' ? -1 : this.rng.chance(0.5) ? 1 : -1;
+        if (e.activity === 'chat' && j > 0) {
+          const o = this.enemies[this.enemies.length - 1];
+          o.activity = 'chat'; o.face = 1;
+        }
+        if (e.activity === 'sit') { b.props.push({ kind: 'table', x: x + e.face * 46 }, { kind: 'chair', x: x - e.face * 4 }); }
+        if (e.activity === 'work') b.props.push({ kind: this.rng.chance(0.5) ? 'console' : 'locker', x: x + e.face * 40 });
+        e.rackX = x - e.face * 52;
+        b.props.push({ kind: 'rack', x: e.rackX });
+        e.lo = e.hi = x;
+        this.enemies.push(e);
+      }
+    }
     // Patrol stretches never reach a neighbour's.
     const troops = this.enemies.filter(e => !e.post).sort((a, b) => a.x - b.x);
     troops.forEach((e, i) => {
@@ -357,7 +409,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     }
     if (post) { lo = x; hi = x; } // a posted gunner stays at his post
     return {
-      kind, post, kickCd: 0, kickT: 0, st, look: soldierLook(this.biome.troops.red, Math.floor(x * 7.31) + this.launchIndex * 101),
+      kind, post, kickCd: 0, kickT: 0, sus: 0, armed: true, activity: null, rackX: x, pickT: 0, st, look: soldierLook(this.biome.troops.red, Math.floor(x * 7.31) + this.launchIndex * 101),
       x, y: this.groundY(x), vx: 0, home: x, lo, hi,
       hp, maxHp: hp, face: -1, aware: false, state: 'idle', stateT: 0.5 + this.rng.next() * 2, alertT: 0,
       goal: x, coverBox: null,
@@ -480,6 +532,10 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.stepBullets(dt);
     this.stepThrowables(dt);
     this.stepDrops(dt);
+
+    // Building fronts fade out while you're inside.
+    const inside = this.spaceOf(this.px);
+    this.buildings.forEach((b, i) => { b.fade += ((i === inside ? 1 : 0) - b.fade) * (1 - Math.exp(-BUILDINGS.fadeSpeed * dt)); });
 
     // Camera follows with a lead to the right.
     const want = Phaser.Math.Clamp(this.px - W * GROUND.cameraLead, 0, this.bunkerX + 380 - W);
@@ -635,6 +691,8 @@ export class GroundAssaultScene extends Phaser.Scene {
   private shoot(g: GunState, st: GunStats): void {
     if (g.ammo <= 0) return;
     g.ammo--;
+    // Shots are loud: every enemy on screen hears it.
+    for (const o of this.enemies) if (o.hp > 0 && !o.aware && o.x > this.camX - 40 && o.x < this.camX + W + 40) this.alertFoe(o, 0.25 + this.rng.next() * 0.3);
     const m = this.playerMuzzle(this.aim);
     for (let p = 0; p < st.pellets; p++) {
       const a = this.aim + (this.rng.next() - 0.5) * 2 * st.spread;
@@ -878,6 +936,11 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 
   /** Can be seen, shot and hit (not while lying kicked down: only the kicker's shot lands then). */
+  /** Which space a point is in: a building's index, or -1 outside. */
+  private spaceOf(x: number): number {
+    return this.buildings.findIndex(b => x > b.x && x < b.x + b.w);
+  }
+
   private playerOk(): boolean { return this.state === 'live' || this.state === 'chute'; }
 
   private playerCenterY(): number { return this.py - this.height() * 0.55; }
@@ -885,6 +948,8 @@ export class GroundAssaultScene extends Phaser.Scene {
   private alertFoe(e: Enemy, delay: number = FOE_AI.alertTime): void {
     if (e.aware || e.hp <= 0) return;
     e.aware = true;
+    e.sus = 1;
+    if (e.activity) e.activity = null;
     e.alertT = delay;
     e.state = 'alert';
     e.vx = 0;
@@ -936,11 +1001,20 @@ export class GroundAssaultScene extends Phaser.Scene {
     }
 
     if (!e.aware) {
-      // Spot the player (harder to notice someone hiding behind cover).
-      const hidden = (this.cover !== null && adx > 260) || this.smokeBetween(e.x, e.y - 50, this.px, this.playerCenterY());
-      if (this.playerOk() && adx < Math.max(st.range, GROUND.enemySight) && !hidden) {
+      // Stealth: he only sees what's in front of him, not as far if you crouch, and only in the
+      // same space (inside the same building, or both outside). Watching you fills his meter.
+      const low = this.crouchV > 0.5;
+      const same = this.spaceOf(e.x) === this.spaceOf(this.px);
+      const range = low ? STEALTH.crouchSight : Math.max(st.range, GROUND.enemySight);
+      const sees = this.playerOk() && same && adx < range && Math.sign(dx) === e.face &&
+        !this.smokeBetween(e.x, e.y - 50, this.px, this.playerCenterY());
+      if (sees) e.sus += dt * (1 + 1.5 * Math.max(0, 1 - adx / range)) / (low ? STEALTH.noticeCrouch : STEALTH.noticeStand);
+      else e.sus = Math.max(0, e.sus - dt * STEALTH.forget);
+      if (e.sus >= 1 || (this.playerOk() && same && adx < STEALTH.feelRange && Math.abs(this.py - e.y) < 60)) {
         this.alertFoe(e);
-        for (const o of this.enemies) if (o !== e && Math.abs(o.x - e.x) < 320) this.alertFoe(o, FOE_AI.alertTime + 0.25);
+        for (const o of this.enemies) {
+          if (o !== e && Math.abs(o.x - e.x) < 320 && this.spaceOf(o.x) === this.spaceOf(e.x)) this.alertFoe(o, FOE_AI.alertTime + 0.25);
+        }
       }
     }
 
@@ -955,7 +1029,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         }
       } else {
         e.lookT -= dt;
-        if (e.lookT <= 0) { e.face = e.face === 1 ? -1 : 1; e.lookT = FOE_AI.lookMin + this.rng.next() * (FOE_AI.lookMax - FOE_AI.lookMin); }
+        if (e.lookT <= 0 && !e.activity) { e.face = e.face === 1 ? -1 : 1; e.lookT = FOE_AI.lookMin + this.rng.next() * (FOE_AI.lookMax - FOE_AI.lookMin); }
         if (e.stateT <= 0 && e.hi - e.lo > 30) {
           e.state = 'patrol'; e.stateT = 2.5;
           e.walkDir = e.x > (e.lo + e.hi) / 2 ? -1 : 1;
@@ -963,7 +1037,16 @@ export class GroundAssaultScene extends Phaser.Scene {
       }
     } else {
       const face: 1 | -1 = dx > 0 ? 1 : -1;
-      switch (e.state) {
+      if (!e.armed) {
+        // Run to the rack and grab the gun.
+        const d = e.rackX - e.x;
+        if (Math.abs(d) > 6) { want = Math.sign(d) * st.moveSpeed; e.face = want > 0 ? 1 : -1; }
+        else {
+          e.face = face; crouch = 0.6;
+          e.pickT += dt;
+          if (e.pickT >= BUILDINGS.pickupTime) { e.armed = true; e.activity = null; e.state = 'fight'; e.stateT = 0.4; playReload(); }
+        }
+      } else switch (e.state) {
         case 'alert':
           e.face = face;
           if (e.alertT <= 0) this.decide(e);
@@ -1014,7 +1097,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       }
 
       // Shooting: only standing up out of cover, or in the open.
-      const canShoot = (e.state === 'peek' || e.state === 'fight') && e.flinchT <= 0 && this.playerOk() && adx < st.range &&
+      const canShoot = e.armed && (e.state === 'peek' || e.state === 'fight') && e.flinchT <= 0 && this.playerOk() && adx < st.range &&
         !this.smokeBetween(e.x, e.y - 50, this.px, this.playerCenterY());
       if (canShoot) {
         if (e.burstLeft > 0) {
@@ -1035,7 +1118,7 @@ export class GroundAssaultScene extends Phaser.Scene {
             e.burstLeft = st.burst; e.burstT = 0;
           }
         }
-      } else if (e.state !== 'peek' && e.state !== 'fight') {
+      } else if (e.state !== 'peek' && e.state !== 'fight' || !e.armed) {
         e.burstLeft = 0;
       }
     }
@@ -1114,6 +1197,10 @@ export class GroundAssaultScene extends Phaser.Scene {
     p.pack = e.look.pack;
     p.gunTint = FOE_GUN;
     p.kick = e.kickT > 0 ? 1 - e.kickT / KICK_ANIM : 0;
+    p.armed = e.armed;
+    p.activity = e.armed ? null : e.activity;
+    if (e.activity === 'sit' && !e.aware) p.crouch = 0.85;
+    if (!e.armed) p.relaxed = false;
     if (e.hp <= 0) {
       p.dead = e.deadT / 0.4; p.deadDir = e.deadDir; p.move = 0; p.relaxed = true; p.flinch = 0;
       p.alpha = e.deadT > 3 ? Math.max(0, 1 - (e.deadT - 3)) : 1;
@@ -1176,9 +1263,9 @@ export class GroundAssaultScene extends Phaser.Scene {
     e.deadDir = push === e.face ? 1 : -1; // falls away from the shot
     const pts = missionState.addKill(e.post ? GROUND.scoreNest : GROUND.scoreKill);
     missionState.hudCue = `+${pts}`;
-    // The gun drops and clatters to the ground.
+    // The gun drops and clatters to the ground (a racked gun stays on the rack).
     const m = rigMuzzle(e.x, e.y, e.face, k, live);
-    this.drops.push({
+    if (e.armed) this.drops.push({
       x: (m.x + e.x) / 2, y: m.y, vx: push * (80 + this.rng.next() * 80), vy: -260 - this.rng.next() * 120,
       rot: e.face === 1 ? 0 : Math.PI, vr: push * (6 + this.rng.next() * 6), gun: e.st.gun, face: e.face, t: 0, rest: false,
     });
@@ -1316,7 +1403,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       if (this.kickShot.t <= 0) {
         const e = this.kickShot.e;
         this.kickShot = null;
-        if (e.hp > 0) {
+        if (e.hp > 0 && e.armed) {
           e.face = c.x >= e.x ? 1 : -1;
           const k = GROUND.soldierScale * e.look.scale, pose = this.foePose(e, this.simT);
           pose.recoil = 0; pose.kick = 0;
@@ -1472,12 +1559,16 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.drawGround(g, cx);
     if (missionState.endless) this.drawHangar(g, this.bunkerX - cx, time);
     else this.drawBunker(g, this.bunkerX - cx, time);
+    for (const b of this.buildings) if (b.x + b.w > cx - 40 && b.x < cx + W + 40) this.drawBuildingBack(g, b, cx, time);
     for (const f of this.fires) this.drawScorch(g, f, cx);
     for (const sc of this.scorches) {
       const fade = Math.min(1, sc.t / 2);
       g.fillStyle(C.scorch, 0.45 * fade); g.fillEllipse(sc.x - cx, this.groundY(sc.x) + 2, sc.w, 14);
       g.fillStyle(C.scorch, 0.3 * fade); g.fillEllipse(sc.x - cx, this.groundY(sc.x) + 1, sc.w * 0.55, 8);
     }
+    const fg = this.facadeGfx;
+    fg.clear();
+    for (const b of this.buildings) if (b.x + b.w > cx - 40 && b.x < cx + W + 40) this.drawBuildingFront(fg, b, cx);
     const cg = this.coverGfx;
     cg.clear();
     for (const b of this.boxes) if (b.x + b.w > cx - 20 && b.x < cx + W + 20) this.drawBox(cg, b, cx);
@@ -1632,6 +1723,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (e.hp <= 0) return;
     const head = rigHead(x, e.y, e.face, k, pose);
     if (e.alertT > 0) this.alertMark(a, head.x, head.y - 34, e.alertT);
+    else if (!e.aware && e.sus > 0.04) this.suspicionMark(a, head.x, head.y - 34, e.sus);
     if (e.hp < e.maxHp) this.hpBar(a, x, head.y - 26, e.hp / e.maxHp);
   }
 
@@ -1643,6 +1735,96 @@ export class GroundAssaultScene extends Phaser.Scene {
     a.fillStyle(C.alertMark, 1);
     a.fillRect(x - 2.5 * s, y - 11 * s, 5 * s, 14 * s);
     a.fillCircle(x, y + 8 * s, 2.8 * s);
+  }
+
+  /** Stealth meter over an enemy who is watching you: an outlined "!" that fills from the bottom. */
+  private suspicionMark(a: Phaser.GameObjects.Graphics, x: number, y: number, f: number): void {
+    const s = 1.3;
+    a.fillStyle(C.alertEdge, 0.75); a.fillRoundedRect(x - 6 * s, y - 13 * s, 12 * s, 27 * s, 3 * s);
+    a.fillStyle(C.alertMark, 0.28);
+    a.fillRect(x - 2.5 * s, y - 11 * s, 5 * s, 14 * s); a.fillCircle(x, y + 8 * s, 2.8 * s);
+    // Filled part: the dot first, then the bar upward.
+    const h = 14 * s, fill = Math.min(1, f);
+    a.fillStyle(C.alertMark, 1);
+    if (fill > 0.15) a.fillCircle(x, y + 8 * s, 2.8 * s);
+    const bar = Math.max(0, (fill - 0.15) / 0.85) * h;
+    if (bar > 0) a.fillRect(x - 2.5 * s, y - 11 * s + h - bar, 5 * s, bar);
+  }
+
+  // ── Buildings ────────────────────────────────────────────────────────────
+
+  /** Inside: back wall, ceiling lamps, floor, furniture and the gun racks (behind everyone). */
+  private drawBuildingBack(g: Phaser.GameObjects.Graphics, b: Building, cx: number, time: number): void {
+    const pal = this.biome.building, x = b.x - cx, w = b.w, top = b.top, fl = b.floor;
+    g.fillStyle(shade(pal.wall, 0.42), 1); g.fillRect(x, top, w, fl - top);
+    g.fillStyle(shade(pal.wall, 0.32), 1);
+    for (let px = x + 40; px < x + w - 20; px += 90) g.fillRect(px, top + 6, 4, fl - top - 6); // wall panels
+    g.fillStyle(shade(pal.wall, 0.25), 1); g.fillRect(x, top, w, 14);                          // ceiling beam
+    for (let lx = x + 90; lx < x + w - 40; lx += 180) {
+      const flick = 0.85 + 0.15 * Math.sin(time * 0.004 + lx);
+      g.fillStyle(C.lamp, 0.07 * flick); g.fillTriangle(lx, top + 18, lx - 90, fl, lx + 90, fl);
+      g.fillStyle(C.lamp, flick); g.fillRect(lx - 12, top + 14, 24, 5);
+    }
+    g.fillStyle(C.concreteDark, 1); g.fillRect(x, fl - 2, w, 10);                              // floor slab
+    const metal = C.gunMetal, wood = shade(pal.roof, 0.8);
+    for (const p of b.props) {
+      const px = p.x - cx;
+      if (p.kind === 'table') {
+        g.fillStyle(wood, 1); g.fillRect(px - 38, fl - 42, 76, 7);
+        g.fillStyle(shade(wood, 0.6), 1); g.fillRect(px - 32, fl - 35, 5, 35); g.fillRect(px + 27, fl - 35, 5, 35);
+        g.fillStyle(0xe8e2d0, 1); g.fillRect(px - 14, fl - 45, 10, 3); g.fillRect(px + 4, fl - 46, 8, 4); // papers, cup
+      } else if (p.kind === 'chair') {
+        g.fillStyle(shade(wood, 0.7), 1); g.fillRect(px - 14, fl - 28, 28, 5);
+        g.fillRect(px - 12, fl - 23, 4, 23); g.fillRect(px + 8, fl - 23, 4, 23);
+      } else if (p.kind === 'console') {
+        g.fillStyle(C.console, 1); g.fillRect(px - 26, fl - 74, 52, 74);
+        g.fillStyle(C.consoleLight, 1); g.fillRect(px - 28, fl - 78, 56, 6);
+        g.fillStyle(C.screen, 0.55 + 0.25 * Math.sin(time * 0.006 + px)); g.fillRect(px - 18, fl - 66, 36, 20);
+        g.fillStyle(C.button, 1); g.fillRect(px - 16, fl - 38, 6, 4); g.fillStyle(C.hazard, 1); g.fillRect(px - 4, fl - 38, 6, 4);
+      } else if (p.kind === 'locker') {
+        g.fillStyle(shade(pal.edge, 0.9), 1); g.fillRect(px - 24, fl - 116, 48, 116);
+        g.lineStyle(2, shade(pal.edge, 0.55), 1); g.lineBetween(px, fl - 114, px, fl - 2);
+        g.fillStyle(shade(pal.edge, 0.55), 1); for (let k = 0; k < 3; k++) { g.fillRect(px - 18, fl - 104 + k * 6, 12, 2); g.fillRect(px + 6, fl - 104 + k * 6, 12, 2); }
+      } else {
+        // Gun rack: a frame with the owner's gun standing in it until he grabs it.
+        g.fillStyle(wood, 1); g.fillRect(px - 20, fl - 100, 4, 100); g.fillRect(px + 16, fl - 100, 4, 100);
+        g.fillRect(px - 20, fl - 62, 40, 4); g.fillRect(px - 20, fl - 14, 40, 4);
+        for (const e of this.enemies) {
+          if (e.armed || e.rackX !== p.x) continue;
+          const t = new Xform(g, px - 4, fl - 16, -Math.PI / 2, 1, GROUND.soldierScale * 0.8);
+          drawGun(t, e.st.gun, time, FOE_GUN);
+        }
+        g.fillStyle(metal, 1); g.fillRect(px - 20, fl - 104, 40, 4);
+      }
+    }
+  }
+
+  /** Outside: front wall with windows and doors (fades while you're inside), and the roof. */
+  private drawBuildingFront(g: Phaser.GameObjects.Graphics, b: Building, cx: number): void {
+    const pal = this.biome.building, x = b.x - cx, w = b.w, top = b.top, fl = b.floor;
+    const al = 1 - b.fade * BUILDINGS.fade;
+    if (al > 0.01) {
+      g.fillStyle(pal.wall, al); g.fillRect(x, top, w, fl - top);
+      g.fillStyle(pal.edge, al); g.fillRect(x, top, 10, fl - top); g.fillRect(x + w - 10, top, 10, fl - top);
+      g.fillRect(x, fl - BUILDINGS.doorH - 14, w, 6); // lintel line
+      // Windows (lit or dark) between the doors.
+      for (let wx = x + 120; wx < x + w - 150; wx += 120) {
+        const lit = hash01(b.seed + wx - x) > 0.45;
+        g.fillStyle(pal.edge, al); g.fillRect(wx - 4, top + 50, 62, 54);
+        g.fillStyle(lit ? pal.lamp : pal.window, al * (lit ? 0.9 : pal.windowAlpha)); g.fillRect(wx, top + 54, 54, 46);
+        g.fillStyle(pal.edge, al); g.fillRect(wx + 25, top + 54, 4, 46); g.fillRect(wx, top + 75, 54, 3);
+      }
+      // Open doorways at both ends.
+      for (const dx of [x + 22, x + w - 22 - 66]) {
+        g.fillStyle(pal.edge, al); g.fillRect(dx - 6, fl - BUILDINGS.doorH - 6, 78, BUILDINGS.doorH + 6);
+        g.fillStyle(C.doorDark, al); g.fillRect(dx, fl - BUILDINGS.doorH, 66, BUILDINGS.doorH);
+        g.fillStyle(C.lamp, al * 0.9); g.fillRect(dx + 23, fl - BUILDINGS.doorH - 18, 20, 6);
+      }
+    }
+    // Roof always stays.
+    g.fillStyle(pal.roof, 1); g.fillRect(x - 16, top - 22, w + 32, 24);
+    g.fillStyle(shade(pal.roof, 0.7), 1); g.fillRect(x - 16, top - 2, w + 32, 6);
+    g.fillStyle(shade(pal.roof, 1.15), 1); g.fillRect(x - 16, top - 26, w + 32, 5);
   }
 
   private hpBar(a: Phaser.GameObjects.Graphics, x: number, y: number, f: number): void {
@@ -1830,3 +2012,8 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 }
 
+/** Colour scaled toward black (f < 1) or brighter (f > 1). */
+function shade(c: number, f: number): number {
+  const ch = (v: number) => Math.max(0, Math.min(255, Math.round(v * f)));
+  return (ch((c >> 16) & 255) << 16) | (ch((c >> 8) & 255) << 8) | ch(c & 255);
+}

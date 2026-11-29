@@ -1,6 +1,6 @@
 # Notes for Claude: project memory
 
-Context carried over from the sessions that built t1–t24, so work can continue on any computer.
+Context carried over from the sessions that built t1–t25, so work can continue on any computer.
 CLAUDE.md has the rules; `docs/PRD.md` and `docs/DESIGN.md` have the design. This file has what those
 don't: history, gotchas and how the owner likes to work. Keep it up to date at the end of each ticket.
 
@@ -90,9 +90,13 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   attack run 60 s, clock +20–30 s. Tutorial and stage intros updated. Dev-only `window.__cmGame`
   hook for browser tests (`/tmp`-style Playwright scripts with system Chrome at /usr/bin/google-chrome).
 
-## Planned tickets (Lucas asked for these on Nov 28; build in order, one per session)
-- **t25 Buildings:** a few enterable buildings; the front wall fades when you're inside so you can
-  see in; enemies inside are busy doing things and grab their guns and attack if they notice you.
+- **t25:** buildings and stealth (see DESIGN "t25"). Lucas added stealth: "crouch makes you less
+  detectable; if you shoot, all the enemies on your screen can see; like Metal Gear Solid but
+  without the camouflage". Built as facing-based sight + crouch range + suspicion meter.
+
+## Planned tickets (Lucas asked for these on Nov 28; build in order)
+Lucas said: when one is done, go straight on to the next (each on its own branch stacked on the
+previous one, pushed with a preview link; still merge only when he says "merge").
 - **t26 Store and guns:** daily store offers stay, with tiers common, uncommon, rare, epic,
   legendary and **mythic**; better guns in higher tiers. Remove every gun players own except the
   Service Pistol, **no refund** (Lucas's choice). Beating levels no longer gives guns. The gun

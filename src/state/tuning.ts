@@ -596,6 +596,40 @@ export const FOE_AI = {
   kickCooldown: 2.5,
 } as const;
 
+/** Stealth (t25). Enemies only see what is in front of them. While one sees you, a suspicion meter
+ *  fills; when full he is alerted (and calls nearby friends in the same space). Crouching shrinks
+ *  how far they see and slows the meter. A shot alerts every enemy on screen. */
+export const STEALTH = {
+  /** Sight range while you crouch, px (standing uses GROUND.enemySight). */
+  crouchSight: 300,
+  /** This close you are always noticed, even from behind, px. */
+  feelRange: 90,
+  /** Seconds of being watched before the meter fills (far away; up close it fills up to 2.5× faster). */
+  noticeStand: 0.45,
+  noticeCrouch: 1.4,
+  /** Meter drains this much per second while out of sight. */
+  forget: 0.35,
+} as const;
+
+/** Enterable buildings (t25): walk in through the door at either end; the front wall fades so you
+ *  can see inside. Soldiers inside are busy with their guns racked; spotted, they run to grab them. */
+export const BUILDINGS = {
+  count: 3,
+  minW: 560,
+  maxW: 700,
+  /** Wall height and door height above the floor, px. */
+  height: 250,
+  doorH: 140,
+  /** Soldiers inside: min and max per building. */
+  troopsMin: 2,
+  troopsMax: 3,
+  /** Seconds to grab a gun from the rack. */
+  pickupTime: 0.6,
+  /** How far the front wall fades when you're inside (1 = fully see-through), and fade speed 1/s. */
+  fade: 0.88,
+  fadeSpeed: 6,
+} as const;
+
 /** Side items (J). Speeds px/s, gravity px/s², radii px. */
 export const ITEMS = {
   /** Delay between uses. */

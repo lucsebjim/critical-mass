@@ -51,13 +51,17 @@ export interface SoldierPose {
   armor: 0 | 1 | 2;
   /** Front kick progress 0…1 (0 = not kicking): the front leg snaps out and back. */
   kick: number;
+  /** Holding a gun. Unarmed soldiers (guns racked, t25) don't draw one. */
+  armed: boolean;
+  /** What an unarmed soldier is busy with: sitting at a table, working at a console, chatting. */
+  activity: 'sit' | 'work' | 'chat' | null;
 }
 
 export function basePose(gun: GunId, aim: number, time: number): SoldierPose {
   return {
     gun, aim, walk: 0, move: 0, crouch: 0, air: null, recoil: 0, flinch: 0, land: 0, time,
     throwT: null, reload: null, relaxed: false, dead: null, deadDir: -1, alpha: 1, flash: false,
-    slope: 0, pack: true, gunTint: null, armor: 0, kick: 0,
+    slope: 0, pack: true, gunTint: null, armor: 0, kick: 0, armed: true, activity: null,
   };
 }
 
@@ -154,6 +158,25 @@ function solve(face: 1 | -1, p: SoldierPose): Solved {
     const a = -2.6 + p.throwT * 3.4;
     frontHand = { x: shoulder.x + Math.cos(a) * 5.4, y: shoulder.y + Math.sin(a) * 5.4 };
   }
+  if (!p.armed && p.throwT === null) {
+    // No gun: hands on the table / console, talking with gestures, or swinging while walking.
+    const t = p.time;
+    if (p.activity === 'sit' || p.activity === 'work') {
+      const y = shoulder.y + (p.activity === 'sit' ? 3.4 : 4.2);
+      frontHand = { x: shoulder.x + 3.3 + Math.sin(t * 3.1) * 0.35, y: y + Math.sin(t * 4.3) * 0.2 };
+      return { hip, shoulder, head, lean, legs, gunAt, gunAng, rearHand: { x: shoulder.x + 2.5, y: y + 0.4 }, frontHand };
+    }
+    if (p.activity === 'chat') {
+      const g = Math.max(0, Math.sin(t * 2.6));
+      frontHand = { x: shoulder.x + 2.2 + Math.sin(t * 2.6) * 0.8, y: shoulder.y + 3.4 - g * 1.8 };
+      return { hip, shoulder, head, lean, legs, gunAt, gunAng, rearHand: { x: hip.x - 0.4, y: hip.y - 0.6 }, frontHand };
+    }
+    const sw = Math.sin(p.walk) * 2 * p.move;
+    return {
+      hip, shoulder, head, lean, legs, gunAt, gunAng,
+      frontHand: { x: shoulder.x + 0.6 + sw, y: hip.y - 0.4 }, rearHand: { x: shoulder.x - 0.4 - sw, y: hip.y - 0.4 },
+    };
+  }
   return { hip, shoulder, head, lean, legs, gunAt, gunAng, rearHand, frontHand };
 }
 
@@ -243,10 +266,12 @@ export function drawSoldierRig(
   trooperHead(t, pal, s.head.x + 0.4, s.head.y, 2, al);
 
   // Gun.
-  const gw = t.p(s.gunAt.x, s.gunAt.y);
-  const gt = new Xform(g, gw.x, gw.y, rot + s.gunAng * face, face, k * 0.8);
-  drawGun(gt, p.gun, p.time * 1000, p.gunTint ?? undefined);
-  if (p.flash) gt.circle(MUZZLE_COLOR, MUZZLE[p.gun] + 1.5, -1.2, 2.2);
+  if (p.armed) {
+    const gw = t.p(s.gunAt.x, s.gunAt.y);
+    const gt = new Xform(g, gw.x, gw.y, rot + s.gunAng * face, face, k * 0.8);
+    drawGun(gt, p.gun, p.time * 1000, p.gunTint ?? undefined);
+    if (p.flash) gt.circle(MUZZLE_COLOR, MUZZLE[p.gun] + 1.5, -1.2, 2.2);
+  }
 
   leg(0, pal.uniform === pal.dark ? pal.gear : pal.dark);
 

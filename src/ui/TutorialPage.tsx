@@ -208,6 +208,20 @@ function Art({ kind }: { kind: TutorialSlide['art'] }) {
         <text x="230" y="262" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="18" fill="#cfdde9">Hold J to aim · release to throw</text>
       </>;
       break;
+    case 'stealth':
+      body = <>
+        <rect x="0" y="210" width="460" height="90" fill="#4a5a3a" />
+        <rect x="250" y="70" width="190" height="140" fill="#3a4450" /><rect x="242" y="58" width="206" height="14" fill="#2a3038" />
+        <rect x="262" y="120" width="40" height="90" fill="#0e1114" />
+        <rect x="360" y="152" width="16" height="40" rx="3" fill="#7a6a4a" /><circle cx="368" cy="144" r="8" fill="#5a4a34" />
+        <rect x="350" y="150" width="8" height="6" fill="#0e0f11" />
+        <rect x="88" y="186" width="20" height="24" rx="3" fill="#4a5634" /><circle cx="98" cy="178" r="8" fill="#3a4428" />
+        <rect x="106" y="190" width="24" height="5" fill="#1e2226" />
+        <rect x="362" y="104" width="12" height="26" rx="3" fill="#1a1406" opacity="0.8" />
+        <rect x="365" y="116" width="6" height="8" fill="#ffd23a" /><circle cx="368" cy="126" r="3" fill="#ffd23a" />
+        <text x="230" y="262" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="18" fill="#cfdde9">Crouch · stay out of sight</text>
+      </>;
+      break;
     case 'store':
       body = <>
         <circle cx="140" cy="126" r="54" fill="#a8781e" /><circle cx="140" cy="120" r="54" fill="#e8b83c" />
