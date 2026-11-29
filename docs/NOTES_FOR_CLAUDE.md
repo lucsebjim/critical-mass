@@ -109,9 +109,9 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t29:** Chinook (Black Bayou reward: 5 hull hits, slower, lands with 2 AI teammates) and UFO
   (Far Side reward: faster, beams down 3 aliens who draw enemy fire). See DESIGN "t29". Also fixed
   a t27 bug where the enemy shoot check lost its range/flinch/player-down conditions (a comment
-  swallowed them) — t27 and t28 branches still have it; merge through t29.
+  swallowed them); fixed on main.
 - Tickets t24–t29 were built back to back on stacked branches (each based on the previous one)
-  because Lucas asked to keep going; none merged yet when written. Merge them in order.
+  because Lucas asked to keep going; all merged to main in order on Nov 28 (main = t29).
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

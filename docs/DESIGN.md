@@ -286,12 +286,12 @@ tests/           # Vitest unit tests
 | t21 | Lower sandbags, swept hits, grenade aiming, smoke, ragdolls, detailed guns, inventory rows, armor | Done |
 | t22 | Docs cleanup: DESIGN, PRD and CLAUDE.md match the game; KICKOFF.md removed | Done |
 | t23 | Tutorial first slide fixed (one strike per level), touch pause button, tutorial Back / Next always visible | Done |
-| t24 | Ground fixes: gun posts replace nests, no crates/barrels, no pushing, kick knockdown, longer ground and attack run | Done (not merged yet) |
-| t25 | Enterable buildings (wall fades inside, enemies busy inside grab guns when they notice you) and stealth | Done (not merged yet) |
-| t26 | Store and guns: tiered daily offers, everyone back to the Service Pistol (no refund), no guns from levels, hide locked guns | Done (not merged yet) |
-| t27 | Building looks: per-biome houses and bases (desert: 2-story domed sand-brick houses), stairs, detailed military-occupied interiors | Done (not merged yet) |
-| t28 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Done (not merged yet) |
-| t29 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | This ticket |
+| t24 | Ground fixes: gun posts replace nests, no crates/barrels, no pushing, kick knockdown, longer ground and attack run | Done |
+| t25 | Enterable buildings (wall fades inside, enemies busy inside grab guns when they notice you) and stealth | Done |
+| t26 | Store and guns: tiered daily offers, everyone back to the Service Pistol (no refund), no guns from levels, hide locked guns | Done |
+| t27 | Building looks: per-biome houses and bases (desert: 2-story domed sand-brick houses), stairs, detailed military-occupied interiors | Done |
+| t28 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Done |
+| t29 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 

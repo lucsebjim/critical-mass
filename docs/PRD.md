@@ -195,7 +195,7 @@ launch.
 
 ## Status and open questions
 
-- t1–t23 are built and live. t24 is the ground fixes; t25–t28 are planned (see DESIGN ticket list).
+- t1–t29 are built and live (t24–t29 merged on Nov 28, 2026).
 - The original PRD's 6-week milestone plan (Dec 2026 – Jan 2027 launch) no longer applies.
 
 ### Open questions
