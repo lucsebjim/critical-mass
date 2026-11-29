@@ -1,6 +1,6 @@
 # Notes for Claude: project memory
 
-Context carried over from the sessions that built t1–t28, so work can continue on any computer.
+Context carried over from the sessions that built t1–t29, so work can continue on any computer.
 CLAUDE.md has the rules; `docs/PRD.md` and `docs/DESIGN.md` have the design. This file has what those
 don't: history, gotchas and how the owner likes to work. Keep it up to date at the end of each ticket.
 
@@ -106,13 +106,12 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   bob and gun sway, shell casings, glowing tracers, rocket smoke, 5 dogfight groups with loops,
   dives, furballs, bomber formations and flak, also in the ground-assault sky.
 
-## Planned tickets (Lucas asked for these on Nov 28; build in order)
-
-Lucas said: when one is done, go straight on to the next (each on its own branch stacked on the
-previous one, pushed with a preview link; still merge only when he says "merge").
-- **t29 New rides:** Swamp reward = a Chinook helicopter (more durable; AI companions land with you
-  and help fight). Moon reward = a UFO (faster; summons aliens that distract enemies on the ground).
-  These replace those levels' current plane-part rewards.
+- **t29:** Chinook (Black Bayou reward: 5 hull hits, slower, lands with 2 AI teammates) and UFO
+  (Far Side reward: faster, beams down 3 aliens who draw enemy fire). See DESIGN "t29". Also fixed
+  a t27 bug where the enemy shoot check lost its range/flinch/player-down conditions (a comment
+  swallowed them) — t27 and t28 branches still have it; merge through t29.
+- Tickets t24–t29 were built back to back on stacked branches (each based on the previous one)
+  because Lucas asked to keep going; none merged yet when written. Merge them in order.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

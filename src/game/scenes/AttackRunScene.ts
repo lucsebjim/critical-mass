@@ -6,7 +6,7 @@ import { TouchControls } from '../../input/TouchControls';
 import { missionState } from '../../state/MissionState';
 import { debugInfo } from '../../state/debugInfo';
 import { gameUi } from '../../state/gameUi';
-import { ATTACK_RUN, TUNING, SCORE, BATTLE, LOADOUT } from '../../state/tuning';
+import { ATTACK_RUN, TUNING, SCORE, BATTLE, LOADOUT, RIDES } from '../../state/tuning';
 import { createRng } from '../../state/rng';
 import { ProximityBeep, BeepSource } from '../audio/ProximityBeep';
 import { EngineSound } from '../audio/EngineSound';
@@ -236,7 +236,7 @@ export class AttackRunScene extends Phaser.Scene {
     this.stageTimer  = ATTACK_RUN.duration;
     this.thrusting   = false;
     this.planeVx = 0; this.planeVa = 0; this.planePitch = 0;
-    this.maxHull = missionState.endless ? ATTACK_RUN.endlessPlaneHits : ATTACK_RUN.planeHits;
+    this.maxHull = (missionState.endless ? ATTACK_RUN.endlessPlaneHits : ATTACK_RUN.planeHits) + (progress.loadout.jet === 'chinook' ? RIDES.chinookExtraHits : 0);
     this.hull = this.maxHull; this.invuln = 0; this.smokeT = 0;
     gameUi.hull = this.hull; gameUi.hullMax = this.maxHull;
     const h = takeJetHandoff();
@@ -464,8 +464,9 @@ export class AttackRunScene extends Phaser.Scene {
       // Move plane with momentum: speed eases toward what the stick asks for, so starts,
       // stops and reversals are smooth instead of instant.
       const k = 1 - Math.exp(-ATTACK_RUN.planeResponse * dt);
-      this.planeVx += (mx * ATTACK_RUN.planeXSpeed - this.planeVx) * k;
-      this.planeVa += (-my * ATTACK_RUN.planeAltSpeed - this.planeVa) * k;
+      const ride = progress.loadout.jet === 'ufo' ? RIDES.ufoSpeed : progress.loadout.jet === 'chinook' ? RIDES.chinookSpeed : 1;
+      this.planeVx += (mx * ATTACK_RUN.planeXSpeed * ride - this.planeVx) * k;
+      this.planeVa += (-my * ATTACK_RUN.planeAltSpeed * ride - this.planeVa) * k;
       this.planeX += this.planeVx * dt;
       this.planeAlt += this.planeVa * dt;
       if (this.planeX < ATTACK_RUN.planeXMin || this.planeX > ATTACK_RUN.planeXMax) {
@@ -940,6 +941,15 @@ export class AttackRunScene extends Phaser.Scene {
     this.musicTrack.fadeOut(1.5);
     this.engineSound.stop();
     this.proximityBeep.stop();
+    const ride = progress.loadout.jet;
+    if (ride === 'chinook' || ride === 'ufo') {
+      // The Chinook lands at the drop zone; the UFO beams you down. No ejection seat.
+      missionState.hudCue = ride === 'ufo' ? 'ATTACK RUN COMPLETE: BEAMING DOWN!' : 'ATTACK RUN COMPLETE: LANDING!';
+      this.seat = { x: -500, y: -500, vx: 0, vy: 0 };
+      this.ejectT = 0;
+      this.planeState = 'eject';
+      return;
+    }
     this.voice.say('Eject, eject', 'complete', true);
     missionState.hudCue = 'ATTACK RUN COMPLETE: EJECT!';
     const sy = this.groundYAtWorldX(this.cameraX + this.planeX) - this.planeAlt;
@@ -955,6 +965,17 @@ export class AttackRunScene extends Phaser.Scene {
   private stepEject(dt: number): void {
     this.ejectT += dt;
     this.cameraX += ATTACK_RUN.scrollSpeed * dt * 0.5;
+    if (progress.loadout.jet === 'chinook' || progress.loadout.jet === 'ufo') {
+      // Ride descends toward the landing zone.
+      this.planeX += (W * 0.5 - this.planeX) * Math.min(1, dt * 1.2);
+      this.planeAlt += (40 - this.planeAlt) * Math.min(1, dt * 1.4);
+      this.planePitch += (0 - this.planePitch) * Math.min(1, dt * 3);
+      if (this.ejectT >= ATTACK_RUN.ejectSecs) {
+        this.planeState = 'gameover';
+        captureFrame(this, () => this.scene.start('GroundAssaultScene', { launchIndex: this.launchIndex }));
+      }
+      return;
+    }
     // The empty jet climbs away to the right.
     this.planeX += ATTACK_RUN.ejectJetSpeed * dt;
     this.planeAlt += ATTACK_RUN.ejectJetSpeed * 0.35 * dt;
@@ -1138,7 +1159,7 @@ export class AttackRunScene extends Phaser.Scene {
     this.planeGfx.clear();
     if (this.planeState === 'eject') {
       drawJet(this.planeGfx, this.planeX, planeScreenY, playerJet(), { facing: 1, rot: -this.planePitch, thrust: 1, time });
-      this.drawEjectPilot(time);
+      if (progress.loadout.jet !== 'chinook' && progress.loadout.jet !== 'ufo') this.drawEjectPilot(time);
     }
     if (this.planeState === 'flying') {
       this.drawSidePlane(planeScreenY, time);

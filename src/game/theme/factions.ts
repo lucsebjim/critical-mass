@@ -13,6 +13,8 @@ export interface JetPalette {
   markingCore: number;
   /** Draw as a flying saucer instead of a jet (Moon enemies). `canopy` = dome, `marking` = lights. */
   ufo?: boolean;
+  /** Draw as a tandem-rotor transport helicopter (the Chinook reward, t29). */
+  heli?: boolean;
 }
 
 export interface VehiclePalette {

@@ -23,6 +23,7 @@ export interface JetOpts {
  */
 export function drawJet(g: Phaser.GameObjects.Graphics, x: number, y: number, pal: JetPalette, o: JetOpts): void {
   if (pal.ufo) { drawUfo(g, x, y, pal, o); return; }
+  if (pal.heli) { drawChinook(g, x, y, pal, o); return; }
   const t = new Xform(g, x, y, o.rot ?? 0, o.facing, o.scale ?? 1);
   const time = o.time ?? 0;
   const thrust = o.thrust ?? 0;
@@ -211,6 +212,63 @@ function drawUfo(g: Phaser.GameObjects.Graphics, x: number, y: number, pal: JetP
   t.circle(pal.canopy, 0, 7, 3.5, 0.6 + 0.4 * pulse);
 }
 
+/** Tandem-rotor transport helicopter (side view): long boxy fuselage, rear ramp, two pylons with
+ *  spinning rotor blades, sponson fuel tanks, windows, a door gunner's window. Original design. */
+export function drawChinook(g: Phaser.GameObjects.Graphics, x: number, y: number, pal: JetPalette, o: JetOpts): void {
+  const t = new Xform(g, x, y, (o.rot ?? 0) * 0.5, o.facing, o.scale ?? 1);
+  const time = o.time ?? 0;
+  // Rotor discs (motion blur) behind, then the blades.
+  for (const rx of [-26, 24]) {
+    t.ellipse(0x1a1c20, rx, -15, 36, 2.2, 0.25);
+    const a = time * 0.05 + (rx > 0 ? 1.2 : 0);
+    t.line(0x1a1c20, 1.6, rx - Math.cos(a) * 36, -15, rx + Math.cos(a) * 36, -15, 0.9);
+    t.line(0x1a1c20, 1.6, rx - Math.cos(a + 2.1) * 30, -15, rx + Math.cos(a + 2.1) * 30, -15, 0.6);
+  }
+  // Pylons (rear one taller) and rotor hubs.
+  t.poly(pal.dark, [[-34, -6], [-30, -14], [-20, -14], [-18, -6]]);
+  t.poly(pal.dark, [[18, -6], [21, -12], [29, -12], [30, -6]]);
+  t.circle(0x2a2c30, -25, -15, 2.2); t.circle(0x2a2c30, 25, -13, 2);
+  // Fuselage with a rounded nose and a sloped rear ramp.
+  t.poly(pal.dark, [[-40, -7], [30, -7], [38, -4], [40, 2], [36, 9], [-30, 9], [-40, 3]]);
+  t.poly(pal.body, [[-39, -6], [30, -6], [37, -3], [38, 2], [35, 7], [-30, 7], [-38, 2]]);
+  t.line(pal.dark, 0.6, -38, 1, 36, 1, 0.5);                                  // panel line
+  // Cockpit glass and cabin windows.
+  t.poly(pal.canopy, [[29, -5], [36, -2.5], [37, 1], [30, 1]], 0.9);
+  for (let i = 0; i < 6; i++) t.circle(pal.canopy, -24 + i * 8, -2, 1.3, 0.85);
+  // Sponson fuel tanks, landing gear, rear ramp hinge, team roundel.
+  t.ellipse(pal.dark, -4, 8, 14, 3);
+  t.line(0x1a1c20, 1, -22, 9, -22, 12); t.line(0x1a1c20, 1, 22, 9, 22, 12);
+  t.circle(0x1a1c20, -22, 12.5, 1.6); t.circle(0x1a1c20, 22, 12.5, 1.6);
+  t.line(pal.dark, 1, -38, 2, -30, 8, 0.8);
+  t.circle(pal.marking, 4, 2, 3); t.circle(pal.markingCore, 4, 2, 1.6);
+}
+
+/** Top-down transport helicopter (hangar): long body, two big rotor discs. */
+function drawChinookTopDown(t: Xform, pal: JetPalette, time: number): void {
+  t.rect(pal.dark, -40, -8, 80, 16);
+  t.rect(pal.body, -39, -7, 78, 14);
+  t.ellipse(pal.canopy, 35, 0, 5, 6, 0.9);
+  t.ellipse(pal.dark, 0, -9, 14, 3); t.ellipse(pal.dark, 0, 9, 14, 3);
+  for (const rx of [-24, 24]) {
+    t.circle(0x1a1c20, rx, 0, 34, 0.18);
+    const a = time * 0.05 + (rx > 0 ? 0.8 : 0);
+    for (let k = 0; k < 3; k++) t.line(0x1a1c20, 2, rx, 0, rx + Math.cos(a + k * 2.09) * 34, Math.sin(a + k * 2.09) * 34, 0.9);
+    t.circle(0x2a2c30, rx, 0, 3);
+  }
+}
+
+/** Top-down saucer (hangar). */
+function drawUfoTopDown(t: Xform, pal: JetPalette, time: number): void {
+  t.circle(pal.dark, 0, 0, 34);
+  t.circle(pal.body, 0, 0, 32);
+  t.circle(pal.dark, 0, 0, 20, 0.5);
+  t.circle(pal.canopy, 0, 0, 13, 0.85);
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2, on = (Math.floor(time / 90) + k) % 3 === 0;
+    t.circle(on ? pal.marking : pal.markingCore, Math.cos(a) * 27, Math.sin(a) * 27, on ? 2.4 : 1.6);
+  }
+}
+
 /** Desert humvee: four big tyres, sloped bonnet, armoured roof ring with a heavy gun (the gunner is drawn by the scene). */
 function drawHumvee(g: Phaser.GameObjects.Graphics, x: number, gy: number, pal: VehiclePalette, o: GroundVehicleOpts): void {
   const t = new Xform(g, x, gy, o.tilt);
@@ -314,6 +372,8 @@ export function drawJetTopDown(
 ): void {
   const t = new Xform(g, x, y, o.rot ?? 0, 1, o.scale ?? 1);
   const thrust = o.thrust ?? 0, time = o.time ?? 0;
+  if (pal.heli) { drawChinookTopDown(t, pal, time); return; }
+  if (pal.ufo) { drawUfoTopDown(t, pal, time); return; }
 
   // Twin afterburners.
   if (thrust > 0) {

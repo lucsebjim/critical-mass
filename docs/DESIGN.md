@@ -290,8 +290,8 @@ tests/           # Vitest unit tests
 | t25 | Enterable buildings (wall fades inside, enemies busy inside grab guns when they notice you) and stealth | Done (not merged yet) |
 | t26 | Store and guns: tiered daily offers, everyone back to the Service Pistol (no refund), no guns from levels, hide locked guns | Done (not merged yet) |
 | t27 | Building looks: per-biome houses and bases (desert: 2-story domed sand-brick houses), stairs, detailed military-occupied interiors | Done (not merged yet) |
-| t28 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | This ticket |
-| t29 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Planned |
+| t28 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Done (not merged yet) |
+| t29 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | This ticket |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -474,4 +474,24 @@ Drawing lives in `src/game/models/GroundBuildings.ts`; the style is the biome's 
   0.4 (was 0.3). Targets jink, loop or dive; some groups are 2-on-1 with a wingman. Bomber
   formations (3 bombers + 2 escorts) cross high up every ~16 s, and flak bursts dot the sky. The
   ground assault now shows the same sky battle (`updateSky` / `drawSky`).
+
+## t29 — Chinook and UFO
+
+- **Rewards:** the Black Bayou medal unlocks the **Chinook** and the Far Side medal the **UFO**
+  (jet slot), replacing the Bayou Viper and Nova skins. `JetPalette.heli` / `ufo` make `drawJet`
+  and `drawJetTopDown` draw them (hangar, takeoff, attack run); the loadout page has icons for both.
+- **Chinook:** +`RIDES.chinookExtraHits` hull hits (5), speed × `chinookSpeed`. At the end of the
+  run it descends instead of ejecting; the ground assault starts on the ground with the Chinook
+  landed (rotor wash), lifting off after `landTime`. `RIDES.allies` (2) AI teammates follow behind
+  you (`allyGap`), shoot the nearest enemy they can see (`allyRange`, `allyDamage`, every
+  `allyFireMin`–`allyFireMax` s; shots are loud like yours), and can be shot (5 hits, ragdoll).
+  They wear a small blue chevron.
+- **UFO:** speed × `ufoSpeed`. It hovers over the drop zone with a light beam and beams you down
+  with `RIDES.aliens` (3) aliens (original design: thin grey-green body, big head, dark eyes,
+  glowing antenna). Aliens walk to the nearest enemy and dance in front of it; they don't fight.
+- **Enemy targeting:** aware enemies fight the nearest of you / teammates / aliens in the same
+  space; alien distance counts × `alienBait` (0.5), so they draw fire. Enemies also notice your
+  teammates and aliens. Enemy bullets hit teammates and aliens on the way. Grenadiers only throw
+  at you.
+- Fixed a t27 slip: a comment had swallowed the enemy shoot checks (flinch, range, you being down).
 
