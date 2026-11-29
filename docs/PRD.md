@@ -129,8 +129,8 @@ ticket.
 
 | ID | Requirement | Status |
 | --- | --- | --- |
-| F-15 | Medals per level unlock plane parts (jet, gun, bomb) and a ground gun when newly earned | Built |
-| F-16 | Guns: start with the Service Pistol only; 4 carried slots; daily store (4 rarity-weighted offers per player per day) | Built |
+| F-15 | Medals per level unlock plane parts (jet, gun, bomb) when newly earned (no ground guns since t26) | Built |
+| F-16 | Guns: start with the Service Pistol only; 4 carried slots; daily store: 4 offers per player per day, each a gun at a tier (common … mythic, higher = better stats); buying a higher tier upgrades | Built (t26) |
 | F-17 | Credits only from Endless: every enemy 100 points, every 1000 points pays 5 credits | Built |
 | F-18 | Soldier kit: 3 side-tool slots (frag, firebomb, medkit, smoke), armor (light vest 120 / heavy 300 credits, bought once) | Built |
 | F-19 | Characters beyond the starter (Rook) | Idea (removed for now; only on request) |

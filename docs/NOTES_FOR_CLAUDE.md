@@ -1,6 +1,6 @@
 # Notes for Claude: project memory
 
-Context carried over from the sessions that built t1–t25, so work can continue on any computer.
+Context carried over from the sessions that built t1–t26, so work can continue on any computer.
 CLAUDE.md has the rules; `docs/PRD.md` and `docs/DESIGN.md` have the design. This file has what those
 don't: history, gotchas and how the owner likes to work. Keep it up to date at the end of each ticket.
 
@@ -94,16 +94,20 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   detectable; if you shoot, all the enemies on your screen can see; like Metal Gear Solid but
   without the camouflage". Built as facing-based sight + crouch range + suspicion meter.
 
+- **t26:** store and guns (see DESIGN "t26"): tiered offers common → mythic with better stats,
+  upgrades, save v3 wipes to the Service Pistol (credits kept, no refund), no guns from medals,
+  Guns page shows only owned guns.
+
 ## Planned tickets (Lucas asked for these on Nov 28; build in order)
+- **t27 Building looks** (Lucas, mid-t26): houses should look like houses or bases, not big boxes,
+  a style per biome. Desert: like the domed adobe houses of a famous desert movie planet (make an
+  original design, don't copy), **2 stories**, detailed interior "affected by military"
+  (occupied: sandbagged windows, ammo crates, maps, radios, bedrolls).
 Lucas said: when one is done, go straight on to the next (each on its own branch stacked on the
 previous one, pushed with a preview link; still merge only when he says "merge").
-- **t26 Store and guns:** daily store offers stay, with tiers common, uncommon, rare, epic,
-  legendary and **mythic**; better guns in higher tiers. Remove every gun players own except the
-  Service Pistol, **no refund** (Lucas's choice). Beating levels no longer gives guns. The gun
-  inventory doesn't show guns you could get; the store shows what's available.
-- **t27 Looks:** more realistic soldiers and guns, better animations, bigger background dogfights
+- **t28 Looks:** more realistic soldiers and guns, better animations, bigger background dogfights
   (more planes doing different things), better-looking bullets.
-- **t28 New rides:** Swamp reward = a Chinook helicopter (more durable; AI companions land with you
+- **t29 New rides:** Swamp reward = a Chinook helicopter (more durable; AI companions land with you
   and help fight). Moon reward = a UFO (faster; summons aliens that distract enemies on the ground).
   These replace those levels' current plane-part rewards.
 

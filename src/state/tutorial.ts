@@ -73,7 +73,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
   {
     art: 'loadout', title: 'Medals and parts',
     lines: [
-      'Beating a level earns its medal and unlocks a new jet, gun or bomb, plus a ground gun.',
+      'Beating a level earns its medal and unlocks a new jet, plane gun or bomb.',
       'Inventory on the main menu has your plane parts and your soldier kit: guns, 3 side-tool slots and armor.',
       '{pause} pauses the game.',
     ],
@@ -83,7 +83,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
     lines: [
       'Endless mode (in Select level) runs random biomes back to back: reach the hangar to fly again.',
       'Every enemy is 100 points; each 1000 points earns 5 credits for the daily store (Guns & store).',
-      'You start with only the Service Pistol: buy guns in the store or earn them with medals. Armor: light vest +1 hit, heavy +2 hits but slower.',
+      'You start with only the Service Pistol; guns come from the store in tiers from common to mythic (higher = better). Armor: light vest +1 hit, heavy +2 but slower.',
     ],
   },
 ];

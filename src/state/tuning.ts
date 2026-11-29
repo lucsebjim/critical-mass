@@ -488,13 +488,20 @@ export const GUN_STATS = {
   laser:   { damage: 3, fireInterval: 0.09, auto: true,  mag: 45, reload: 1.6, bulletSpeed: 2800, spread: 0.01, pellets: 1, life: 0.8, burst: 1, pierce: true,  splash: 0 },
 } as const satisfies Record<string, GunStats>;
 
-/** Daily store: offers per day, chance weight and price per rarity, credits for a new profile. */
+/** Daily store (t26): each offer is a gun at a tier. Chance weight and base price per tier,
+ *  extra price per step of the gun's own minimum tier, and credits for a new profile. */
 export const STORE = {
   offers: 4,
-  weight: { common: 40, uncommon: 30, rare: 18, epic: 9, legendary: 3 },
-  price:  { common: 80, uncommon: 150, rare: 260, epic: 450, legendary: 800 },
+  weight: { common: 40, uncommon: 28, rare: 17, epic: 9, legendary: 4, mythic: 1.5 },
+  price:  { common: 80, uncommon: 150, rare: 260, epic: 450, legendary: 800, mythic: 1400 },
+  /** Price × (1 + this × steps of the gun's minimum tier above common). */
+  classPrice: 0.25,
   startingCredits: 150,
 } as const;
+
+/** Better guns at higher tiers: per tier step above common, damage +, time between shots −,
+ *  reload time −, magazine + (fractions). */
+export const TIER_BONUS = { damage: 0.2, fireInterval: 0.05, reload: 0.07, mag: 0.1 } as const;
 
 /** Soldier kit (Inventory): armor prices in store credits, extra hits, heavy armor slow-down,
  *  side-tool slots, and how many of each tool a slot carries into a ground assault. */

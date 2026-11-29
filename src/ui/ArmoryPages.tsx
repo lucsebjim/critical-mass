@@ -1,13 +1,12 @@
-// Ground assault menu pages: the daily Store (4 offers rolled per player per day, rarer guns
-// less likely) and the Guns loadout (which 4 guns you carry). Plain-TS armory state only.
+// Ground assault menu pages: the daily Store (4 offers per player per day, each a gun at a tier
+// from common to mythic; higher tiers are better) and the Guns loadout (which 4 owned guns you
+// carry; only guns you own are listed). Plain-TS armory state only.
 import { useEffect, useState } from 'react';
 import {
-  armory, buy, gunDef, gunPrice, gunStats, GUNS, msUntilRefresh, rarityChance, setSlot, SLOT_COUNT, todaysOffers,
-  type BuyResult, type GunId, type Rarity,
+  armory, buy, gunDef, gunPrice, gunStats, gunTier, GUNS, msUntilRefresh, ownsAtLeast, RARITIES, rarityChance, setSlot,
+  SLOT_COUNT, todaysOffers, type BuyResult, type GunId, type Offer, type Rarity,
 } from '../state/armory';
 
-import { levelInfo } from '../state/levels';
-import { progress } from '../state/progress';
 import { RARITY_COLOR } from '../game/theme/groundAssault';
 import { ACCENT, MONO, MenuButton, Panel, resetBtn } from './menuKit';
 
@@ -23,8 +22,8 @@ function RarityTag({ r }: { r: Rarity }) {
   return <span style={{ fontFamily: MONO, fontSize: 15, letterSpacing: 2, color: RARITY_COLOR[r] }}>{r.toUpperCase()}</span>;
 }
 
-function statLine(id: GunId): string {
-  const s = gunStats(id);
+function statLine(id: GunId, tier?: Rarity): string {
+  const s = gunStats(id, tier);
   const rate = Math.round(1 / s.fireInterval);
   return `DMG ${s.damage * s.pellets} · ${rate}/s · MAG ${s.mag}${s.pierce ? ' · PIERCE' : ''}${s.splash ? ' · BLAST' : ''}`;
 }
@@ -38,7 +37,7 @@ function countdown(ms: number): string {
 // ── Daily store ─────────────────────────────────────────────────────────────
 
 export function StorePage({ onBack }: { onBack: () => void }) {
-  const [offers, setOffers] = useState<GunId[]>(() => todaysOffers());
+  const [offers, setOffers] = useState<Offer[]>(() => todaysOffers());
   const [left, setLeft] = useState(() => msUntilRefresh());
   const [msg, setMsg] = useState<{ id: GunId; r: BuyResult } | null>(null);
   const [, bump] = useState(0);
@@ -52,7 +51,7 @@ export function StorePage({ onBack }: { onBack: () => void }) {
     return () => clearInterval(t);
   }, [left]);
 
-  const onBuy = (id: GunId) => { setMsg({ id, r: buy(id) }); bump(n => n + 1); };
+  const onBuy = (o: Offer) => { setMsg({ id: o.id, r: buy(o) }); bump(n => n + 1); };
 
   return (
     <Panel title="Daily store" onBack={onBack}>
@@ -61,25 +60,26 @@ export function StorePage({ onBack }: { onBack: () => void }) {
         <Credits />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 16 }}>
-        {offers.map((id, i) => {
-          const d = gunDef(id), col = RARITY_COLOR[d.rarity];
-          const owned = armory.owned.includes(id), price = gunPrice(id), poor = armory.credits < price;
+        {offers.map((o, i) => {
+          const id = o.id, d = gunDef(id), col = RARITY_COLOR[o.tier];
+          const owned = ownsAtLeast(o), upgrade = !owned && armory.owned.includes(id);
+          const price = gunPrice(id, o.tier), poor = armory.credits < price;
           return (
-            <button key={id} data-nav data-autofocus={i === 0 ? '' : undefined} onClick={() => onBuy(id)} className="cm-card"
+            <button key={id} data-nav data-autofocus={i === 0 ? '' : undefined} onClick={() => onBuy(o)} className="cm-card"
               style={{
                 ...resetBtn, textAlign: 'left', borderRadius: 10, padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 6,
                 background: `linear-gradient(180deg, ${col}22, rgba(8,14,22,0.94) 45%)`, border: `2px solid ${col}88`,
                 opacity: owned ? 0.6 : 1,
               }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <RarityTag r={d.rarity} />
-                <span style={{ fontFamily: MONO, fontSize: 14, color: '#7f97ad' }}>{rarityChance(d.rarity)}% roll</span>
+                <RarityTag r={o.tier} />
+                <span style={{ fontFamily: MONO, fontSize: 14, color: '#7f97ad' }}>{rarityChance(o.tier)}% roll</span>
               </div>
               <div style={{ fontSize: 26, fontWeight: 700, color: '#fff', lineHeight: 1.1 }}>{d.name}</div>
               <div style={{ fontSize: 17, color: '#9fb2c3', minHeight: 44 }}>{d.desc}</div>
-              <div style={{ fontFamily: MONO, fontSize: 13, color: '#7f97ad' }}>{statLine(id)}</div>
+              <div style={{ fontFamily: MONO, fontSize: 13, color: '#7f97ad' }}>{statLine(id, o.tier)}</div>
               <div style={{ marginTop: 6, fontFamily: MONO, fontSize: 22, color: owned ? '#5cf0a0' : poor ? '#ff7a6a' : '#ffd76a' }}>
-                {owned ? 'OWNED' : `◈ ${price}`}
+                {owned ? 'OWNED' : upgrade ? `UPGRADE ◈ ${price}` : `◈ ${price}`}
               </div>
             </button>
           );
@@ -87,13 +87,14 @@ export function StorePage({ onBack }: { onBack: () => void }) {
       </div>
       <div style={{ minHeight: 30, fontSize: 20, color: msg?.r === 'ok' ? '#5cf0a0' : '#ffb06a', marginBottom: 12 }}>
         {msg && (msg.r === 'ok' ? `Bought ${gunDef(msg.id).name}. Find it under Guns.`
-          : msg.r === 'owned' ? `You already own ${gunDef(msg.id).name}.`
+          : msg.r === 'upgraded' ? `${gunDef(msg.id).name} upgraded to ${gunTier(msg.id)}.`
+          : msg.r === 'owned' ? `You already own ${gunDef(msg.id).name} at this tier or better.`
           : msg.r === 'poor' ? `Not enough credits. Earn them in Endless mode (Select level).` : 'That gun is no longer on offer.')}
       </div>
       <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
         <MenuButton onClick={onBack} style={{ width: 240 }}>Back</MenuButton>
         <span style={{ fontSize: 17, color: '#6f879c' }}>
-          Roll chances: {(['common', 'uncommon', 'rare', 'epic', 'legendary'] as Rarity[]).map(r => `${r} ${rarityChance(r)}%`).join(' · ')}
+          Higher tiers hit harder, fire faster, reload faster and hold more. Chances: {RARITIES.map(r => `${r} ${rarityChance(r)}%`).join(' · ')}
         </span>
       </div>
     </Panel>
@@ -115,7 +116,7 @@ export function GunsPage({ onBack, onStore }: { onBack: () => void; onStore: () 
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${SLOT_COUNT}, 1fr)`, gap: 12, marginBottom: 18 }}>
         {armory.slots.map((id, i) => {
-          const on = i === active, d = id ? gunDef(id) : null, col = d ? RARITY_COLOR[d.rarity] : '#4a5c70';
+          const on = i === active, d = id ? gunDef(id) : null, col = id ? RARITY_COLOR[gunTier(id)] : '#4a5c70';
           return (
             <button key={i} data-nav data-autofocus={i === 0 ? '' : undefined} onClick={() => setActive(i)} style={{
               ...resetBtn, textAlign: 'left', borderRadius: 10, padding: '10px 14px',
@@ -124,34 +125,35 @@ export function GunsPage({ onBack, onStore }: { onBack: () => void; onStore: () 
             }}>
               <div style={{ fontFamily: MONO, fontSize: 14, color: '#7f97ad' }}>SLOT {i + 1}</div>
               <div style={{ fontSize: 22, fontWeight: 700, color: d ? '#fff' : '#6f879c' }}>{d ? d.name : 'Empty'}</div>
-              {d && <RarityTag r={d.rarity} />}
+              {id && <RarityTag r={gunTier(id)} />}
             </button>
           );
         })}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 18 }}>
-        {GUNS.map(g => {
-          const owned = armory.owned.includes(g.id), here = armory.slots[active] === g.id;
-          const col = RARITY_COLOR[g.rarity];
-          const how = g.id === 'pistol' ? 'Starting gun'
-            : g.unlock && !progress.achieved.includes(g.unlock) ? `Beat ${levelInfo(g.unlock).name} or buy` : 'Daily store only';
+        {/* Only guns you own; new ones come from the daily store. */}
+        {GUNS.filter(g => armory.owned.includes(g.id)).map(g => {
+          const here = armory.slots[active] === g.id, tier = gunTier(g.id);
+          const col = RARITY_COLOR[tier];
           return (
-            <button key={g.id} data-nav onClick={() => owned && place(here ? null : g.id)} style={{
+            <button key={g.id} data-nav onClick={() => place(here ? null : g.id)} style={{
               ...resetBtn, textAlign: 'left', borderRadius: 8, padding: '8px 12px',
-              background: here ? `${col}22` : 'rgba(8,14,22,0.9)', border: `2px solid ${here ? col : owned ? `${col}55` : 'rgba(255,255,255,0.08)'}`,
-              opacity: owned ? 1 : 0.5, cursor: owned ? 'pointer' : 'default',
+              background: here ? `${col}22` : 'rgba(8,14,22,0.9)', border: `2px solid ${here ? col : `${col}55`}`,
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: 20, fontWeight: 700, color: '#fff' }}>{g.name}</span>
-                <RarityTag r={g.rarity} />
+                <RarityTag r={tier} />
               </div>
               <div style={{ fontFamily: MONO, fontSize: 12, color: '#7f97ad', marginTop: 2 }}>
-                {owned ? (here ? 'IN THIS SLOT · CLICK TO REMOVE' : statLine(g.id)) : `🔒 ${how}`}
+                {here ? 'IN THIS SLOT · CLICK TO REMOVE' : statLine(g.id)}
               </div>
             </button>
           );
         })}
       </div>
+      {armory.owned.length === 1 && (
+        <div style={{ fontSize: 18, color: '#9fb2c3', marginTop: -6, marginBottom: 14 }}>More guns show up in the daily store.</div>
+      )}
       <div style={{ display: 'flex', gap: 14 }}>
         <MenuButton onClick={onBack} style={{ width: 240 }}>Back</MenuButton>
         <MenuButton onClick={onStore} style={{ width: 300 }}>Daily store</MenuButton>

@@ -25,7 +25,7 @@ export const GROUND_FX = {
 
 /** Rarity colours (store cards, weapon wheel, HUD). */
 export const RARITY_COLOR: Record<string, string> = {
-  common: '#a8b4c0', uncommon: '#5fd17a', rare: '#4aa8ff', epic: '#b468ff', legendary: '#ffb636',
+  common: '#a8b4c0', uncommon: '#5fd17a', rare: '#4aa8ff', epic: '#b468ff', legendary: '#ffb636', mythic: '#ff4f7a',
 };
 
 /** Gun silhouettes: body colour, accent colour. */
