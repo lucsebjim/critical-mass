@@ -109,7 +109,7 @@ All devices feed one `InputRouter` state, so stage code never checks which devic
 | Weapon wheel (hold) | H (or 1–4 to pick a slot directly) | Y | GUNS button |
 | Side tool (hold to aim, release to use) | J | RB | ITEM button |
 | Next side tool | Q | LB | Tap the item card |
-| Pause | Esc or P | Start | Switching away from the app (no on-screen button yet) |
+| Pause | Esc or P | Start | ❚❚ button, top right (shows ▶ while paused) |
 | Debug overlay | F1 | | |
 
 The game also pauses on tab switch or app background. Touch buttons only appear on touch devices
@@ -126,6 +126,10 @@ The game also pauses on tab switch or app background. Touch buttons only appear 
 ### Touch rules
 - `touch-action: none` on the canvas; no zoom, scroll or long-press menus during play.
 - Multi-touch: stick and buttons track separate pointers, so moving and shooting work together.
+- The pause button (`TouchPauseButton` in `ui/PauseOverlay.tsx`, position in `input/touchLayout.ts`)
+  shows only while the touch controls show. Its tap area is 96 canvas px (about 50 CSS px on a
+  375 px-tall phone). It toggles pause through `InputRouter.tapPause()`.
+- Tutorial slides: the slide text scrolls on its own and the Back / Next row always stays on screen.
 
 ## Tuning and difficulty
 
@@ -260,8 +264,6 @@ tests/           # Vitest unit tests
   sharing is not part of the game.
 - Old tuning for removed stages: `ASSAULT`, `REACTOR`, the reactor/silo `SCORE` values, `LIMITS`
   discs and map timer, and `sniperPool` / `robots` / `meltdownTimer` / `mortarArcPreview` in `TUNING`.
-- The tutorial's first slide (`state/tutorial.ts`) says to fly four strikes per level, but a level
-  ends after one strike.
 
 ## Ticket list
 
@@ -281,7 +283,8 @@ tests/           # Vitest unit tests
 | t19 | Ground assault replaces the silo strike, weapon wheel, daily store, Endless mode | Done |
 | t20 | Alive enemies, animated soldiers, cover, side items, no end screens, +50% clock | Done |
 | t21 | Lower sandbags, swept hits, grenade aiming, smoke, ragdolls, detailed guns, inventory rows, armor | Done |
-| t22 | Docs cleanup: DESIGN, PRD and CLAUDE.md match the game; KICKOFF.md removed | This ticket |
+| t22 | Docs cleanup: DESIGN, PRD and CLAUDE.md match the game; KICKOFF.md removed | Done |
+| t23 | Tutorial first slide fixed (one strike per level), touch pause button, tutorial Back / Next always visible | This ticket |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 

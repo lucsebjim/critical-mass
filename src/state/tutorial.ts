@@ -16,9 +16,9 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
   {
     art: 'mission', title: 'Your mission',
     lines: [
-      'Enemy missiles are about to launch. Fly four strikes to stop them.',
-      'Each strike: take off from the hangar, fight through the attack run, then eject and fight on foot to the launch button.',
-      'Beat all four on a level to win it.',
+      'An enemy missile is about to launch. Each level is one strike to stop it.',
+      'Take off from the hangar, fight through the attack run, then eject and fight on foot to the launch button.',
+      'Press the button before the clock hits 0 to win the level. If the clock runs out, the city is lost.',
     ],
   },
   {
@@ -79,7 +79,7 @@ export const TUTORIAL_HINT_SECS = 5.5;
 const CONTROLS: Record<DeviceHint, Record<'move' | 'fire' | 'action' | 'pause', string>> = {
   keyboard: { move: 'Arrow keys / WASD', fire: 'Space', action: 'Shift', pause: 'Esc' },
   gamepad:  { move: 'Left stick',        fire: 'A',     action: 'B',     pause: 'Start' },
-  touch:    { move: 'The joystick',      fire: 'FIRE',  action: '◉',     pause: 'Switching away from the app' },
+  touch:    { move: 'The joystick',      fire: 'FIRE',  action: '◉',     pause: 'The ❚❚ button (top right)' },
 };
 
 /** Fills in control names for the current device. */

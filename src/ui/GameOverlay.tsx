@@ -1,6 +1,6 @@
 import { useCanvasScale } from './useCanvasScale';
 import { TouchControlLabels } from './TouchControlLabels';
-import { PauseOverlay } from './PauseOverlay';
+import { PauseOverlay, TouchPauseButton } from './PauseOverlay';
 import { useHudState } from './useHudState';
 import { GameHud } from './GameHud';
 import { DebugOverlay } from './DebugOverlay';
@@ -66,9 +66,10 @@ export function GameOverlay() {
             calloutExpiry={s.calloutExpiry}
             now={now}
           />
-          <ContextualHint hint={s.contextualHint} />
+          <ContextualHint hint={s.paused ? null : s.contextualHint} />
           <TouchControlLabels labels={s.touchLabels} />
           <PauseOverlay paused={s.paused} device={s.device} />
+          <TouchPauseButton show={!!s.touchLabels && !s.stageResult} paused={s.paused} />
           <StageResultCard result={s.stageResult} />
         </div>
 

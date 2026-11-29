@@ -19,9 +19,13 @@ export function TutorialPage({ device, onDone, onSkip, onCancel, finishLabel }: 
   const slide = TUTORIAL_SLIDES[i];
   const last = i === TUTORIAL_SLIDES.length - 1;
 
+  // Long slides use smaller text. The slide area has a fixed height and its text scrolls on its
+  // own (touch-action: pan-y, since the page blocks touch scrolling), so the Back / Next row below
+  // always stays on screen.
+  const long = slide.lines.length > 4;
   return (
     <Panel title="How to play" onBack={onCancel}>
-      <div style={{ display: 'flex', gap: 32, alignItems: 'center', minHeight: 330, marginBottom: 20 }}>
+      <div style={{ display: 'flex', gap: 32, alignItems: 'center', height: 430, marginBottom: 20 }}>
         <div style={{
           width: 460, height: 300, flexShrink: 0, borderRadius: 10, overflow: 'hidden',
           background: 'linear-gradient(180deg, #0f2236 0%, #1b3550 62%, #2a3a2a 62%, #22301f 100%)',
@@ -29,14 +33,17 @@ export function TutorialPage({ device, onDone, onSkip, onCancel, finishLabel }: 
         }}>
           <Art kind={slide.art} />
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div key={i} style={{
+          flex: 1, minWidth: 0, maxHeight: '100%', overflowY: 'auto', paddingRight: 8,
+          touchAction: 'pan-y', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch',
+        }}>
           <div style={{ fontFamily: MONO, fontSize: 20, color: ACCENT, letterSpacing: 2, marginBottom: 6 }}>
             STEP {i + 1} / {TUTORIAL_SLIDES.length}
           </div>
           <div style={{ fontSize: 46, fontWeight: 700, color: '#fff', marginBottom: 14 }}>{slide.title}</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: long ? 9 : 12 }}>
             {slide.lines.map(l => (
-              <div key={l} style={{ fontSize: 26, lineHeight: 1.35, color: '#cfdde9' }}>
+              <div key={l} style={{ fontSize: long ? 21 : 26, lineHeight: 1.35, color: '#cfdde9' }}>
                 <Highlight text={withControls(l, device)} />
               </div>
             ))}
@@ -53,6 +60,9 @@ export function TutorialPage({ device, onDone, onSkip, onCancel, finishLabel }: 
     </Panel>
   );
 }
+
+/** The four steps of a strike, drawn on the first slide. */
+const MISSION_STEPS = ['HANGAR', 'FLY', 'EJECT', 'BUTTON'];
 
 /** Puts control names (filled in from the device) in the accent colour. */
 function Highlight({ text }: { text: string }) {
@@ -125,11 +135,12 @@ function Art({ kind }: { kind: TutorialSlide['art'] }) {
             {k < 3 && <line x1={x + 22} y1={110} x2={x + 83} y2={110} stroke="rgba(136,204,255,0.5)" strokeWidth="3" strokeDasharray="6 6" />}
             <circle cx={x} cy={110} r="22" fill="#0b1724" stroke={ACCENT} strokeWidth="3" />
             <text x={x} y={119} textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="24" fontWeight="700" fill="#fff">{k + 1}</text>
+            <text x={x} y={152} textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="14" fontWeight="700" letterSpacing="1" fill="#8fb8d8">{MISSION_STEPS[k]}</text>
           </g>;
         })}
         {[150, 230, 310].map(x => <g key={x}><rect x={x - 14} y={186} width="28" height="60" fill="#3a4250" /><ellipse cx={x} cy={186} rx="14" ry="5" fill="#5a6474" /></g>)}
         <polygon points="230,140 222,176 238,176" fill="#cc4422" /><rect x="226" y="176" width="8" height="10" fill="#8a8f96" />
-        <text x="230" y="276" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="20" fill="#cfdde9">4 strikes · stop the launch</text>
+        <text x="230" y="276" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="20" fill="#cfdde9">One strike · stop the launch</text>
       </>;
       break;
     case 'fly':

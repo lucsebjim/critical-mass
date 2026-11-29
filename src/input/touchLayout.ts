@@ -10,3 +10,8 @@ export const INVENTORY_VISUAL_RADIUS = 46;
 /** Side-item (grenade) button, only in scenes that have one. */
 export const ITEM_CENTER = { x: 950, y: 628 } as const;
 export const ITEM_VISUAL_RADIUS = 46;
+/** Pause button (touch only), top-right under the planes panel and the attack-run timer. The hit area is bigger than the
+ *  drawn circle so it stays at least 48 CSS px on a 375 px-tall phone (scale ≈ 0.52). */
+export const PAUSE_CENTER = { x: 1216, y: 168 } as const;
+export const PAUSE_VISUAL_RADIUS = 32;
+export const PAUSE_HIT_SIZE = 96;

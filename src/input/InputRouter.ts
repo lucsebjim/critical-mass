@@ -42,6 +42,13 @@ class InputRouterSingleton {
   private tapLatch = false;
   /** Set by tapping the on-screen item icon; read once. */
   private itemLatch = false;
+  /** Set by tapping the on-screen pause button (touch); read once. */
+  private pauseLatch = false;
+
+  /** The player tapped the on-screen pause button (touch): toggle pause. */
+  tapPause(): void {
+    this.pauseLatch = true;
+  }
 
   /** The player tapped the item icon (touch): switch item. */
   tapItemNext(): void {
@@ -66,15 +73,16 @@ class InputRouterSingleton {
   }
 
   read(): Readonly<InputState> {
-    const tap = this.tapLatch, nextTap = this.itemLatch;
+    const tap = this.tapLatch, nextTap = this.itemLatch, pauseTap = this.pauseLatch;
     this.tapLatch = false;
     this.itemLatch = false;
+    this.pauseLatch = false;
     return {
       moveX: clamp(this.kb.moveX + this.touch.moveX + this.pad.moveX, -1, 1),
       moveY: clamp(this.kb.moveY + this.touch.moveY + this.pad.moveY, -1, 1),
       fire: this.kb.fire || this.touch.fire || this.pad.fire,
       action: this.kb.action || this.touch.action || this.pad.action,
-      pause: this.kb.pause || this.touch.pause || this.pad.pause,
+      pause: pauseTap || this.kb.pause || this.touch.pause || this.pad.pause,
       inventory: this.kb.inventory || this.touch.inventory || this.pad.inventory,
       slot: this.kb.slot || this.touch.slot || this.pad.slot,
       interact: tap || this.kb.interact || this.touch.interact || this.pad.interact,
