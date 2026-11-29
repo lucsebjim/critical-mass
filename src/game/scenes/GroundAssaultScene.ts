@@ -31,6 +31,7 @@ import { GROUND_FX as C } from '../theme/groundAssault';
 import { soldierLook, type SoldierLook } from '../theme/troops';
 import { Backdrop, hash01 } from '../effects/Backdrop';
 import { Effects } from '../effects/Effects';
+import { BattleLayer } from '../effects/BattleLayer';
 import { Xform } from '../models/shapes';
 import { drawGun } from '../models/Guns';
 import { basePose, drawSoldierRig, rigHand, rigHead, rigJoints, rigMuzzle, type SoldierPose } from '../models/SoldierRig';
@@ -129,6 +130,8 @@ interface Fire { x: number; w: number; t: number; tick: number }
 interface Drop { x: number; y: number; vx: number; vy: number; rot: number; vr: number; gun: GunId; face: 1 | -1; t: number; rest: boolean }
 
 interface GunState { id: GunId; ammo: number; reloadT: number }
+/** Spent shell casing (t28): flies out of the ejection port, bounces once, fades. */
+interface Casing { x: number; y: number; vx: number; vy: number; rot: number; vr: number; t: number; bounced: boolean; big: boolean }
 
 export class GroundAssaultScene extends Phaser.Scene {
   private launchIndex = 0;
@@ -136,6 +139,9 @@ export class GroundAssaultScene extends Phaser.Scene {
   private rng!: Rng;
   private backdrop!: Backdrop;
   private fx!: Effects;
+  /** Dogfights, bomber formations and flak far behind (sky only, t28). */
+  private skyBattle!: BattleLayer;
+  private skyGfx!: Phaser.GameObjects.Graphics;
   private worldGfx!: Phaser.GameObjects.Graphics;
   private actorGfx!: Phaser.GameObjects.Graphics;
   /** Crates and sandbags draw over soldiers, so anyone beside cover is behind it. */
@@ -157,6 +163,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   private throwables: Throwable[] = [];
   private fires: Fire[] = [];
   private drops: Drop[] = [];
+  private casings: Casing[] = [];
   private bunkerX = 0;
   private camX = 0;
   private accumulator = 0;
@@ -227,7 +234,7 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   init(data: Partial<SceneData>): void {
     this.launchIndex = data.launchIndex ?? 0;
-    this.bullets = []; this.throwables = []; this.fires = []; this.drops = [];
+    this.bullets = []; this.throwables = []; this.fires = []; this.drops = []; this.casings = [];
     this.accumulator = 0; this.simT = 0;
     this.state = 'chute';
     this.knockT = 0; this.kickShot = null;
@@ -263,6 +270,11 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.backdrop = new Backdrop(
       this.add.graphics().setDepth(0), this.add.graphics().setDepth(0.1), this.add.graphics().setDepth(0.5),
       this.biome, (missionState.seed % 1000) + this.launchIndex * 7 + 3,
+    );
+    this.skyGfx = this.add.graphics().setDepth(0.3);
+    this.skyBattle = new BattleLayer(
+      createRng(missionState.seed + this.launchIndex * 53 + 909), this.biome.enemyJet, this.biome.troops,
+      { offset: () => 0, floorY: () => H }, { fill: this.biome.ground.fill, edge: this.biome.ground.surface },
     );
     this.worldGfx  = this.add.graphics().setDepth(1);
     this.actorGfx  = this.add.graphics().setDepth(2);
@@ -512,6 +524,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     while (this.accumulator >= FIXED_DT) {
       this.step(FIXED_DT, wheel ? 0 : input.moveX, wheel ? 0 : input.moveY, input.fire && !wheel, input.action && !wheel, input.interact && !wheel, input.item && !wheel);
       this.fx.update(FIXED_DT, this.camX);
+      this.skyBattle.updateSky(FIXED_DT);
       this.accumulator -= FIXED_DT;
     }
     this.time0 = time;
@@ -575,6 +588,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.stepBullets(dt);
     this.stepThrowables(dt);
     this.stepDrops(dt);
+    this.stepCasings(dt);
 
     // Building fronts fade out while you're inside.
     const inside = this.spaceOf(this.px);
@@ -756,6 +770,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.flash = 0.06;
     this.recoilT = SOLDIER_ANIM.recoilTime;
     this.fx.muzzleFlash(m.x, m.y, this.aim);
+    if (g.id !== 'rocket' && g.id !== 'laser') this.ejectCasing(m.x, m.y, this.aim, this.face, g.id === 'sniper' || g.id === 'lmg' || g.id === 'shotgun');
     playShot(g.id);
     if (g.ammo === 0) this.startReload(g);
   }
@@ -957,6 +972,32 @@ export class GroundAssaultScene extends Phaser.Scene {
   /** What ragdolls collide with. */
   private ragWorld(): RagdollWorld {
     return { gravity: ITEMS.gravity, ground: (x) => this.groundY(x), boxes: this.boxes };
+  }
+
+  /** A spent casing pops out of the ejection port (behind the muzzle), up and back. */
+  private ejectCasing(mx: number, my: number, aim: number, face: 1 | -1, big: boolean): void {
+    const back = 34;
+    this.casings.push({
+      x: mx - Math.cos(aim) * back, y: my - Math.sin(aim) * back - 4,
+      vx: -face * (90 + this.rng.next() * 90), vy: -220 - this.rng.next() * 140,
+      rot: this.rng.next() * 6, vr: (this.rng.next() - 0.5) * 40, t: 0, bounced: false, big,
+    });
+    if (this.casings.length > 80) this.casings.shift();
+  }
+
+  private stepCasings(dt: number): void {
+    for (const c of this.casings) {
+      c.t += dt;
+      c.vy += GROUND.gravity * 0.8 * dt;
+      c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt;
+      const gy = this.supportY(c.x, c.y - 6);
+      if (c.y >= gy) {
+        c.y = gy;
+        if (!c.bounced && c.vy > 120) { c.vy *= -0.35; c.vx *= 0.5; c.vr *= 0.5; c.bounced = true; }
+        else { c.vy = 0; c.vx *= 0.8; c.vr = 0; }
+      }
+    }
+    this.casings = this.casings.filter(c => c.t < 3);
   }
 
   private stepDrops(dt: number): void {
@@ -1273,7 +1314,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const m = rigMuzzle(e.x, e.y, e.face, k, pose);
     for (let i = 0; i < st.pellets; i++) this.foeBullet(e, m.x, m.y, st.spread, st.bulletSpeed, st.damage);
     e.recoilT = SOLDIER_ANIM.recoilTime;
-    if (Math.abs(m.x - this.px) < W) playShot(st.gun);
+    if (Math.abs(m.x - this.px) < W) { playShot(st.gun); this.ejectCasing(m.x, m.y, e.aim, e.face, st.gun === 'lmg' || st.gun === 'shotgun'); }
   }
 
   private foeBullet(e: Enemy, x: number, y: number, spread: number, speed: number, dmg: number): void {
@@ -1331,7 +1372,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   private stepBullets(dt: number): void {
     for (const b of this.bullets) {
       b.life -= dt;
-      if (b.gun === 'rocket') b.vy += 120 * dt;
+      if (b.gun === 'rocket') { b.vy += 120 * dt; if (this.rng.chance(0.5)) this.fx.smokePuff(b.x - b.vx * 0.03, b.y - b.vy * 0.03, 1); }
       const x0 = b.ox, y0 = b.oy;
       b.x += b.vx * dt; b.y += b.vy * dt;
       b.ox = b.x; b.oy = b.y;
@@ -1607,6 +1648,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   private render(time: number): void {
     const cx = this.camX;
     this.backdrop.draw(cx, time);
+    this.skyBattle.drawSky(this.skyGfx, time);
     const g = this.worldGfx;
     g.clear();
     this.drawGround(g, cx);
@@ -1639,6 +1681,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     for (const th of this.throwables) this.drawDanger(bg, th, cx, time);
     for (const th of this.throwables) this.drawThrowable(bg, th, cx, time);
     if (this.aimT !== null) this.drawAim(bg, cx, time);
+    for (const c of this.casings) this.drawCasing(bg, c, cx);
     for (const b of this.bullets) this.drawBullet(bg, b, cx);
     this.fx.render(cx, time);
     const sg = this.fxGfx;
@@ -1975,18 +2018,41 @@ export class GroundAssaultScene extends Phaser.Scene {
     }
   }
 
+  /** Tracers (t28): a soft glow, a tail that fades out behind, and a white-hot head. Rockets have a
+   *  body with fins, a flickering exhaust and a smoke trail (puffs added while flying). */
   private drawBullet(g: Phaser.GameObjects.Graphics, b: Bullet, cx: number): void {
-    const x = b.x - cx, sp = Math.hypot(b.vx, b.vy), ux = b.vx / sp, uy = b.vy / sp;
+    const x = b.x - cx, sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, nx = -uy, ny = ux;
     if (b.gun === 'rocket') {
-      g.lineStyle(8, C.rocket, 1); g.lineBetween(x - ux * 16, b.y - uy * 16, x, b.y);
-      g.fillStyle(C.rocketFlame, 0.9); g.fillCircle(x - ux * 20, b.y - uy * 20, 5 + Math.sin(this.time0 * 0.05) * 2);
+      const fl = 6 + Math.sin(this.time0 * 0.06) * 2.5;
+      g.fillStyle(C.rocketFlame, 0.35); g.fillCircle(x - ux * 22, b.y - uy * 22, fl * 1.8);
+      g.fillStyle(C.rocketFlame, 0.95); g.fillTriangle(x - ux * 16 + nx * 3, b.y - uy * 16 + ny * 3, x - ux * 16 - nx * 3, b.y - uy * 16 - ny * 3, x - ux * (22 + fl), b.y - uy * (22 + fl));
+      g.lineStyle(7, C.rocket, 1); g.lineBetween(x - ux * 16, b.y - uy * 16, x - ux * 2, b.y - uy * 2);
+      g.fillStyle(C.rocket, 1); g.fillTriangle(x, b.y, x - ux * 6 + nx * 3.5, b.y - uy * 6 + ny * 3.5, x - ux * 6 - nx * 3.5, b.y - uy * 6 - ny * 3.5);
+      g.fillStyle(C.gunMetal, 1);
+      g.fillTriangle(x - ux * 13, b.y - uy * 13, x - ux * 18 + nx * 7, b.y - uy * 18 + ny * 7, x - ux * 17, b.y - uy * 17);
+      g.fillTriangle(x - ux * 13, b.y - uy * 13, x - ux * 18 - nx * 7, b.y - uy * 18 - ny * 7, x - ux * 17, b.y - uy * 17);
       return;
     }
     const laser = b.gun === 'laser';
-    const len = laser ? 60 : b.enemy ? 18 : 24;
+    const len = laser ? 70 : Math.min(46, sp * 0.028) + (b.enemy ? 6 : 10);
     const col = laser ? C.laser : b.enemy ? C.enemyBullet : C.playerBullet;
-    g.lineStyle(laser ? 7 : 5, col, 0.3); g.lineBetween(x - ux * len, b.y - uy * len, x, b.y);
-    g.lineStyle(laser ? 3 : 2.4, col, 1); g.lineBetween(x - ux * len, b.y - uy * len, x, b.y);
+    // Glow, then the tail in 3 fading steps, then the hot core at the head.
+    g.lineStyle(laser ? 10 : 7, col, 0.14); g.lineBetween(x - ux * len, b.y - uy * len, x, b.y);
+    for (let i = 0; i < 3; i++) {
+      const a0 = len * (1 - i / 3), a1 = len * (1 - (i + 1) / 3);
+      g.lineStyle(laser ? 3.4 : 2.6, col, 0.25 + i * 0.3);
+      g.lineBetween(x - ux * a0, b.y - uy * a0, x - ux * a1, b.y - uy * a1);
+    }
+    g.lineStyle(laser ? 2.4 : 2, 0xffffff, 0.95); g.lineBetween(x - ux * len * 0.28, b.y - uy * len * 0.28, x, b.y);
+    g.fillStyle(0xffffff, 0.9); g.fillCircle(x, b.y, laser ? 2.2 : 1.6);
+  }
+
+  private drawCasing(g: Phaser.GameObjects.Graphics, c: Casing, cx: number): void {
+    const a = c.t > 2.2 ? Math.max(0, 1 - (c.t - 2.2) / 0.8) : 1;
+    const l = c.big ? 7 : 5, w = c.big ? 3 : 2.2;
+    const x = c.x - cx, ca = Math.cos(c.rot) * l / 2, sa = Math.sin(c.rot) * l / 2;
+    g.lineStyle(w, C.brass, a); g.lineBetween(x - ca, c.y - sa, x + ca, c.y + sa);
+    g.lineStyle(w * 0.5, C.brassHi, a); g.lineBetween(x - ca * 0.6, c.y - sa * 0.6 - 0.6, x + ca * 0.6, c.y + sa * 0.6 - 0.6);
   }
 
   shutdown(): void {

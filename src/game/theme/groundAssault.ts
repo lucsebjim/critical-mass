@@ -21,6 +21,8 @@ export const GROUND_FX = {
   grenadeDark: 0x26301a, grenadeHi: 0x6a7a4a, grenadeLever: 0xb8b8a0, grenadePin: 0xd8d0a0, spark: 0xffd060,
   aimDot: 0xffffff, dangerRing: 0xff2a1a, dangerFill: 0xff3a2a,
   smokeCan: 0x7a8088, smokeBand: 0xe0e4e8, smoke: 0xd8dcdc, smokeDark: 0xa8aeb0,
+  // t28: spent brass.
+  brass: 0xc8a040, brassHi: 0xf0d878,
 } as const;
 
 /** Rarity colours (store cards, weapon wheel, HUD). */

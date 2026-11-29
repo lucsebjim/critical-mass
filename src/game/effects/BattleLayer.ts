@@ -3,8 +3,10 @@
 //   Infantry: on the tree-line floor (2nd layer, parallax 0.45). The layer is split into
 //     sectors; in each, a blue line holds the left and a red line holds the right with
 //     no-man's-land between. Soldiers kneel, fire tracers across, fall, and are reinforced.
-//   Dogfights: small blue / red jets chasing each other in the far sky, shooting bursts;
-//     a downed jet spins away trailing smoke and a fresh pair arrives later.
+//   Dogfights (t28: more and busier): groups of blue / red jets in the far sky — a chase, a
+//     2-on-1 furball, a target looping or diving to shake the chaser — shooting bursts; a downed
+//     jet spins away trailing smoke and a fresh group arrives later. Bomber formations with
+//     escorts cross high up now and then, and flak bursts dot the sky.
 // Tank gunners (in AttackRunScene) use pickBlue / tracer / returnFire to join in.
 import Phaser from 'phaser';
 import { BATTLE } from '../../state/tuning';
@@ -18,6 +20,9 @@ import { drawJet } from '../models/Vehicles';
 import { Xform } from '../models/shapes';
 import { FX_PALETTE } from '../theme/coldFront';
 import { hash01 } from './Backdrop';
+
+/** Dark grey flak smoke. */
+const FLAK_SMOKE = 0x3a3a3e;
 
 const W = 1280;
 
@@ -53,7 +58,15 @@ interface FarJet {
   side: Side; x: number; y: number; ang: number; alive: boolean;
   fallVy: number; spin: number; smokeT: number; burstT: number;
 }
-interface Pair { chaser: FarJet; target: FarJet; wobble: number }
+interface Pair {
+  chaser: FarJet; target: FarJet; wobble: number;
+  /** How the target tries to escape. */
+  mode: 'jink' | 'loop' | 'dive';
+  /** Second chaser in a 2-on-1 furball, or null. */
+  wing: FarJet | null;
+  modeT: number;
+}
+interface Flight { jets: { j: FarJet; scale: number }[]; vx: number }
 interface Puff { x: number; y: number; r: number; life: number; max: number; color: number }
 
 export class BattleLayer {
@@ -64,6 +77,9 @@ export class BattleLayer {
   private pairs: Pair[] = [];
   private pairRespawn = 0;
   private puffs: Puff[] = [];
+  private flights: Flight[] = [];
+  private flightT = 4;
+  private flakT = 1;
   private time = 0;
 
   constructor(
@@ -140,8 +156,20 @@ export class BattleLayer {
     for (const r of this.reinforcements.filter(q => q.t <= 0)) this.spawnSoldier(r.side, r.sector, true);
     this.reinforcements = this.reinforcements.filter(r => r.t > 0 && this.sectorsBuilt.has(r.sector));
 
-    this.updateDogfights(dt);
+    this.updateSky(dt);
+  }
 
+  /** Sky only (dogfights, formations, flak, tracers, smoke). The ground assault uses just this. */
+  updateSky(dt: number): void {
+    this.updateDogfights(dt);
+    this.updateFlights(dt);
+    this.flakT -= dt;
+    if (this.flakT <= 0) {
+      this.flakT = BATTLE.flakMin + this.rng.next() * (BATTLE.flakMax - BATTLE.flakMin);
+      const x = 60 + this.rng.next() * (W - 120), y = 60 + this.rng.next() * 220;
+      this.puffs.push({ x, y, r: 3, life: 0.18, max: 0.18, color: FX_PALETTE.fire });
+      this.puffs.push({ x, y, r: 7 + this.rng.next() * 5, life: 2.2, max: 2.2, color: FLAK_SMOKE });
+    }
     for (const t of this.tracers) t.life -= dt;
     this.tracers = this.tracers.filter(t => t.life > 0);
     for (const p of this.puffs) p.life -= dt;
@@ -158,15 +186,17 @@ export class BattleLayer {
       g.fillStyle(p.color, 0.45 * k); g.fillCircle(p.x, p.y, p.r * (1.6 - k * 0.6));
     }
     for (const t of this.tracers) if (t.layer === 'sky') this.drawTracer(g, t, 1.5);
-    for (const pr of this.pairs) for (const j of [pr.target, pr.chaser]) {
-      if (j.y > 470) continue;
+    const jet = (j: FarJet, scale: number) => {
+      if (j.y > 470) return;
       const left = Math.cos(j.ang) < 0;
       drawJet(g, j.x, j.y, j.side === 'blue' ? ALLY_JET : this.redJet, {
         facing: left ? -1 : 1, rot: left ? j.ang - Math.PI : j.ang,
-        scale: BATTLE.farJetScale, thrust: j.alive ? 0.7 : 0, time,
+        scale, thrust: j.alive ? 0.7 : 0, time,
       });
       if (!j.alive) { g.fillStyle(FX_PALETTE.fire, 0.8); g.fillCircle(j.x, j.y, 4 + Math.sin(time * 0.04) * 1.5); }
-    }
+    };
+    for (const f of this.flights) for (const m of f.jets) jet(m.j, m.scale);
+    for (const pr of this.pairs) for (const j of [pr.target, pr.chaser, pr.wing]) if (j) jet(j, BATTLE.farJetScale);
   }
 
   /** Infantry on the tree-line floor. */
@@ -339,11 +369,37 @@ export class BattleLayer {
     const ang = fromLeft ? 0 : Math.PI;
     const mk = (side: Side, dx: number): FarJet => ({ side, x: x + dx, y: y + this.rng.next() * 20, ang, alive: true, fallVy: 0, spin: 0, smokeT: 0, burstT: 1 + this.rng.next() * 2 });
     const behind = fromLeft ? -90 : 90;
+    const r = this.rng.next();
     return {
       target: mk(blueChases ? 'red' : 'blue', 0),
       chaser: mk(blueChases ? 'blue' : 'red', behind),
+      wing: r < 0.3 ? mk(blueChases ? 'blue' : 'red', behind * 1.7) : null,
       wobble: this.rng.next() * 10,
+      mode: r < 0.3 ? 'jink' : r < 0.65 ? 'loop' : r < 0.85 ? 'dive' : 'jink',
+      modeT: 1.5 + this.rng.next() * 3,
     };
+  }
+
+  /** Bombers in a V with two escorts, crossing high and slow. */
+  private newFlight(): Flight {
+    const fromLeft = this.rng.chance(0.5), side: Side = this.rng.chance(0.6) ? 'blue' : 'red';
+    const x0 = fromLeft ? -80 : W + 80, y0 = 55 + this.rng.next() * 50, dir = fromLeft ? 1 : -1, ang = fromLeft ? 0 : Math.PI;
+    const mk = (dx: number, dy: number, s: Side): FarJet => ({ side: s, x: x0 - dir * dx, y: y0 + dy, ang, alive: true, fallVy: 0, spin: 0, smokeT: 0, burstT: 0 });
+    const jets = [
+      { j: mk(0, 0, side), scale: BATTLE.formationScale },
+      { j: mk(60, -22, side), scale: BATTLE.formationScale },
+      { j: mk(60, 22, side), scale: BATTLE.formationScale },
+      { j: mk(120, -44, side), scale: BATTLE.farJetScale },
+      { j: mk(120, 44, side), scale: BATTLE.farJetScale },
+    ];
+    return { jets, vx: dir * BATTLE.formationSpeed };
+  }
+
+  private updateFlights(dt: number): void {
+    this.flightT -= dt;
+    if (this.flightT <= 0) { this.flightT = BATTLE.formationEvery * (0.7 + this.rng.next() * 0.6); this.flights.push(this.newFlight()); }
+    for (const f of this.flights) for (const m of f.jets) { m.j.x += f.vx * dt; m.j.y += Math.sin(this.time * 0.8 + m.j.x * 0.01) * 4 * dt; }
+    this.flights = this.flights.filter(f => f.jets.some(m => m.j.x > -250 && m.j.x < W + 250));
   }
 
   private updateDogfights(dt: number): void {
@@ -351,15 +407,34 @@ export class BattleLayer {
     for (const pr of this.pairs) {
       const { target: tg, chaser: ch } = pr;
       pr.wobble += dt;
-      // Target jinks: a slowly wandering heading, pulled back toward the sky box when it strays.
+      // Target escapes: jinks (wandering heading), loops (a full circle now and then) or dives
+      // toward the hills and pulls up; always pulled back toward the sky box when it strays.
       if (tg.alive) {
-        let want = tg.ang + Math.sin(pr.wobble * 0.9) * 0.9 * dt * 2;
+        pr.modeT -= dt;
         const right = Math.cos(tg.ang) >= 0;
-        if (tg.y < 70) want = right ? 0.5 : Math.PI - 0.5;          // too high: nose down
-        else if (tg.y > 300) want = right ? -0.5 : -(Math.PI - 0.5); // too low: pull up
-        tg.ang += Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(want - tg.ang), -turn, turn);
+        if (pr.mode === 'loop' && pr.modeT < 0 && pr.modeT > -Math.PI * 2 / BATTLE.farJetTurn && tg.y > 90 && tg.y < 280) {
+          tg.ang += (right ? -1 : 1) * turn; // pull a loop
+        } else {
+          if (pr.modeT < -6) pr.modeT = 2 + this.rng.next() * 3;
+          let want = tg.ang + Math.sin(pr.wobble * 0.9) * 0.9 * dt * 2;
+          if (pr.mode === 'dive' && pr.modeT < 0 && pr.modeT > -2.2) want = right ? 0.7 : Math.PI - 0.7;
+          if (tg.y < 70) want = right ? 0.5 : Math.PI - 0.5;          // too high: nose down
+          else if (tg.y > 300) want = right ? -0.5 : -(Math.PI - 0.5); // too low: pull up
+          tg.ang += Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(want - tg.ang), -turn, turn);
+        }
       }
-      for (const j of [tg, ch]) this.moveJet(j, dt, sp);
+      // Wingman follows the lead chaser, offset, and fires too.
+      if (pr.wing?.alive) {
+        const wgo = Math.atan2(ch.y + 26 - pr.wing.y, ch.x - pr.wing.x);
+        pr.wing.ang += Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(wgo - pr.wing.ang), -turn, turn);
+        pr.wing.burstT -= dt;
+        if (pr.wing.burstT <= 0 && tg.alive) {
+          pr.wing.burstT = 1.2 + this.rng.next() * 1.5;
+          const sx = pr.wing.x + Math.cos(pr.wing.ang) * 12, sy = pr.wing.y + Math.sin(pr.wing.ang) * 12;
+          this.tracers.push({ x1: sx, y1: sy, x2: sx + Math.cos(pr.wing.ang) * 80, y2: sy + Math.sin(pr.wing.ang) * 80, life: 0.08, color: pr.wing.side === 'blue' ? TRACER_BLUE : TRACER_RED, layer: 'sky' });
+        }
+      }
+      for (const j of [tg, ch, pr.wing]) if (j) this.moveJet(j, dt, sp);
       // Chaser pursues and fires bursts when lined up.
       if (ch.alive) {
         const toT = Math.atan2(tg.y - ch.y, tg.x - ch.x);

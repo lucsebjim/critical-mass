@@ -25,6 +25,19 @@ function grip(t: Xform, body: number, dark: number, h = 2.6): void {
   t.line(dark, 0.3, 2.0, 1.1, 0.8, 1.2);
 }
 
+/** Picatinny rail: a strip with teeth (t28). */
+function rail(t: Xform, x0: number, x1: number, y: number, c: number, dark: number): void {
+  t.rect(c, x0, y - 0.5, x1 - x0, 0.5);
+  for (let x = x0 + 0.2; x < x1 - 0.3; x += 0.7) t.rect(dark, x, y - 0.75, 0.35, 0.3);
+}
+
+/** Sling hanging from the stock to the front, sagging below the gun (t28). */
+function sling(t: Xform, x0: number, x1: number, y: number, c: number): void {
+  const mx = (x0 + x1) / 2;
+  t.line(c, 0.32, x0, y, mx - 1, y + 2.2, 0.85);
+  t.line(c, 0.32, mx - 1, y + 2.2, x1, y, 0.85);
+}
+
 /** `tint` repaints the gun in one colour family (enemy guns are plain black). */
 export function drawGun(t: Xform, id: GunId, time = 0, tint?: { body: number; accent: number }): void {
   const { body, accent } = tint ?? GUN_LOOK[id];
@@ -48,6 +61,10 @@ export function drawGun(t: Xform, id: GunId, time = 0, tint?: { body: number; ac
       t.rect(body, 1.2, 0, 1.6, 4.4); t.rect(metal, 1.2, 3.8, 1.6, 0.6); // magazine + base plate
       t.rect(body, 6.6, -3.2, 0.6, 0.8); t.rect(body, -2.2, -3.2, 1.2, 0.8); // sights
       t.rect(accent, -6, -2.0, 3.2, 0.7); t.rect(accent, -6, -0.6, 3.2, 0.7); t.rect(accent, -6.4, -2.0, 0.8, 2.1); // wire stock
+      rail(t, 0.2, 6.2, -2.5, body, dark);
+      t.rect(metal, -1.6, -2.2, 0.9, 0.5);            // charging handle
+      t.rect(dark, 9.2, -1.7, 0.6, 1.1);              // muzzle cap
+      sling(t, -5.8, 7, 0.4, dark);
       grip(t, body, dark);
       break;
     case 'shotgun':
@@ -75,7 +92,13 @@ export function drawGun(t: Xform, id: GunId, time = 0, tint?: { body: number; ac
       t.rect(dark, 11.2, -2.1, 0.9, 1.2);             // flash hider
       t.poly(body, [[2, 0.2], [4, 0.2], [5, 4.2], [3.1, 4.4]]); // curved magazine
       t.line(dark, 0.3, 2.6, 1.4, 4.1, 1.2);
-      t.rect(body, 4.2, -3.6, 2.8, 1.0); t.rect(body, 8.6, -3.3, 0.5, 1.0); // carry rail + front sight
+      rail(t, -0.6, 7.0, -2.6, body, dark);           // flat-top rail
+      t.rect(dark, 1.0, -4.0, 2.6, 1.4); t.rect(accent, 1.2, -3.8, 2.2, 1.0); // red-dot sight
+      t.circle(0xff5040, 3.1, -3.3, 0.22);
+      t.rect(body, 8.6, -3.3, 0.5, 1.0);              // front sight
+      t.rect(metal, -1.0, -2.3, 0.8, 0.5);            // charging handle
+      t.rect(body, 7.0, 0.1, 0.9, 2.2); t.rect(dark, 6.9, 2.0, 1.1, 0.4); // angled foregrip
+      sling(t, -6.6, 9.2, 0.5, dark);
       grip(t, body, dark);
       break;
     case 'burst':
@@ -105,6 +128,7 @@ export function drawGun(t: Xform, id: GunId, time = 0, tint?: { body: number; ac
       t.circle(0x9ad0e8, 7.6, -3.7, 0.8);
       t.rect(dark, 2.2, 0, 1.5, 1.8);                 // magazine
       t.line(body, 0.5, 12, 0, 13, 2.5); t.line(body, 0.5, 12, 0, 11, 2.5); // bipod
+      sling(t, -6.8, 9.0, 0.8, dark);
       grip(t, body, dark, 2.2);
       break;
     case 'lmg':
@@ -117,6 +141,8 @@ export function drawGun(t: Xform, id: GunId, time = 0, tint?: { body: number; ac
       for (let i = 0; i < 4; i++) t.rect(dark, 8.8 + i * 1.1, -2.0, 0.5, 1.0); // cooling holes
       t.rect(dark, 13.2, -2.4, 1.0, 1.8);
       t.rect(metal, 10.0, -3.8, 1.2, 0.5);            // carry handle
+      rail(t, 0.4, 5.4, -3.6, body, dark);
+      sling(t, -6.0, 8.2, 0.9, dark);
       t.rect(accent, 1.8, 0.5, 4.8, 3.8); t.rect(shade(accent, -0.3), 1.8, 0.5, 4.8, 0.6); // ammo box
       for (let i = 0; i < 3; i++) t.circle(metal, 1.0 - i * 0.4, 1.0 + i * 0.6, 0.35); // belt
       t.line(body, 0.6, 11, 0.6, 12.5, 3.6); t.line(body, 0.6, 11, 0.6, 9.5, 3.6); // bipod

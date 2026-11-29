@@ -289,8 +289,8 @@ tests/           # Vitest unit tests
 | t24 | Ground fixes: gun posts replace nests, no crates/barrels, no pushing, kick knockdown, longer ground and attack run | Done (not merged yet) |
 | t25 | Enterable buildings (wall fades inside, enemies busy inside grab guns when they notice you) and stealth | Done (not merged yet) |
 | t26 | Store and guns: tiered daily offers, everyone back to the Service Pistol (no refund), no guns from levels, hide locked guns | Done (not merged yet) |
-| t27 | Building looks: per-biome houses and bases (desert: 2-story domed sand-brick houses), stairs, detailed military-occupied interiors | This ticket |
-| t28 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Planned |
+| t27 | Building looks: per-biome houses and bases (desert: 2-story domed sand-brick houses), stairs, detailed military-occupied interiors | Done (not merged yet) |
+| t28 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | This ticket |
 | t29 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Planned |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
@@ -456,4 +456,22 @@ Drawing lives in `src/game/models/GroundBuildings.ts`; the style is the biome's 
   stays on that floor. You can also jump up through the slab from below.
 - Sight now needs a clear line (`blocked`): sandbags hide a crouched player, floors block sight,
   and soldiers inside a building don't shoot through floors.
+
+## t28 — Looks
+
+- **Soldiers** (`models/Trooper.ts`, `SoldierRig.ts`): tapered jacket with a shaded back, collar,
+  chest rig with three magazine pouches and a shoulder strap, belt buckle; faces (eye, brow, nose,
+  mouth, ear, cheek shadow); helmet with a cover band, brim and chin strap; goggles on hoods; cargo
+  pockets, a knee pad, laced boots with heavy soles, gloves.
+- **Animation:** higher steps, head bob with the stride, the gun sways with each step and with
+  breathing. Spent **shell casings** eject from every shot (player and enemies; not rockets or the
+  laser), bounce once and fade.
+- **Guns** (`models/Guns.ts`): rails, a red-dot sight and angled foregrip on the rifle, charging
+  handles, slings on the SMG, rifle, LMG and sniper.
+- **Bullets:** tracers with a glow, a tail fading in three steps and a white-hot head (length grows
+  with speed); rockets have fins, a flickering exhaust and a smoke trail.
+- **Background war** (`effects/BattleLayer.ts`, `BATTLE`): 5 dogfight groups (was 2), jets at scale
+  0.4 (was 0.3). Targets jink, loop or dive; some groups are 2-on-1 with a wingman. Bomber
+  formations (3 bombers + 2 escorts) cross high up every ~16 s, and flak bursts dot the sky. The
+  ground assault now shows the same sky battle (`updateSky` / `drawSky`).
 

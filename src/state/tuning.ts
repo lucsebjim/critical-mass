@@ -352,14 +352,22 @@ export const BATTLE = {
   gunnerHitChance: 0.55,
   gunnerKillsMin: 3,
   gunnerKillsMax: 5,
-  /** Far-layer dogfights: pairs in the sky at once, jet scale, speed px/s, turn rate rad/s. */
-  dogfightPairs: 2,
-  farJetScale: 0.3,
+  /** Far-layer dogfights: groups in the sky at once (chases, 2-on-1 furballs, loops, dives),
+   *  jet scale, speed px/s, turn rate rad/s. t28: was 2 pairs at scale 0.3. */
+  dogfightPairs: 5,
+  farJetScale: 0.4,
   farJetSpeed: 120,
   farJetTurn: 1.3,
   /** Chance per burst that a chasing jet shoots its target down; seconds before a new pair arrives. */
   farKillChance: 0.12,
-  farRespawn: 5,
+  farRespawn: 3,
+  /** Bomber formations crossing high up (with escorts): seconds between them, jet scale, speed. */
+  formationEvery: 16,
+  formationScale: 0.5,
+  formationSpeed: 70,
+  /** Flak: seconds between bursts in the sky (min..max). */
+  flakMin: 0.6,
+  flakMax: 1.8,
 } as const;
 
 // ─── Game over screen ────────────────────────────────────────────────────────
