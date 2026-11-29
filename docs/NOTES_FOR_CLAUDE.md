@@ -1,6 +1,6 @@
 # Notes for Claude: project memory
 
-Context carried over from the sessions that built t1–t21, so work can continue on any computer.
+Context carried over from the sessions that built t1–t22, so work can continue on any computer.
 CLAUDE.md has the rules; `docs/PRD.md` and `docs/DESIGN.md` have the design. This file has what those
 don't: history, gotchas and how the owner likes to work. Keep it up to date at the end of each ticket.
 
@@ -22,6 +22,8 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **Don't commit** `.claude/settings.local.json` or `.claude/worktrees/` (machine-specific). The shared
   dev-server config `.claude/launch.json` is committed on purpose.
 - Commit messages end with the co-author line Claude Code provides.
+- **Commit author** (since t22, on Lucas's own account): `Lucas <362398924+lucsebjim@users.noreply.github.com>`
+  (his GitHub noreply address). Set it with `git config user.name` / `user.email` in the repo.
 
 ## Phaser 4.2.1 gotchas (verified against the types)
 - Most examples online are Phaser 3. Grep `node_modules/phaser/types` before using a property you saw
@@ -68,11 +70,33 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   row (Guns, Side tools, Armor; `state/soldierKit.ts`, `cm_kit_v1`). Armor costs 120 / 300 credits,
   bought once. Characters were removed for now except the starter (Rook); the player wears the region's
   kit. They may come back later.
+- **t22:** docs cleanup only (no game code). DESIGN, PRD and CLAUDE.md rewritten to match the game
+  (1280×720 vector style; no map, silo, briefing, reactor or sharing; current controls; current
+  ticket list). The t19–t21 sections in DESIGN were kept. KICKOFF.md deleted. Playwright made optional.
+  After the merge, the old merged `t*` branches on GitHub are deleted.
 
-## Open ideas the owner mentioned
+## Open ideas
+Each one is its own ticket later. Don't do them unless Lucas asks.
+
+From Lucas:
 - A touch pause button.
 - Different hangar / level music.
 - More characters later.
+
+Found in the t22 check (to do later as separate tickets):
+- **Big download:** the game ships as one JS file of about 540 KB gzipped; the PRD target is 250 KB.
+  Split it (lazy-load scenes or Phaser) so phones load faster.
+- **npm audit warnings:** 6 vulnerabilities (2 critical, 1 high, 3 moderate), probably in the dev
+  tools (Vite, Vitest). Fixing needs major-version upgrades, so test carefully.
+- **Leftover code:** `MapScene` is only an invisible router and would start a missing
+  `PlaceholderAssaultScene` after 4 launches; `state/challengeLink.ts` and the challenge-link check
+  in `BootScene` are unused; old tuning for removed stages (`ASSAULT`, `REACTOR`, reactor/silo
+  `SCORE` values, `sniperPool` / `robots` / `meltdownTimer` / `mortarArcPreview`). See DESIGN
+  "Known leftovers".
+- **Tutorial text:** the first slide in `state/tutorial.ts` says to fly four strikes per level, but a
+  level ends after one.
+- **Node version:** `.nvmrc` says 24; the t22 check ran on Node 22 without problems.
+- **Playwright smoke tests:** optional for now (not installed).
 
 ## Who you're working with
 - The game is **Lucas's** (the owner). His dad helped set things up and ran the early sessions. Lucas
