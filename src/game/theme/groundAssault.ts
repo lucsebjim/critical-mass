@@ -23,6 +23,8 @@ export const GROUND_FX = {
   smokeCan: 0x7a8088, smokeBand: 0xe0e4e8, smoke: 0xd8dcdc, smokeDark: 0xa8aeb0,
   // t28: spent brass.
   brass: 0xc8a040, brassHi: 0xf0d878,
+  // t29: UFO aliens and the beam.
+  alienSkin: 0x9ab8a0, alienDark: 0x14181a, alienGlow: 0x9af0c8,
 } as const;
 
 /** Rarity colours (store cards, weapon wheel, HUD). */

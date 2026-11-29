@@ -4,7 +4,7 @@
 import type { LevelId } from './levels';
 
 export type PartSlot = 'jet' | 'gun' | 'bomb';
-export type PartId = 'falcon' | 'viper' | 'arctic' | 'nova' | 'cannon' | 'twin' | 'iron' | 'cluster';
+export type PartId = 'falcon' | 'chinook' | 'arctic' | 'ufo' | 'cannon' | 'twin' | 'iron' | 'cluster';
 
 export interface PartDef {
   id: PartId;
@@ -20,9 +20,9 @@ export interface PartDef {
 
 export const PARTS: readonly PartDef[] = [
   { id: 'falcon',  slot: 'jet',  name: 'Falcon',      desc: 'Standard-issue blue fighter.',            stats: ['Squadron blue', 'Standard markings'], unlock: null },
-  { id: 'viper',   slot: 'jet',  name: 'Bayou Viper', desc: 'Swamp-green camo fighter.',               stats: ['Green camouflage', 'Earned in Black Bayou'], unlock: 'swamp' },
+  { id: 'chinook', slot: 'jet',  name: 'Chinook',     desc: 'Twin-rotor transport. Tough, and it lands with two teammates.', stats: ['5 hull hits (3 for jets)', 'A bit slower', '2 AI teammates fight with you on the ground'], unlock: 'swamp' },
   { id: 'arctic',  slot: 'jet',  name: 'Arctic Fox',  desc: 'Winter-white fighter with ice-blue trim.', stats: ['Snow camouflage', 'Earned in White Out'], unlock: 'snow' },
-  { id: 'nova',    slot: 'jet',  name: 'Nova',        desc: 'Black and gold, for pilots who went to the Moon.', stats: ['Gold canopy', 'Earned on Far Side'], unlock: 'moon' },
+  { id: 'ufo',     slot: 'jet',  name: 'UFO',         desc: 'A captured saucer. Fast, and it beams down aliens.', stats: ['30% faster', '3 aliens draw enemy fire on the ground'], unlock: 'moon' },
   { id: 'cannon',  slot: 'gun',  name: 'Cannon',      desc: 'Single forward gun.',                     stats: ['1 round per shot', 'Up to 4 rounds in the air'], unlock: null },
   { id: 'twin',    slot: 'gun',  name: 'Twin Cannon', desc: 'Two guns firing a slight spread.',        stats: ['2 rounds per shot', 'Up to 6 rounds in the air'], unlock: 'desert' },
   { id: 'iron',    slot: 'bomb', name: 'Iron Bomb',   desc: 'Reliable free-fall bomb.',                stats: ['Standard blast', 'Standard reload'], unlock: null },
@@ -38,11 +38,11 @@ export interface AchievementDef {
 
 /** One achievement per level, earned by finishing all four launches on it. */
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
-  { level: 'swamp',     name: 'Swamp Rat',       desc: 'Beat Black Bayou: survive all four launches in the swamp.', unlocks: 'viper' },
+  { level: 'swamp',     name: 'Swamp Rat',       desc: 'Beat Black Bayou: survive all four launches in the swamp.', unlocks: 'chinook' },
   { level: 'desert',    name: 'Dune Breaker',    desc: 'Beat Red Dunes: finish every launch across the desert.',    unlocks: 'twin' },
   { level: 'coldfront', name: 'Front Line',      desc: 'Beat Cold Front: hold the line through the night storm.',   unlocks: 'cluster' },
   { level: 'snow',      name: 'Whiteout Ace',    desc: 'Beat White Out: fly blind through the blizzard and win.',   unlocks: 'arctic' },
-  { level: 'moon',      name: 'Far Side Legend', desc: 'Beat Far Side: take the fight to the Moon and come back.',  unlocks: 'nova' },
+  { level: 'moon',      name: 'Far Side Legend', desc: 'Beat Far Side: take the fight to the Moon and come back.',  unlocks: 'ufo' },
 ];
 
 export interface Progress {

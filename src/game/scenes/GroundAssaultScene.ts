@@ -17,12 +17,14 @@ import { missionState } from '../../state/MissionState';
 import { debugInfo } from '../../state/debugInfo';
 import { gameUi } from '../../state/gameUi';
 import {
-  BUILDINGS, FOE_AI, FOES, GROUND, ITEMS, KIT, SCORE, SOLDIER_ANIM, STEALTH, TUNING, type FoeKind, type FoeStats, type GunStats,
+  BUILDINGS, FOE_AI, FOES, GROUND, ITEMS, KIT, RIDES, SCORE, SOLDIER_ANIM, STEALTH, TUNING, type FoeKind, type FoeStats, type GunStats,
 } from '../../state/tuning';
 import { createRng, type Rng } from '../../state/rng';
 import { segRect } from '../../state/geom';
 import { armory, gunDef, gunStats, gunTier, startingLoadout, SLOT_COUNT, type GunId } from '../../state/armory';
-import { earnLevelAchievement } from '../../state/progress';
+import { earnLevelAchievement, progress } from '../../state/progress';
+import { drawJet } from '../models/Vehicles';
+import { playerJet } from '../theme/loadoutTheme';
 import { foeRoster, foeTier } from '../../state/foes';
 import { settings, haptic } from '../../state/settings';
 import { showStageIntro } from '../../state/stageIntros';
@@ -130,6 +132,15 @@ interface Fire { x: number; w: number; t: number; tick: number }
 interface Drop { x: number; y: number; vx: number; vy: number; rot: number; vr: number; gun: GunId; face: 1 | -1; t: number; rest: boolean }
 
 interface GunState { id: GunId; ammo: number; reloadT: number }
+/** On your side (t29): Chinook teammates who follow and shoot, or UFO aliens who draw fire. */
+interface Ally {
+  kind: 'trooper' | 'alien';
+  x: number; y: number; vx: number; face: 1 | -1;
+  hp: number; maxHp: number; hitT: number;
+  fireT: number; aim: number; flash: number; recoilT: number;
+  walk: number; move: number; slot: number; t: number;
+  rag: Ragdoll | null; deadT: number;
+}
 /** Spent shell casing (t28): flies out of the ejection port, bounces once, fades. */
 interface Casing { x: number; y: number; vx: number; vy: number; rot: number; vr: number; t: number; bounced: boolean; big: boolean }
 
@@ -164,6 +175,10 @@ export class GroundAssaultScene extends Phaser.Scene {
   private fires: Fire[] = [];
   private drops: Drop[] = [];
   private casings: Casing[] = [];
+  private allies: Ally[] = [];
+  /** How you arrived: parachute (jet), the Chinook landing, or the UFO beaming you down. */
+  private ride: 'jet' | 'chinook' | 'ufo' = 'jet';
+  private rideT = 0;
   private bunkerX = 0;
   private camX = 0;
   private accumulator = 0;
@@ -234,7 +249,10 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   init(data: Partial<SceneData>): void {
     this.launchIndex = data.launchIndex ?? 0;
-    this.bullets = []; this.throwables = []; this.fires = []; this.drops = []; this.casings = [];
+    this.bullets = []; this.throwables = []; this.fires = []; this.drops = []; this.casings = []; this.allies = [];
+    const jet = progress.loadout.jet;
+    this.ride = jet === 'chinook' ? 'chinook' : jet === 'ufo' ? 'ufo' : 'jet';
+    this.rideT = 0;
     this.accumulator = 0; this.simT = 0;
     this.state = 'chute';
     this.knockT = 0; this.kickShot = null;
@@ -293,6 +311,20 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.px = START_X;
     this.py = this.groundY(this.px) - GROUND.chuteStartHeight;
     this.camX = 0;
+    if (this.ride !== 'jet') {
+      // Dropped off on the ground: teammates step off the Chinook, or aliens beam down with you.
+      this.state = 'live'; this.py = this.groundY(this.px); this.onGround = true; this.landT = SOLDIER_ANIM.landTime;
+      const n = this.ride === 'chinook' ? RIDES.allies : RIDES.aliens;
+      for (let i = 0; i < n; i++) {
+        const trooper = this.ride === 'chinook';
+        const x = trooper ? START_X - RIDES.allyGap * (i + 1) : START_X + 70 + i * 55;
+        const hp = trooper ? RIDES.allyHp : RIDES.alienHp;
+        this.allies.push({
+          kind: trooper ? 'trooper' : 'alien', x, y: this.groundY(x), vx: 0, face: 1, hp, maxHp: hp, hitT: 0,
+          fireT: 1 + i * 0.4, aim: 0, flash: 0, recoilT: 0, walk: i, move: 0, slot: i, t: i * 0.7, rag: null, deadT: 0,
+        });
+      }
+    }
 
     this.touchControls = new TouchControls(this, { move: 'MOVE', fire: 'SHOOT', action: 'JUMP', inventory: 'GUNS', item: 'ITEM' });
     this.pauseCtl = new PauseController(this);
@@ -302,7 +334,8 @@ export class GroundAssaultScene extends Phaser.Scene {
     gameUi.launchNumber = this.launchIndex + 1;
     gameUi.objective = missionState.endless ? 'Fight through to the hangar and board your plane' : 'Fight to the launch bunker and hit the button';
     gameUi.contextualHint = null;
-    missionState.hudCue = missionState.endless ? 'EJECTED! FIGHT TO THE HANGAR' : 'EJECTED! FIGHT TO THE LAUNCH BUTTON';
+    const how = this.ride === 'chinook' ? 'LANDED WITH YOUR TEAM!' : this.ride === 'ufo' ? 'BEAMED DOWN WITH ALIENS!' : 'EJECTED!';
+    missionState.hudCue = missionState.endless ? `${how} FIGHT TO THE HANGAR` : `${how} FIGHT TO THE LAUNCH BUTTON`;
     showStageIntro(missionState.endless ? 'ground_endless' : 'ground');
     this.syncUi();
 
@@ -584,6 +617,8 @@ export class GroundAssaultScene extends Phaser.Scene {
       this.stepItem(dt, itemJust, item);
     }
     this.stepEnemies(dt);
+    this.stepAllies(dt);
+    this.rideT += dt;
     this.checkKick();
     this.stepBullets(dt);
     this.stepThrowables(dt);
@@ -1100,7 +1135,12 @@ export class GroundAssaultScene extends Phaser.Scene {
       const sees = this.playerOk() && same && adx < range && Math.sign(dx) === e.face &&
         !this.smokeBetween(e.x, e.y - 50, this.px, this.playerCenterY()) &&
         !this.blocked(e.x, e.y - 64, this.px, this.playerCenterY()); // sandbags hide a crouched player; floors block sight
+      // Teammates and aliens are seen too (aliens are hard to miss).
+      const seesAlly = this.allies.some(a => a.hp > 0 && this.spaceOf(a.x) === this.spaceOf(e.x) &&
+        Math.sign(a.x - e.x) === e.face && Math.abs(a.x - e.x) < GROUND.enemySight * (a.kind === 'alien' ? 1.2 : 0.8) &&
+        !this.blocked(e.x, e.y - 64, a.x, a.y - 30));
       if (sees) e.sus += dt * (1 + 1.5 * Math.max(0, 1 - adx / range)) / (low ? STEALTH.noticeCrouch : STEALTH.noticeStand);
+      else if (seesAlly) e.sus += dt / STEALTH.noticeStand;
       else e.sus = Math.max(0, e.sus - dt * STEALTH.forget);
       if (e.sus >= 1 || (this.playerOk() && same && adx < STEALTH.feelRange && Math.abs(this.py - e.y) < 60)) {
         this.alertFoe(e);
@@ -1128,7 +1168,10 @@ export class GroundAssaultScene extends Phaser.Scene {
         }
       }
     } else {
-      const face: 1 | -1 = dx > 0 ? 1 : -1;
+      // Fight the nearest target: you, a teammate, or (preferably) an alien.
+      const tg = this.foeTarget(e);
+      const tdx = tg.x - e.x, tadx = Math.abs(tdx);
+      const face: 1 | -1 = tdx > 0 ? 1 : -1;
       if (!e.armed) {
         // Run to the rack and grab the gun.
         const d = e.rackX - e.x;
@@ -1164,7 +1207,7 @@ export class GroundAssaultScene extends Phaser.Scene {
           crouch = e.kneel ? 1 : 0;
           e.stateT -= dt;
           if (e.stateT <= 0) { e.kneel = st.style !== 'rush' && this.rng.chance(0.5); e.stateT = 1.5 + this.rng.next() * 2; }
-          if (st.style === 'rush' && adx > FOE_AI.rushStop + 30) want = face * st.moveSpeed;
+          if (st.style === 'rush' && tadx > FOE_AI.rushStop + 30) want = face * st.moveSpeed;
           break;
         case 'reload':
           e.face = face;
@@ -1190,20 +1233,21 @@ export class GroundAssaultScene extends Phaser.Scene {
 
       // Shooting: only standing up out of cover, or in the open.
       const canShoot = e.armed && (e.state === 'peek' || e.state === 'fight') &&
-        !(this.spaceOf(e.x) >= 0 && this.blocked(e.x, e.y - 50, this.px, this.playerCenterY())) && // not through a floor e.flinchT <= 0 && this.playerOk() && adx < st.range &&
-        !this.smokeBetween(e.x, e.y - 50, this.px, this.playerCenterY());
+        e.flinchT <= 0 && (tg.ally !== null || this.playerOk()) && tadx < st.range &&
+        !(this.spaceOf(e.x) >= 0 && this.blocked(e.x, e.y - 50, tg.x, tg.y)) && // not through a floor
+        !this.smokeBetween(e.x, e.y - 50, tg.x, tg.y);
       if (canShoot) {
         if (e.burstLeft > 0) {
           e.burstT -= dt;
           if (e.burstT <= 0) {
-            this.foeShoot(e);
+            this.foeShoot(e, tg.x, tg.y);
             e.burstLeft--; e.burstT = st.burstGap;
             if (e.burstLeft === 0 && ++e.bursts >= FOE_AI.burstsPerReload) { e.state = 'reload'; e.stateT = FOE_AI.reloadTime; playReload(); }
           }
         } else {
           e.fireT -= dt * rate;
           e.throwCd -= dt * rate;
-          if (st.throwInterval > 0 && e.throwCd <= 0 && adx > 160) {
+          if (st.throwInterval > 0 && e.throwCd <= 0 && adx > 160 && tg.ally === null) {
             e.throwCd = st.throwInterval * (0.85 + this.rng.next() * 0.3);
             e.state = 'throw'; e.throwT = 0; e.thrown = false;
           } else if (e.fireT <= 0) {
@@ -1303,13 +1347,13 @@ export class GroundAssaultScene extends Phaser.Scene {
     return p;
   }
 
-  private foeShoot(e: Enemy): void {
+  private foeShoot(e: Enemy, tx = this.px, ty = this.playerCenterY()): void {
     const st = e.st, k = GROUND.soldierScale * e.look.scale;
     const pose = this.foePose(e, this.simT);
     pose.recoil = 0;
-    pose.aim = Math.atan2(this.playerCenterY() - (e.y - 46), this.px - e.x);
+    pose.aim = Math.atan2(ty - (e.y - 46), tx - e.x);
     const m0 = rigMuzzle(e.x, e.y, e.face, k, pose);
-    e.aim = Math.atan2(this.playerCenterY() - m0.y, this.px - m0.x);
+    e.aim = Math.atan2(ty - m0.y, tx - m0.x);
     pose.aim = e.aim;
     const m = rigMuzzle(e.x, e.y, e.face, k, pose);
     for (let i = 0; i < st.pellets; i++) this.foeBullet(e, m.x, m.y, st.spread, st.bulletSpeed, st.damage);
@@ -1386,6 +1430,14 @@ export class GroundAssaultScene extends Phaser.Scene {
       }
       if (b.y > this.groundY(b.x)) stop = Math.min(stop, 1);
       if (b.enemy) {
+        let hitA: Ally | null = null, at = Infinity;
+        for (const a of this.allies) {
+          if (a.hp <= 0) continue;
+          const hh = a.kind === 'alien' ? 50 : 74;
+          const t = segRect(x0, y0, b.x, b.y, a.x - 16, a.y - hh, a.x + 16, a.y);
+          if (t !== null && t <= stop && t < at) { at = t; hitA = a; }
+        }
+        if (hitA) { b.life = 0; this.damageAlly(hitA, b.dmg, x0); this.fx.smokePuff(x0 + (b.x - x0) * at, y0 + (b.y - y0) * at, 3); continue; }
         if (!this.playerOk()) { if (stop <= 1) this.impactAt(b, x0, y0, stop); continue; }
         let top = this.py - this.height();
         // Crouched in cover, only what shows above the cover can be hit.
@@ -1433,6 +1485,151 @@ export class GroundAssaultScene extends Phaser.Scene {
       if (!settings.reducedFlashing) this.cameras.main.shake(120, 0.004);
     } else {
       this.fx.smokePuff(b.x, b.y, 3);
+    }
+  }
+
+  // ── Teammates and aliens (t29) ───────────────────────────────────────────
+
+  /** The enemy's target: the nearest of you and your side; aliens count as closer (bait). */
+  private foeTarget(e: Enemy): { x: number; y: number; ally: Ally | null } {
+    let best: { x: number; y: number; ally: Ally | null } = { x: this.px, y: this.playerCenterY(), ally: null };
+    let bd = this.playerOk() ? Math.abs(this.px - e.x) : Infinity;
+    const sp = this.spaceOf(e.x);
+    for (const a of this.allies) {
+      if (a.hp <= 0 || this.spaceOf(a.x) !== sp) continue;
+      const d = Math.abs(a.x - e.x) * (a.kind === 'alien' ? RIDES.alienBait : 1);
+      if (d < bd) { bd = d; best = { x: a.x, y: a.y - (a.kind === 'alien' ? 28 : 40), ally: a }; }
+    }
+    return best;
+  }
+
+  private allyPose(a: Ally, time: number): SoldierPose {
+    const p = basePose('rifle', a.aim, time);
+    p.walk = a.walk; p.move = a.move; p.recoil = a.recoilT / SOLDIER_ANIM.recoilTime;
+    p.flash = a.flash > 0; p.slope = this.slopeAt(a.x); p.relaxed = false;
+    return p;
+  }
+
+  private stepAllies(dt: number): void {
+    for (const a of this.allies) {
+      if (a.hp <= 0) { a.deadT += dt; a.rag?.step(dt, this.ragWorld()); continue; }
+      a.t += dt; a.hitT = Math.max(0, a.hitT - dt); a.flash = Math.max(0, a.flash - dt); a.recoilT = Math.max(0, a.recoilT - dt);
+      let want = 0;
+      if (a.kind === 'trooper') {
+        // Follow behind you; shoot the nearest enemy they can see.
+        let tgt: Enemy | null = null, td: number = RIDES.allyRange;
+        for (const e of this.enemies) {
+          if (e.hp <= 0 || this.spaceOf(e.x) !== this.spaceOf(a.x)) continue;
+          const d = Math.abs(e.x - a.x);
+          if (d < td && !this.blocked(a.x, a.y - 50, e.x, e.y - 44)) { td = d; tgt = e; }
+        }
+        const goal = this.px - this.face * RIDES.allyGap * (a.slot + 1);
+        if (Math.abs(goal - a.x) > 30 && !(tgt && td < 160)) want = Math.sign(goal - a.x) * RIDES.allySpeed;
+        a.face = tgt ? (tgt.x > a.x ? 1 : -1) : Math.abs(a.vx) > 20 ? (a.vx > 0 ? 1 : -1) : this.face;
+        const k = GROUND.soldierScale;
+        a.aim = tgt ? Math.atan2(tgt.y - 44 - (a.y - 48), tgt.x - a.x) : (a.face === 1 ? 0 : Math.PI);
+        a.fireT -= dt;
+        if (tgt && a.fireT <= 0 && this.state !== 'won') {
+          a.fireT = RIDES.allyFireMin + this.rng.next() * (RIDES.allyFireMax - RIDES.allyFireMin);
+          const m = rigMuzzle(a.x, a.y, a.face, k, this.allyPose(a, this.simT));
+          const ang = Math.atan2(tgt.y - 44 - m.y, tgt.x - m.x) + (this.rng.next() - 0.5) * 0.06;
+          this.bullets.push({
+            x: m.x, y: m.y, vx: Math.cos(ang) * 1500, vy: Math.sin(ang) * 1500, life: 1.1,
+            dmg: RIDES.allyDamage, enemy: false, gun: 'rifle', pierce: false, splash: 0, hit: new Set(), ox: a.x, oy: m.y,
+          });
+          a.flash = 0.06; a.recoilT = SOLDIER_ANIM.recoilTime;
+          playShot('rifle');
+          this.ejectCasing(m.x, m.y, ang, a.face, false);
+          for (const o of this.enemies) if (o.hp > 0 && !o.aware && o.x > this.camX - 40 && o.x < this.camX + W + 40) this.alertFoe(o, 0.3 + this.rng.next() * 0.3);
+        }
+      } else {
+        // Alien: wander toward the nearest enemy ahead and dance in front of it.
+        let tgt: Enemy | null = null, td = 1400;
+        for (const e of this.enemies) {
+          if (e.hp <= 0 || e.x < a.x - 200) continue;
+          const d = Math.abs(e.x - a.x);
+          if (d < td) { td = d; tgt = e; }
+        }
+        if (tgt && td > 170) want = Math.sign(tgt.x - a.x) * RIDES.alienSpeed;
+        else if (!tgt && a.x < this.px + 200) want = RIDES.alienSpeed;
+        if (tgt) a.face = tgt.x > a.x ? 1 : -1;
+      }
+      a.vx += (want - a.vx) * (1 - Math.exp(-8 * dt));
+      let nx = a.x + a.vx * dt;
+      for (const e of this.enemies) if (e.hp > 0 && Math.abs(nx - e.x) < 40 && Math.abs(nx - e.x) < Math.abs(a.x - e.x) && Math.abs(e.y - a.y) < 50) nx = a.x;
+      a.x = Phaser.Math.Clamp(nx, 40, this.bunkerX - 60);
+      a.y = this.supportY(a.x, a.y - 4);
+      a.walk += dt * Math.abs(a.vx) * 0.035;
+      a.move += (Math.min(1, Math.abs(a.vx) / 200) - a.move) * (1 - Math.exp(-10 * dt));
+    }
+  }
+
+  private damageAlly(a: Ally, dmg: number, fromX: number): void {
+    if (a.hp <= 0) return;
+    a.hp -= dmg; a.hitT = 0.15;
+    if (a.hp > 0) return;
+    const push = a.x >= fromX ? 1 : -1;
+    if (a.kind === 'trooper') {
+      const pose = this.allyPose(a, this.simT);
+      a.rag = new Ragdoll(rigJoints(a.x, a.y, a.face, GROUND.soldierScale, pose), push * GROUND.shotThrow, -GROUND.shotThrow * 0.35, this.pal, GROUND.soldierScale, a.face, true, 0, FIXED_DT);
+      missionState.hudCue = 'TEAMMATE DOWN';
+    } else {
+      this.fx.smokePuff(a.x, a.y - 24, 10);
+      this.fx.explosion(a.x, a.y - 20, 22, 6, false, true);
+    }
+  }
+
+  private drawAlly(g: Phaser.GameObjects.Graphics, a: Ally, cx: number, t: number): void {
+    const x = a.x - cx;
+    if (a.hp <= 0) {
+      if (a.rag) { const fade = a.deadT > GROUND.bodyFadeAt ? Math.max(0, 1 - (a.deadT - GROUND.bodyFadeAt)) : 1; if (fade > 0) a.rag.draw(g, cx, fade); }
+      return;
+    }
+    this.shadow(g, x, a.x, a.y, a.kind === 'alien' ? 36 : 55);
+    if (a.kind === 'trooper') {
+      const p = this.allyPose(a, t);
+      if (a.hitT > 0) p.alpha = 0.6;
+      drawSoldierRig(g, x, a.y, a.face, GROUND.soldierScale, this.pal, p);
+      // Small blue chevron so you can tell your team apart.
+      const h = rigHead(x, a.y, a.face, GROUND.soldierScale, p);
+      g.fillStyle(C.chuteStripe, 0.9); g.fillTriangle(h.x - 7, h.y - 26, h.x + 7, h.y - 26, h.x, h.y - 18);
+    } else {
+      // Alien (original design): thin grey-green body, big head with dark eyes, waving arms.
+      const dance = a.move < 0.2, bob = Math.sin(a.t * (dance ? 7 : 10)) * (dance ? 3 : 1.5), f = a.face;
+      const skin = a.hitT > 0 ? 0xffffff : C.alienSkin, dark = C.alienDark, y = a.y;
+      const step = Math.sin(a.walk * 2) * 6 * a.move;
+      g.lineStyle(4, dark, 1);
+      g.lineBetween(x - 4, y - 20, x - 6 + step, y); g.lineBetween(x + 4, y - 20, x + 6 - step, y);
+      g.fillStyle(skin, 1); g.fillEllipse(x, y - 28 + bob * 0.3, 18, 22);
+      const wave = Math.sin(a.t * 8) * (dance ? 10 : 3);
+      g.lineStyle(3.5, skin, 1);
+      g.lineBetween(x - 7, y - 34, x - 16, y - 46 - wave); g.lineBetween(x + 7, y - 34, x + 16, y - 46 + wave);
+      g.fillStyle(skin, 1); g.fillEllipse(x + f * 2, y - 54 + bob, 30, 34);
+      g.fillStyle(dark, 1);
+      g.fillEllipse(x + f * 8, y - 56 + bob, 9, 13); g.fillEllipse(x - f * 3, y - 56 + bob, 8, 12);
+      g.fillStyle(0xffffff, 0.8); g.fillCircle(x + f * 9, y - 59 + bob, 1.6);
+      g.lineStyle(2, dark, 1); g.lineBetween(x + f * 2, y - 70 + bob, x + f * 6, y - 82 + bob);
+      g.fillStyle(C.alienGlow, 0.6 + 0.4 * Math.sin(a.t * 6)); g.fillCircle(x + f * 6, y - 83 + bob, 3.5);
+    }
+  }
+
+  /** The ride that dropped you off: the Chinook on the ground then lifting off, or the UFO hovering
+   *  with a light beam then zooming away. */
+  private drawRide(g: Phaser.GameObjects.Graphics, cx: number, time: number): void {
+    if (this.ride === 'jet' || this.rideT > RIDES.landTime + 3) return;
+    const lift = Math.max(0, this.rideT - RIDES.landTime);
+    const wx = START_X + 20, gy = this.groundY(wx);
+    if (this.ride === 'chinook') {
+      const s = 2.6, y = gy - 13 * s - lift * lift * 110, x = wx - cx - lift * lift * 90;
+      drawJet(g, x, y, playerJet(), { facing: 1, rot: lift * 0.1, scale: s, time, thrust: 1 });
+      if (lift === 0) { g.fillStyle(C.chuteLine, 0.25); g.fillEllipse(x, gy + 2, 260, 16); } // rotor wash dust
+    } else {
+      const s = 2.4, y = gy - 270 - lift * lift * 160, x = wx - cx + 40;
+      if (lift === 0) {
+        const pulse = 0.5 + 0.5 * Math.sin(time * 0.01);
+        g.fillStyle(C.alienGlow, 0.14 + 0.06 * pulse); g.fillTriangle(x - 30, y + 14, x + 30, y + 14, x + 110, gy); g.fillTriangle(x - 30, y + 14, x - 110, gy, x + 110, gy);
+      }
+      drawJet(g, x, y, playerJet(), { facing: 1, rot: 0, scale: s, time, thrust: 1 });
     }
   }
 
@@ -1655,6 +1852,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (missionState.endless) this.drawHangar(g, this.bunkerX - cx, time);
     else this.drawBunker(g, this.bunkerX - cx, time);
     for (const b of this.buildings) if (b.x + b.w > cx - 40 && b.x < cx + W + 40) this.drawBuildingBack(g, b, cx, time);
+    this.drawRide(g, cx, time);
     for (const f of this.fires) this.drawScorch(g, f, cx);
     for (const sc of this.scorches) {
       const fade = Math.min(1, sc.t / 2);
@@ -1673,6 +1871,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const t = time / 1000;
     for (const d of this.drops) this.drawDrop(a, d, cx);
     for (const e of this.enemies) if (e.x > cx - 120 && e.x < cx + W + 120) this.drawEnemy(a, e, cx, t);
+    for (const al of this.allies) if (al.x > cx - 120 && al.x < cx + W + 120) this.drawAlly(a, al, cx, t);
     this.drawPlayer(a, cx, time);
 
     const bg = this.bulletGfx;

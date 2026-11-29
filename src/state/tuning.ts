@@ -393,6 +393,32 @@ export const LOADOUT = {
   clusterReloadAdd: 0.3,
 } as const;
 
+/** Reward rides (t29). Chinook (Black Bayou medal): tougher and slower, lands with AI teammates.
+ *  UFO (Far Side medal): faster, beams down aliens that draw enemy fire. */
+export const RIDES = {
+  chinookExtraHits: 2,
+  chinookSpeed: 0.85,
+  ufoSpeed: 1.3,
+  /** Seconds the Chinook / UFO stays at the landing zone before leaving. */
+  landTime: 2.4,
+  /** AI teammates from the Chinook: count, hits, seconds between shots (min..max), damage per
+   *  shot, range px, run speed px/s, how far behind you they keep (first, then each next), px. */
+  allies: 2,
+  allyHp: 5,
+  allyFireMin: 0.7,
+  allyFireMax: 1.2,
+  allyDamage: 1.5,
+  allyRange: 650,
+  allySpeed: 300,
+  allyGap: 80,
+  /** Aliens from the UFO: count, hits, walk speed px/s, and how much enemies prefer shooting them
+   *  (their distance counts × this, so < 1 = picked over you). */
+  aliens: 3,
+  alienHp: 4,
+  alienSpeed: 110,
+  alienBait: 0.5,
+} as const;
+
 // ─── Ground assault (on foot, after ejecting) ────────────────────────────────
 
 export const GROUND = {

@@ -342,7 +342,7 @@ function Diorama({ level }: { level: LevelId }) {
         <path d="M0 74 Q30 64 60 72 T100 70 V100 H0Z" fill={ground} />
         <ellipse cx="26" cy="82" rx="10" ry="3" fill="#4e5157" /><ellipse cx="70" cy="86" rx="7" ry="2.2" fill="#4e5157" />
         <rect x="40" y="64" width="16" height="8" rx="2" fill="#9aa0a8" /><path d="M42 64 a6 6 0 0 1 12 0z" fill="#b8bec6" />
-        {jet(36, 44, 0.55, JET_SKINS.nova ?? PLAYER_JET)}
+        {jet(36, 44, 0.55, JET_SKINS.ufo ?? PLAYER_JET)}
       </>;
       break;
   }
@@ -379,9 +379,34 @@ function JetShape({ pal }: { pal: JetPalette }) {
 function JetIcon({ pal, big }: { pal: JetPalette; big?: boolean }) {
   return (
     <svg viewBox="-44 -26 92 40" width={big ? 250 : 180} height={big ? 108 : 78} aria-hidden="true">
-      <JetShape pal={pal} />
+      {pal.heli ? <ChinookShape pal={pal} /> : pal.ufo ? <UfoShape pal={pal} /> : <JetShape pal={pal} />}
     </svg>
   );
+}
+
+/** Tandem-rotor transport helicopter (matches the in-game model). */
+function ChinookShape({ pal }: { pal: JetPalette }) {
+  return <g>
+    <rect x="-62" y="-17" width="72" height="2" fill="#1a1c20" opacity="0.6" /><rect x="-12" y="-15" width="72" height="2" fill="#1a1c20" opacity="0.6" />
+    <polygon points="-34,-6 -30,-14 -20,-14 -18,-6" fill={hex(pal.dark)} /><polygon points="18,-6 21,-12 29,-12 30,-6" fill={hex(pal.dark)} />
+    <polygon points="-40,-7 30,-7 38,-4 40,2 36,9 -30,9 -40,3" fill={hex(pal.dark)} />
+    <polygon points="-39,-6 30,-6 37,-3 38,2 35,7 -30,7 -38,2" fill={hex(pal.body)} />
+    <polygon points="29,-5 36,-2.5 37,1 30,1" fill={hex(pal.canopy)} />
+    {[0, 1, 2, 3, 4, 5].map(i => <circle key={i} cx={-24 + i * 8} cy="-2" r="1.3" fill={hex(pal.canopy)} />)}
+    <ellipse cx="-4" cy="8" rx="14" ry="3" fill={hex(pal.dark)} />
+    <circle cx="4" cy="2" r="3" fill={hex(pal.marking)} /><circle cx="4" cy="2" r="1.6" fill={hex(pal.markingCore)} />
+  </g>;
+}
+
+/** Saucer (matches the in-game model). */
+function UfoShape({ pal }: { pal: JetPalette }) {
+  return <g>
+    <ellipse cx="0" cy="7" rx="20" ry="5" fill={hex(pal.canopy)} opacity="0.35" />
+    <path d="M-11 -6 a13 11 0 0 1 26 0z" fill={hex(pal.canopy)} opacity="0.85" />
+    <ellipse cx="0" cy="2" rx="38" ry="7" fill={hex(pal.dark)} />
+    <ellipse cx="0" cy="-1" rx="38" ry="6.5" fill={hex(pal.body)} />
+    {[0, 1, 2, 3, 4, 5, 6].map(k => <circle key={k} cx={-30 + k * 10} cy="1.5" r="1.9" fill={hex(k % 2 ? pal.markingCore : pal.marking)} />)}
+  </g>;
 }
 
 function GunIcon({ twin }: { twin?: boolean }) {
