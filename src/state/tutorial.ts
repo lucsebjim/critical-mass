@@ -66,8 +66,8 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
     lines: [
       'Enemies only see what is in front of them. Crouch to be much harder to spot.',
       'A yellow mark over an enemy fills while he watches you: get out of sight before it is full.',
-      'Shooting is loud: every enemy on screen hears it.',
-      'Walk into a building to see inside. Soldiers in there keep their guns on a rack: spotted, they run to grab them.',
+      'Shooting is loud: every enemy on screen hears it, except soldiers inside buildings.',
+      'Walls stop bullets. Walk in to see inside: soldiers there only notice you once you enter, then run for the gun rack.',
       'Stairs: hold up (W, ↑ or the stick up) to climb them. Walk on to pass by, hold down to step off.',
     ],
   },

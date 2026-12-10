@@ -39,7 +39,7 @@ import { drawGun } from '../models/Guns';
 import { basePose, drawSoldierRig, rigHand, rigHead, rigJoints, rigMuzzle, type SoldierPose } from '../models/SoldierRig';
 import { Ragdoll, type RagdollWorld } from '../models/Ragdoll';
 import {
-  drawBuildingBack, drawBuildingFront, SLAB_T, STORY_H, styleHeight, type GBuilding, type Prop, type PropKind, type Upper,
+  ceilAt, drawBuildingBack, drawBuildingFront, SLAB_T, STORY_H, styleHeight, type GBuilding, type Prop, type PropKind, type Upper,
 } from '../models/GroundBuildings';
 import { kit, toolLoadout, toolDef } from '../../state/soldierKit';
 import type { SoldierPalette } from '../theme/factions';
@@ -804,7 +804,30 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   /** Is a crate, sandbag wall or barrel between these two points? */
   private blocked(x0: number, y0: number, x1: number, y1: number): boolean {
-    return this.boxes.some(b => segRect(x0, y0, x1, y1, b.x, b.top, b.x + b.w, b.bottom) !== null);
+    return this.boxes.some(b => segRect(x0, y0, x1, y1, b.x, b.top, b.x + b.w, b.bottom) !== null)
+      || this.wallHit(x0, y0, x1, y1) !== null;
+  }
+
+  /** Is (x, y) inside a building's walls (under its roof or shell)? Returns its index or -1. */
+  private insideBuilding(x: number, y: number): number {
+    return this.buildings.findIndex(b => x > b.x && x < b.x + b.w && y < b.floor + 4 && y > ceilAt(b, x));
+  }
+
+  /**
+   * t37: building walls and roofs stop bullets and sight lines. Returns the fraction along the
+   * segment where it first passes from inside a building to outside (or the other way), or null.
+   */
+  private wallHit(x0: number, y0: number, x1: number, y1: number): number | null {
+    const near = this.buildings.some(b => Math.max(x0, x1) > b.x - 10 && Math.min(x0, x1) < b.x + b.w + 10);
+    if (!near) return null;
+    const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8));
+    let prev = this.insideBuilding(x0, y0);
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, here = this.insideBuilding(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+      if (here !== prev) return (i - 0.5) / n;
+      prev = here;
+    }
+    return null;
   }
 
   private playerMuzzle(a: number): { x: number; y: number } {
@@ -817,7 +840,14 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (g.ammo <= 0) return;
     g.ammo--;
     // Shots are loud: every enemy on screen hears it.
-    for (const o of this.enemies) if (o.hp > 0 && !o.aware && o.x > this.camX - 40 && o.x < this.camX + W + 40) this.alertFoe(o, 0.25 + this.rng.next() * 0.3);
+    // t37: soldiers inside a building don't hear it (or notice anything) until you come in.
+    const here = this.spaceOf(this.px);
+    for (const o of this.enemies) {
+      if (o.hp <= 0 || o.aware || o.x < this.camX - 40 || o.x > this.camX + W + 40) continue;
+      const room = this.spaceOf(o.x);
+      if (room >= 0 && room !== here) continue;
+      this.alertFoe(o, 0.25 + this.rng.next() * 0.3);
+    }
     const m = this.playerMuzzle(this.aim);
     for (let p = 0; p < st.pellets; p++) {
       const a = this.aim + (this.rng.next() - 0.5) * 2 * st.spread;
@@ -1434,7 +1464,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       x: (m.x + e.x) / 2, y: m.y, vx: push * (80 + this.rng.next() * 80), vy: -260 - this.rng.next() * 120,
       rot: e.face === 1 ? 0 : Math.PI, vr: push * (6 + this.rng.next() * 6), gun: e.st.gun, face: e.face, t: 0, rest: false,
     });
-    for (const o of this.enemies) if (o !== e && Math.abs(o.x - e.x) < 350) this.alertFoe(o, 0.3);
+    for (const o of this.enemies) if (o !== e && Math.abs(o.x - e.x) < 350 && this.spaceOf(o.x) === this.spaceOf(e.x)) this.alertFoe(o, 0.3);
   }
 
   // ── Bullets ──────────────────────────────────────────────────────────────
@@ -1455,6 +1485,8 @@ export class GroundAssaultScene extends Phaser.Scene {
         if (t !== null && t < stop) stop = t;
       }
       if (b.y > this.groundY(b.x)) stop = Math.min(stop, 1);
+      const wt = this.wallHit(x0, y0, b.x, b.y);
+      if (wt !== null && wt < stop) stop = wt;
       if (b.enemy) {
         let hitA: Ally | null = null, at = Infinity;
         for (const a of this.allies) {
@@ -1566,7 +1598,7 @@ export class GroundAssaultScene extends Phaser.Scene {
           a.flash = 0.06; a.recoilT = SOLDIER_ANIM.recoilTime;
           playShot('rifle');
           this.ejectCasing(m.x, m.y, ang, a.face, false);
-          for (const o of this.enemies) if (o.hp > 0 && !o.aware && o.x > this.camX - 40 && o.x < this.camX + W + 40) this.alertFoe(o, 0.3 + this.rng.next() * 0.3);
+          for (const o of this.enemies) if (o.hp > 0 && !o.aware && o.x > this.camX - 40 && o.x < this.camX + W + 40 && this.spaceOf(o.x) === this.spaceOf(a.x)) this.alertFoe(o, 0.3 + this.rng.next() * 0.3);
         }
       } else {
         // Alien: wander toward the nearest enemy ahead and dance in front of it.

@@ -488,6 +488,21 @@ export function drawBuildingFront(g: Phaser.GameObjects.Graphics, b: GBuilding, 
       g.fillStyle(0x2c3a24, al * 0.85);
       for (let i = 0; i < 9; i++) g.fillTriangle(x + w * 0.55 + i * 26, top + 4, x + w * 0.55 + i * 26 + 30, top + 4, x + w * 0.55 + i * 26 + 14, top + 46 + (i % 3) * 10);
     }
+    // t37: a solid base along the bottom of the outer wall, so feet, shadows and floor props
+    // inside never peek out under it (the stilt cabin gets lattice skirting over the gap).
+    const baseCol = st === 'cabin' ? shade(pal.edge, 0.8) : curved ? shade(st === 'pod' ? hc.trim : hc.body, 0.55)
+      : st === 'house' || st === 'thatch' ? shade(hc.body, 0.5) : shade(pal.edge, 0.6);
+    const bTop = st === 'cabin' ? fl - 16 : fl - 12;
+    g.fillStyle(baseCol, al); g.fillRect(x - 3, bTop, w + 6, fl + 12 - bTop);
+    g.fillStyle(0xffffff, 0.12 * al); g.fillRect(x - 3, bTop, w + 6, 2);
+    if (st === 'cabin') {
+      g.lineStyle(2, shade(pal.edge, 0.55), al);
+      for (let px = x; px < x + w; px += 14) { g.lineBetween(px, bTop + 2, px + 12, fl + 10); g.lineBetween(px + 12, bTop + 2, px, fl + 10); }
+    } else {
+      g.lineStyle(1, shade(baseCol, 0.7), al);
+      for (let px = x + 30; px < x + w; px += 60) g.lineBetween(px, bTop + 3, px, fl + 10);
+    }
+    for (const d of doors) { g.fillStyle(shade(baseCol, 1.25), al); g.fillRect(d - 6, fl - 4, 78, 8); } // door steps
   }
   drawRoof(g, b, x, pal);
 }

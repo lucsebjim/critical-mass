@@ -298,6 +298,7 @@ tests/           # Vitest unit tests
 | t34 | Menu themed per level with animated buttons | Done |
 | t35 | Decorations around the menu buttons | Done |
 | t36 | Fix missed / late Space, bomb and hangar presses | Built |
+| t37 | Houses: solid base, walls stop bullets, inside soldiers only notice you inside | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -365,6 +366,15 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
 - `InputScene` now updates first each frame (second in the scene list) so stages read this
   frame's keys, not last frame's.
 - HUD panels no longer use a backdrop blur (costly on phones; the panels are nearly opaque).
+
+## t37 — House fixes
+- Every outer wall has a solid base (lattice skirting on the stilt cabin) so feet, shadows and
+  floor props inside never show under it. Door steps at both doors.
+- Walls and roofs stop bullets and sight lines (`wallHit`: a shot passing from inside a building
+  to outside, or back, stops at the wall). You can't shoot soldiers inside from outside, and they
+  can't shoot out.
+- Soldiers inside a building don't hear shots or kills outside it; they only notice you once
+  you're in the same building.
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game
