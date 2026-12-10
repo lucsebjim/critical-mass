@@ -55,17 +55,73 @@ export function menuAccentHex(level: LevelId): string {
   return (THEMES[level] ?? THEMES.coldfront).accent;
 }
 
+/** Inline SVG as a CSS url(). */
+function svg(markup: string): string {
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' ${markup}</svg>`)}")`;
+}
+
+// ── t35: decorations hanging around the outside of the buttons ───────────────
+const ICICLES = svg(`width='120' height='34' viewBox='0 0 120 34'><defs><linearGradient id='i' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#ffffff'/><stop offset='1' stop-color='#a9dcff' stop-opacity='0.85'/></linearGradient></defs><path d='M0 0 H120 V3 L116 3 L113 20 L110 3 L101 3 L97 30 L93 3 L84 3 L81 14 L78 3 L66 3 L62 26 L58 3 L49 3 L46 17 L43 3 L32 3 L28 33 L24 3 L15 3 L12 12 L9 3 L0 3 Z' fill='url(#i)' stroke='#e8f6ff' stroke-width='0.8'/><path d='M27 6 L28 24 M61 6 L62 19 M96 6 L97 22' stroke='#ffffff' stroke-width='1.2' opacity='0.8'/>`);
+const SNOWCAP = svg(`width='140' height='16' viewBox='0 0 140 16'><path d='M0 16 V9 Q10 2 22 7 Q32 0 46 6 Q58 1 70 7 Q84 0 96 6 Q108 2 120 7 Q130 3 140 8 V16 Z' fill='#ffffff'/><path d='M0 12 Q35 9 70 12 T140 12' stroke='#cfe8ff' stroke-width='1.5' fill='none'/>`);
+const VINE_SIDE = svg(`width='34' height='150' viewBox='0 0 34 150'><path d='M17 0 C4 20 30 38 16 58 C4 76 28 92 15 112 C8 124 20 136 14 150' stroke='#476b2a' stroke-width='3' fill='none'/><path d='M17 0 C4 20 30 38 16 58 C4 76 28 92 15 112' stroke='#73a33f' stroke-width='1.2' fill='none'/><g fill='#5f9436'><ellipse cx='8' cy='22' rx='7' ry='3.5' transform='rotate(-30 8 22)'/><ellipse cx='26' cy='44' rx='7' ry='3.5' transform='rotate(25 26 44)'/><ellipse cx='7' cy='72' rx='7' ry='3.5' transform='rotate(-25 7 72)'/><ellipse cx='26' cy='98' rx='6' ry='3' transform='rotate(30 26 98)'/><ellipse cx='9' cy='126' rx='6' ry='3' transform='rotate(-30 9 126)'/></g><g fill='#91c75a'><circle cx='20' cy='86' r='2'/><circle cx='12' cy='36' r='1.6'/></g>`);
+const VINE_HANG = svg(`width='160' height='40' viewBox='0 0 160 40'><path d='M0 2 Q40 8 80 2 T160 2' stroke='#476b2a' stroke-width='3' fill='none'/><path d='M30 5 C26 14 36 22 30 34' stroke='#476b2a' stroke-width='2' fill='none'/><path d='M112 4 C118 12 106 18 112 28' stroke='#476b2a' stroke-width='2' fill='none'/><g fill='#5f9436'><ellipse cx='24' cy='16' rx='5' ry='2.6' transform='rotate(-30 24 16)'/><ellipse cx='35' cy='26' rx='5' ry='2.6' transform='rotate(30 35 26)'/><ellipse cx='117' cy='13' rx='5' ry='2.6' transform='rotate(30 117 13)'/><ellipse cx='60' cy='7' rx='6' ry='3' transform='rotate(10 60 7)'/><ellipse cx='140' cy='6' rx='6' ry='3' transform='rotate(-10 140 6)'/></g><circle cx='30' cy='35' r='2.2' fill='#91c75a'/>`);
+const DUNE = svg(`width='220' height='18' viewBox='0 0 220 18'><path d='M0 18 V12 Q30 4 62 10 Q96 15 128 7 Q164 0 196 9 Q210 12 220 10 V18 Z' fill='#d9a464'/><path d='M0 12 Q30 4 62 10 Q96 15 128 7 Q164 0 196 9' stroke='#f2c88c' stroke-width='1.5' fill='none'/>`);
+const CACTUS = svg(`width='26' height='40' viewBox='0 0 26 40'><path d='M10 40 V8 Q13 2 16 8 V40 Z M10 24 H5 V14 Q7 10 9 14 V20 H10 Z M16 20 H21 V10 Q19 6 17 10 V16 H16 Z' fill='#4e8a46' stroke='#2f5c2b' stroke-width='1'/>`);
+const DRIPS = svg(`width='90' height='40' viewBox='0 0 90 40'><g fill='#a9d4ff'><path d='M14 0 Q17 7 14 9 Q11 7 14 0Z'/><path d='M52 0 Q56 9 52 11 Q48 9 52 0Z'/><path d='M76 0 Q78 5 76 7 Q74 5 76 0Z'/></g>`);
+const ANTENNA = svg(`width='30' height='36' viewBox='0 0 30 36'><path d='M15 36 V12 M8 20 L15 12 L22 20' stroke='#89e9f5' stroke-width='2' fill='none'/><circle cx='15' cy='8' r='4' fill='#6ff4ff'/>`);
+
 // Shared layer rules, then one block per level. `.cm-fx` is the effect layer inside each themed
 // button; its ::before / ::after give two more layers.
 export const MENU_CSS = `
-.cm-btn { position: relative; overflow: hidden; isolation: isolate; transition: transform 140ms, box-shadow 160ms, border-color 160ms; }
+.cm-btn { position: relative; overflow: visible; isolation: isolate; transition: transform 140ms, box-shadow 160ms, border-color 160ms; }
 .cm-btn > .cm-fx, .cm-btn > .cm-fx::before, .cm-btn > .cm-fx::after {
   position: absolute; inset: 0; pointer-events: none; content: '';
 }
-.cm-btn > .cm-fx { z-index: -1; opacity: 0; transition: opacity 260ms ease; }
+.cm-btn > .cm-fx { z-index: -1; opacity: 0; transition: opacity 260ms ease; overflow: hidden; border-radius: inherit; }
 .cm-btn:hover > .cm-fx, .cm-btn:focus-visible > .cm-fx, .cm-btn:active > .cm-fx { opacity: 1; }
 .cm-btn:hover, .cm-btn:focus-visible { transform: translateY(-2px); box-shadow: 0 0 22px var(--menu-glow); border-color: var(--menu-accent) !important; }
-@media (prefers-reduced-motion: reduce) { .cm-fx, .cm-fx::before, .cm-fx::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .cm-fx, .cm-fx::before, .cm-fx::after, .cm-deco, .cm-deco::before, .cm-deco::after { animation: none !important; } }
+/* t35: decorations around the outside. Always faintly there; they grow and move on hover. */
+.cm-btn > .cm-deco, .cm-btn > .cm-deco::before, .cm-btn > .cm-deco::after { position: absolute; pointer-events: none; content: ''; }
+.cm-btn > .cm-deco { inset: -14px -14px -30px -14px; z-index: 2; opacity: 0.8; transition: opacity 260ms; }
+.cm-btn:hover > .cm-deco, .cm-btn:focus-visible > .cm-deco, .cm-btn:active > .cm-deco { opacity: 1; }
+.cm-btn > .cm-deco::before { left: 10px; right: 10px; }
+.cm-btn > .cm-deco::after { left: 8px; right: 8px; }
+
+/* White Out: snow piled on top, icicles hanging under, growing longer and dripping on hover. */
+[data-menu="snow"] .cm-deco::after { top: 4px; height: 16px; background: ${SNOWCAP} repeat-x; background-size: 140px 16px; }
+[data-menu="snow"] .cm-deco::before { bottom: 0; height: 34px; background: ${ICICLES} repeat-x; background-size: 120px 34px;
+  transform-origin: top; transform: scaleY(0.55); transition: transform 500ms cubic-bezier(.3,1.4,.6,1); }
+[data-menu="snow"] .cm-btn:hover > .cm-deco::before, [data-menu="snow"] .cm-btn:focus-visible > .cm-deco::before { transform: scaleY(1); animation: cm-drip 2.4s ease-in-out 500ms infinite; }
+@keyframes cm-drip { 0%, 100% { filter: none; } 50% { filter: drop-shadow(0 3px 2px rgba(200,235,255,0.8)); } }
+
+/* Black Bayou: vines climbing down both sides and hanging under the button, swaying. */
+[data-menu="swamp"] .cm-deco { background: ${VINE_SIDE} no-repeat left -4px top -6px / 30px 130px, ${VINE_SIDE} no-repeat right -4px top -6px / 30px 130px; }
+[data-menu="swamp"] .cm-deco::before { bottom: 2px; height: 40px; background: ${VINE_HANG} repeat-x; background-size: 160px 40px; transform-origin: top; transform: scaleY(0.6); transition: transform 500ms; }
+[data-menu="swamp"] .cm-btn:hover > .cm-deco::before, [data-menu="swamp"] .cm-btn:focus-visible > .cm-deco::before { transform: scaleY(1); animation: cm-sway 2.6s ease-in-out infinite alternate; }
+[data-menu="swamp"] .cm-btn:hover > .cm-deco, [data-menu="swamp"] .cm-btn:focus-visible > .cm-deco { animation: cm-vine 3s ease-in-out infinite alternate; }
+@keyframes cm-sway { from { transform: scaleY(1) skewX(-5deg); } to { transform: scaleY(1.08) skewX(5deg); } }
+@keyframes cm-vine { from { background-position: left -6px top -6px, right -2px top -6px; } to { background-position: left -2px top -2px, right -6px top -2px; } }
+
+/* Red Dunes: a sand drift piled along the bottom and a little cactus at the corner. */
+[data-menu="desert"] .cm-deco::before { bottom: 22px; height: 18px; background: ${DUNE} repeat-x; background-size: 220px 18px; transition: transform 400ms; transform-origin: bottom; transform: scaleY(0.7); }
+[data-menu="desert"] .cm-deco::after { right: 2px; left: auto; bottom: 26px; width: 26px; height: 40px; background: ${CACTUS} no-repeat; transform-origin: bottom; transform: scale(0.8); transition: transform 400ms cubic-bezier(.3,1.6,.6,1); }
+[data-menu="desert"] .cm-btn:hover > .cm-deco::before, [data-menu="desert"] .cm-btn:focus-visible > .cm-deco::before { transform: scaleY(1); animation: cm-dune 1.2s linear infinite; }
+[data-menu="desert"] .cm-btn:hover > .cm-deco::after, [data-menu="desert"] .cm-btn:focus-visible > .cm-deco::after { transform: scale(1.1); }
+@keyframes cm-dune { from { background-position: 0 0; } to { background-position: -220px 0; } }
+
+/* Cold Front: rain dripping off the bottom edge. */
+[data-menu="coldfront"] .cm-deco::before { bottom: 0; height: 40px; background: ${DRIPS} repeat-x; background-size: 90px 40px; opacity: 0.5; }
+[data-menu="coldfront"] .cm-btn:hover > .cm-deco::before, [data-menu="coldfront"] .cm-btn:focus-visible > .cm-deco::before { opacity: 1; animation: cm-drops 0.9s linear infinite; }
+@keyframes cm-drops { from { background-position: 0 0; } to { background-position: 0 40px; } }
+
+/* Far Side: a little antenna on top with a blinking light, and a glow ring. */
+[data-menu="moon"] .cm-deco::after { right: 22px; left: auto; top: -18px; width: 30px; height: 36px; background: ${ANTENNA} no-repeat; opacity: 0; transform: translateY(10px); transition: opacity 250ms, transform 350ms cubic-bezier(.3,1.6,.6,1); animation: cm-blink 1.4s steps(1) infinite; }
+[data-menu="moon"] .cm-btn:hover > .cm-deco::after, [data-menu="moon"] .cm-btn:focus-visible > .cm-deco::after { opacity: 1; transform: none; }
+[data-menu="moon"] .cm-btn:hover > .cm-deco::before, [data-menu="moon"] .cm-btn:focus-visible > .cm-deco::before { top: 10px; bottom: 26px; left: 10px; right: 10px; border-radius: 8px; box-shadow: 0 0 0 1px rgba(110,245,255,0.5), 0 0 18px rgba(110,245,255,0.5); animation: cm-ring 1.6s ease-in-out infinite alternate; }
+@keyframes cm-blink { 0%, 60% { filter: none; } 61%, 100% { filter: brightness(0.4); } }
+@keyframes cm-ring { from { opacity: 0.4; } to { opacity: 1; } }
+
 
 /* ── Black Bayou: water ripples along the bottom, moss drifting in from the top, bubbles. ── */
 [data-menu="swamp"] .cm-fx {

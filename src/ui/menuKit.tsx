@@ -26,6 +26,7 @@ export function MenuButton({ children, onClick, primary, autoFocus, style }: {
       ...style,
     }}>
       <span className="cm-fx" aria-hidden="true" />
+      <span className="cm-deco" aria-hidden="true" />
       {children}
     </button>
   );

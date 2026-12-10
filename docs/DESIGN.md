@@ -296,6 +296,7 @@ tests/           # Vitest unit tests
 | t32 | HUD themed per level | Built |
 | t33 | Different building shapes per level, stairs fixed | Built |
 | t34 | Menu themed per level with animated buttons | Built |
+| t35 | Decorations around the menu buttons | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -343,6 +344,15 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   water with bubbles; Red Dunes = blowing sand, grains and a sun glare sweep; Cold Front = slanted
   rain and a lightning flicker; White Out = falling snow and frost on the edges; Far Side =
   drifting stars, scan lines and a cyan sweep. CSS only; off with "reduce motion".
+
+## t35 — Decorations around the menu buttons
+- `MenuButton` has a `.cm-deco` layer that sits outside the button edges (SVG drawn inline in
+  `menuTheme.ts`). Faint at rest; grows and moves on hover / focus / press.
+- White Out: snow piled on top, icicles underneath that lengthen and glint. Black Bayou: vines
+  down both sides and hanging underneath, swaying. Red Dunes: a sand drift along the bottom that
+  blows sideways, a small cactus at the corner. Cold Front: rain dripping off the bottom edge.
+  Far Side: an antenna with a blinking light pops up, plus a glowing ring.
+- The title menu's button gap went from 14 to 24 px to make room.
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

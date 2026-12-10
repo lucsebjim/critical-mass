@@ -126,6 +126,8 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t34:** menu themed per level with animated button effects (see DESIGN "t34"). New menu
   buttons: use `MenuButton`, or add `className="cm-btn"` plus a `<span className="cm-fx" />` child.
   Menu colours must use ACCENT / GLOW from menuKit (CSS variables), not hex with alpha suffixes.
+- **t35:** outside decorations on menu buttons (see DESIGN "t35"). Inline SVGs in CSS: write
+  colours as `#hex` inside the markup (svg() URL-encodes them; `%23` gets double-encoded = black).
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.
