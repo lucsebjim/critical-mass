@@ -133,6 +133,7 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   per-frame "just pressed" straight into the fixed-step loop; keep it pending until a step runs.
 - **t37:** house fixes (see DESIGN "t37"). Any new "who hears / who's alerted" code must check
   `spaceOf()` so soldiers in another building stay unaware.
+- **t38:** a two-story building in every level (see DESIGN "t38").
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

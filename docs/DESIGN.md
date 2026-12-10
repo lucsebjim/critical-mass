@@ -299,6 +299,7 @@ tests/           # Vitest unit tests
 | t35 | Decorations around the menu buttons | Done |
 | t36 | Fix missed / late Space, bomb and hangar presses | Built |
 | t37 | Houses: solid base, walls stop bullets, inside soldiers only notice you inside | Built |
+| t38 | A two-story building in every level | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -375,6 +376,11 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   can't shoot out.
 - Soldiers inside a building don't hear shots or kills outside it; they only notice you once
   you're in the same building.
+
+## t38 — Two-story buildings
+- Each level's main building style (barracks, stilt cabin, adobe, log cabin, moon base) is now
+  two-story: `STORY_H` taller, with stairs and an upper floor like the Red Dunes house, a floor
+  band and a second row of windows. The two huts in the level stay one-story.
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

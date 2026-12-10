@@ -504,6 +504,13 @@ export function drawBuildingFront(g: Phaser.GameObjects.Graphics, b: GBuilding, 
     }
     for (const d of doors) { g.fillStyle(shade(baseCol, 1.25), al); g.fillRect(d - 6, fl - 4, 78, 8); } // door steps
   }
+  // t38: second-floor windows and a floor band on the two-story versions of the other styles.
+  if (al > 0.01 && b.upper && st !== 'adobe') {
+    const bandCol = st === 'dome' ? pal.edge : shade(st === 'block' ? pal.wall : pal.edge, 0.75);
+    g.fillStyle(bandCol, al); g.fillRect(x + 4, b.upper.top - 4, w - 8, 12);
+    g.fillStyle(0xffffff, 0.1 * al); g.fillRect(x + 4, b.upper.top - 4, w - 8, 2);
+    windows(b.upper.top + 10, st === 'dome', al);
+  }
   drawRoof(g, b, x, pal);
 }
 

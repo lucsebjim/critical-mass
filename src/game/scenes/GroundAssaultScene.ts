@@ -380,12 +380,13 @@ export class GroundAssaultScene extends Phaser.Scene {
       const x = Math.round(bStart + i * bSpan + this.rng.next() * Math.max(0, bSpan - w - 300));
       const level = this.heights[Math.round((x + w / 2) / SEG)] ?? GROUND_BASE;
       for (let j = Math.floor(x / SEG) - 1; j <= Math.ceil((x + w) / SEG) + 1; j++) if (j >= 0 && j < segs) this.heights[j] = level;
-      // The Red Dunes two-story house has a second floor reached by stairs.
+      // t38: each level's main building has two floors (stairs inside); the huts have one.
+      const tall = !small;
       const b: Building = {
-        style, x, w, top: level - styleHeight(style), floor: level, fade: 0, seed: this.rng.nextInt(1000),
-        props: [], upper: null, stairs: null,
+        style, x, w, top: level - styleHeight(style) - (tall && style !== 'adobe' ? STORY_H : 0), floor: level,
+        fade: 0, seed: this.rng.nextInt(1000), props: [], upper: null, stairs: null,
       };
-      if (style === 'adobe') {
+      if (tall) {
         const sx0 = x + 104, sx1 = sx0 + 250, top = level - STORY_H;
         b.stairs = { x0: sx0, x1: sx1, y0: level, y1: top };
         b.upper = { x: sx1, w: x + w - 16 - sx1, top, bottom: top + SLAB_T };
