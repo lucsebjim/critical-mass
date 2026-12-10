@@ -120,6 +120,9 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   `Xform.limb / inked / stroke` helpers in `models/shapes.ts`. Use them for any new model art.
 - **t32:** HUD themed per level (see DESIGN "t32"). New HUD panels should spread `PANEL` from
   `src/ui/hudTheme.ts` and use `ACCENT` / `LABEL_COLOR`, not hard-coded colours.
+- **t33:** three different building shapes per level and fixed stairs (see DESIGN "t33").
+  Tutorial "Stealth and buildings" page has the stairs line. t31, t32, t33 are stacked branches
+  (t32 on t31, t33 on t32), built while Lucas was away; not pushed until he says so.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

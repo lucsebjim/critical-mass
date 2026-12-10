@@ -68,6 +68,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
       'A yellow mark over an enemy fills while he watches you: get out of sight before it is full.',
       'Shooting is loud: every enemy on screen hears it.',
       'Walk into a building to see inside. Soldiers in there keep their guns on a rack: spotted, they run to grab them.',
+      'Stairs: hold up (W, ↑ or the stick up) to climb them. Walk on to pass by, hold down to step off.',
     ],
   },
   {

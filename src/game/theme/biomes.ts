@@ -9,7 +9,10 @@ export type RidgeStyle = 'peaks' | 'dunes' | 'mesas';
 export type TreeKind = 'pine' | 'snowpine' | 'swamp' | 'cactus' | 'rocks';
 export type PoolKind = 'lake' | 'ice' | 'bog' | 'oasis' | 'crater';
 export type SkyBodyKind = 'moon' | 'sun' | 'earth';
-export type BuildingKind = 'block' | 'cabin' | 'adobe' | 'logcabin' | 'dome';
+export type BuildingKind =
+  | 'block' | 'cabin' | 'adobe' | 'logcabin' | 'dome'
+  // t33: one-story shapes so each building in a level looks different.
+  | 'quonset' | 'house' | 'mudhut' | 'thatch' | 'pod';
 /** Look of the SAM launch site ("ground cannon"). Same hitbox for every kind. */
 export type SamKind = 'bunker' | 'raft' | 'sandbag' | 'snowdome' | 'pod';
 /** Look of the tall thin obstacle (pylon). Same hitbox for every kind. */
@@ -38,6 +41,8 @@ export interface Biome {
   ground: { fill: number; band: number; surface: number; decor: GroundDecor; decorColor: number };
   building: {
     kind: BuildingKind; wall: number; edge: number; roof: number; window: number; windowAlpha: number;
+    /** t33: the styles used in this level, one per building (first = the level's signature). */
+    variants: BuildingKind[];
     /** Window colour while its light is on, and the colour of the people living there. */
     lamp: number; person: number; smoke: number;
   };
@@ -77,7 +82,7 @@ const BIOMES: Record<LevelId, Biome> = {
     forest: { kind: 'pine', floor: 0x0d2017, dark: 0x0a1a12, light: 0x163a26, accent: 0x2a1d12 },
     fog: null,
     ground:   { fill: 0x1a3020, band: 0x15281a, surface: 0x2a5030, decor: 'grass', decorColor: 0x2f5a34 },
-    building: { kind: 'block', wall: 0x334455, edge: 0x446688, roof: 0x2a3644, window: 0x88aacc, windowAlpha: 0.5, lamp: 0xffe6a0, person: 0x1c2630, smoke: 0x8a96a6 },
+    building: { kind: 'block', variants: ['block', 'quonset', 'house'], wall: 0x334455, edge: 0x446688, roof: 0x2a3644, window: 0x88aacc, windowAlpha: 0.5, lamp: 0xffe6a0, person: 0x1c2630, smoke: 0x8a96a6 },
     vehicle:  { kind: 'tank', hull: 0x4a5a36, dark: 0x34401f, camo: [0x2f3a1e, 0x5f6e44], tread: 0x22281a, wheel: 0x3a4430, marking: RED },
     troops:   TROOPS.coldfront,
     enemyJet: { body: 0x56606c, dark: 0x3a424c, camo: [], canopy: 0x9ad0e8, marking: RED, markingCore: 0xffffff },
@@ -96,7 +101,7 @@ const BIOMES: Record<LevelId, Biome> = {
     forest: { kind: 'swamp', floor: 0x121d13, dark: 0x0f1a10, light: 0x22361f, accent: 0x5a6b3a },
     fog: { color: 0x9aaa88, alpha: 0.14 },
     ground:   { fill: 0x24301a, band: 0x1c2614, surface: 0x3c4a26, decor: 'reeds', decorColor: 0x4f6030 },
-    building: { kind: 'cabin', wall: 0x5a4430, edge: 0x3a2c1e, roof: 0x5c6260, window: 0xffc860, windowAlpha: 0.85, lamp: 0xffc860, person: 0x2a2018, smoke: 0x9aa094 },
+    building: { kind: 'cabin', variants: ['cabin', 'thatch', 'house'], wall: 0x5a4430, edge: 0x3a2c1e, roof: 0x5c6260, window: 0xffc860, windowAlpha: 0.85, lamp: 0xffc860, person: 0x2a2018, smoke: 0x9aa094 },
     vehicle:  { kind: 'hauler', hull: 0x56592e, dark: 0x3c3e1f, camo: [0x3a3020, 0x6e6a3a, 0x2c3a22], tread: 0x24261a, wheel: 0x3a3c26, marking: RED },
     troops:   TROOPS.swamp,
     enemyJet: { body: 0x4e5638, dark: 0x343a24, camo: [0x3a3020, 0x6a6e44], canopy: 0xb8d8a0, marking: RED, markingCore: 0xffffff },
@@ -115,7 +120,7 @@ const BIOMES: Record<LevelId, Biome> = {
     forest: { kind: 'cactus', floor: 0xd8a464, dark: 0x4a7a3a, light: 0x6a9a4a, accent: 0xb07840 },
     fog: null,
     ground:   { fill: 0xc8935a, band: 0xb27f4a, surface: 0xe0b078, decor: 'stones', decorColor: 0x8a6440 },
-    building: { kind: 'adobe', wall: 0xc8996a, edge: 0xe0b888, roof: 0xa87a50, window: 0x3a2618, windowAlpha: 0.9, lamp: 0xffc070, person: 0x5a3020, smoke: 0xd8c8b0 },
+    building: { kind: 'adobe', variants: ['adobe', 'mudhut', 'quonset'], wall: 0xc8996a, edge: 0xe0b888, roof: 0xa87a50, window: 0x3a2618, windowAlpha: 0.9, lamp: 0xffc070, person: 0x5a3020, smoke: 0xd8c8b0 },
     vehicle:  { kind: 'humvee', hull: 0xd2b47e, dark: 0x9a7c4c, camo: [0xa8804e, 0xead6a4, 0x7a5c38], tread: 0x5a4a34, wheel: 0x7a6448, marking: RED },
     troops:   TROOPS.desert,
     enemyJet: { body: 0xc0a478, dark: 0x8e7650, camo: [0x9c7a4c, 0xdcc498], canopy: 0x6ab0d0, marking: RED, markingCore: 0xffffff },
@@ -134,7 +139,7 @@ const BIOMES: Record<LevelId, Biome> = {
     forest: { kind: 'snowpine', floor: 0xcfdce8, dark: 0x1f3a32, light: 0x2c4c40, accent: 0xf4f8fc },
     fog: { color: 0xffffff, alpha: 0.12 },
     ground:   { fill: 0xe6eef5, band: 0xcfdce8, surface: 0xffffff, decor: 'snow', decorColor: 0xb8c8d8 },
-    building: { kind: 'logcabin', wall: 0x7a5236, edge: 0x5a3a24, roof: 0xf4f8fc, window: 0xffd070, windowAlpha: 0.9, lamp: 0xffd070, person: 0x8a2a2a, smoke: 0xc8d0d8 },
+    building: { kind: 'logcabin', variants: ['logcabin', 'house', 'quonset'], wall: 0x7a5236, edge: 0x5a3a24, roof: 0xf4f8fc, window: 0xffd070, windowAlpha: 0.9, lamp: 0xffd070, person: 0x8a2a2a, smoke: 0xc8d0d8 },
     vehicle:  { kind: 'tank', hull: 0xdfe6ec, dark: 0xaab6c2, camo: [0x8c98a6, 0xbfc9d2, 0x6e7a88], tread: 0x4a525a, wheel: 0x6a747e, marking: RED },
     troops:   TROOPS.snow,
     enemyJet: { body: 0xd2d9e0, dark: 0x9aa6b2, camo: [0x8c98a6, 0xb4bec8], canopy: 0x5a8ab0, marking: RED, markingCore: 0xffffff },
@@ -153,7 +158,7 @@ const BIOMES: Record<LevelId, Biome> = {
     forest: { kind: 'rocks', floor: 0x55575d, dark: 0x3a3c41, light: 0x6a6c72, accent: 0x2a2b2f },
     fog: null,
     ground:   { fill: 0x6b6e75, band: 0x5a5c62, surface: 0x8a8d94, decor: 'craters', decorColor: 0x4e5056 },
-    building: { kind: 'dome', wall: 0xc8ccd4, edge: 0x8a8f99, roof: 0xe4e8ee, window: 0x66ddff, windowAlpha: 0.85, lamp: 0x9af0ff, person: 0xf0f2f6, smoke: 0xc8ccd4 },
+    building: { kind: 'dome', variants: ['dome', 'pod', 'quonset'], wall: 0xc8ccd4, edge: 0x8a8f99, roof: 0xe4e8ee, window: 0x66ddff, windowAlpha: 0.85, lamp: 0x9af0ff, person: 0xf0f2f6, smoke: 0xc8ccd4 },
     vehicle:  { kind: 'rover', hull: 0xd4d8e0, dark: 0x8a909a, camo: [], tread: 0x3a3c42, wheel: 0x55585f, marking: RED },
     troops:   TROOPS.moon,
     enemyJet: { body: 0x9aa0aa, dark: 0x5e646e, camo: [], canopy: 0x7affc8, marking: RED, markingCore: 0x5a2424, ufo: true },

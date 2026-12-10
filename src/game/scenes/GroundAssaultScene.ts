@@ -62,6 +62,8 @@ interface SceneData { launchIndex: number }
 
 /** 'slab' = a building's second floor (stand on it; blocks bullets; not cover, not drawn as a box). */
 type BoxKind = 'crate' | 'sandbag' | 'barrel' | 'slab';
+/** t33: how far below an upper floor's edge you can be and still step onto it (from the stairs). */
+const SLAB_STEP = SLAB_T + 12;
 interface Box { x: number; w: number; top: number; bottom: number; kind: BoxKind; seed: number }
 
 /** Enterable building (t25, styles t27): walk-through, doors at both ends, front wall fades inside. */
@@ -194,6 +196,9 @@ export class GroundAssaultScene extends Phaser.Scene {
   private onGround = false;
   private coyote = 0;
   private crouch = false;
+  /** t33: holding up (take the stairs) / down (step off the stairs). */
+  private climbWant = false;
+  private dropWant = false;
   private crouchV = 0;
   private peekT = 0;
   private cover: Box | null = null;
@@ -361,13 +366,18 @@ export class GroundAssaultScene extends Phaser.Scene {
     // Buildings between the landing zone and the gun posts, on flattened ground.
     this.buildings = [];
     const bStart = 1400, bEnd = len - 2300, bSpan = (bEnd - bStart) / BUILDINGS.count;
+    // t33: each building in the level gets a different style from the biome's list, shuffled.
+    const styles = [...this.biome.building.variants];
+    for (let i = styles.length - 1; i > 0; i--) { const j = this.rng.nextInt(i + 1); [styles[i], styles[j]] = [styles[j], styles[i]]; }
     for (let i = 0; i < BUILDINGS.count; i++) {
-      const w = Math.round(BUILDINGS.minW + this.rng.next() * (BUILDINGS.maxW - BUILDINGS.minW));
+      const style = styles[i % styles.length];
+      // One-story huts are a bit narrower than the big houses.
+      const small = style !== 'adobe' && style !== this.biome.building.kind;
+      const w = Math.round((BUILDINGS.minW + this.rng.next() * (BUILDINGS.maxW - BUILDINGS.minW)) * (small ? BUILDINGS.hutScale : 1));
       const x = Math.round(bStart + i * bSpan + this.rng.next() * Math.max(0, bSpan - w - 300));
       const level = this.heights[Math.round((x + w / 2) / SEG)] ?? GROUND_BASE;
       for (let j = Math.floor(x / SEG) - 1; j <= Math.ceil((x + w) / SEG) + 1; j++) if (j >= 0 && j < segs) this.heights[j] = level;
-      // Style from the biome; the Red Dunes house has a second floor reached by stairs.
-      const style = this.biome.building.kind;
+      // The Red Dunes two-story house has a second floor reached by stairs.
       const b: Building = {
         style, x, w, top: level - styleHeight(style), floor: level, fade: 0, seed: this.rng.nextInt(1000),
         props: [], upper: null, stairs: null,
@@ -641,6 +651,8 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   private stepPlayer(dt: number, mx: number, my: number, jump: boolean): void {
     this.crouch = this.onGround && my > 0.6;
+    this.climbWant = my < -0.5;
+    this.dropWant = my > 0.6;
     const speed = GROUND.walkSpeed * (this.crouch ? 0.35 : 1) * (this.armor === 2 ? KIT.heavySpeed : 1);
     this.vx += (mx * speed - this.vx) * (1 - Math.exp(-GROUND.walkResponse * dt));
     if (Math.abs(mx) > 0.15) this.face = mx > 0 ? 1 : -1;
@@ -651,6 +663,8 @@ export class GroundAssaultScene extends Phaser.Scene {
     const head = this.py - this.height();
     for (const b of this.boxes) {
       if (this.py <= b.top + 2 || head >= b.bottom) continue;
+      // t33: the top of the stairs meets the upper floor a step below its edge: step up, don't bump.
+      if (b.kind === 'slab' && this.py <= b.top + SLAB_STEP) continue;
       if (nx + GROUND.playerHalfW > b.x && nx - GROUND.playerHalfW < b.x + b.w) {
         nx = this.px <= b.x + b.w / 2 ? b.x - GROUND.playerHalfW : b.x + b.w + GROUND.playerHalfW;
         this.vx = 0;
@@ -671,7 +685,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     // Gravity and landing on the ground or a crate top.
     this.vy += GROUND.gravity * dt;
     const ny = this.py + this.vy * dt;
-    const sy = this.supportY(this.px, this.py);
+    const sy = this.supportY(this.px, this.py, true);
     if (this.vy >= 0 && ny >= sy) {
       if (!this.onGround && this.vy > 400) this.landT = SOLDIER_ANIM.landTime;
       this.py = sy; this.vy = 0; this.onGround = true;
@@ -679,17 +693,22 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 
   /** Highest surface under x that feet at `fromY` can stand on. */
-  private supportY(x: number, fromY: number): number {
+  private supportY(x: number, fromY: number, player = false): number {
     let y = this.groundY(x);
     for (const b of this.boxes) {
       if (x + GROUND.playerHalfW * 0.6 < b.x || x - GROUND.playerHalfW * 0.6 > b.x + b.w) continue;
-      if (b.top >= fromY - 4 && b.top < y) y = b.top;
+      if (b.top >= fromY - (b.kind === 'slab' && player ? SLAB_STEP : 4) && b.top < y) y = b.top;
     }
     // Stairs: a ramp you walk up (steep enough per step to stay under the step-up allowance).
+    // t33: from the ground you only step onto them while holding up, so you can walk past and
+    // under them; holding down while on them steps off (drop to the floor below).
+    const ground = this.groundY(x);
     for (const bl of this.buildings) {
       const s = bl.stairs;
       if (!s || x < s.x0 || x > s.x1) continue;
       const ry = s.y0 + (s.y1 - s.y0) * ((x - s.x0) / (s.x1 - s.x0));
+      if (player && fromY >= ground - 2 && !this.climbWant) continue;
+      if (player && this.dropWant && fromY < ground - 2) continue;
       if (ry >= fromY - 8 && ry < y) y = ry;
     }
     return y;

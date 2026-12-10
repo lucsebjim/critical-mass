@@ -658,6 +658,8 @@ export const BUILDINGS = {
   count: 3,
   minW: 560,
   maxW: 700,
+  /** t33: width factor for the one-story huts (quonset, house, mud hut, thatch hut, pod). */
+  hutScale: 0.82,
   /** Door height above the floor, px (wall heights per style are in models/GroundBuildings). */
   doorH: 140,
   /** Soldiers inside: min and max per building. */

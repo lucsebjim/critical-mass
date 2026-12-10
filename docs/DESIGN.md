@@ -294,6 +294,7 @@ tests/           # Vitest unit tests
 | t29 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Done |
 | t31 | Shading on soldiers and aircraft | Built |
 | t32 | HUD themed per level | Built |
+| t33 | Different building shapes per level, stairs fixed | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -315,6 +316,22 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   with spore dots and lime accent. White Out: frosted slate with icy rim and frost highlight.
   Far Side: black sci-fi console with cyan glow and scan lines.
 - Status colours (health, timer, rarity, warnings) are the same in every theme.
+
+## t33 — Building shapes and stairs
+- Each biome lists `building.variants` (biomes.ts); the level's buildings take them in a shuffled
+  order, so all three look different. New one-story styles in `models/GroundBuildings.ts`:
+  `quonset` (half-round corrugated hut), `house` (siding, shutters, pitched shingle roof, chimney,
+  porch), `mudhut` (round mud dome with beam ends and a smoke hole), `thatch` (round hut under a
+  conical straw roof), `pod` (moon habitat with a porthole ring and beacon).
+  Cold Front: barracks, quonset, house. Red Dunes: two-story adobe, mud hut, quonset.
+  Black Bayou: stilt cabin, thatch hut, house. White Out: log cabin, house (red), quonset.
+  Far Side: base module, pod, quonset (metal).
+- Rounded shells (quonset, mud hut, pod) are superellipses: `ceilAt()` gives the ceiling at any x,
+  so windows, lamps and ribs stay inside the curve; the outline stays drawn while you're inside.
+- Huts are `BUILDINGS.hutScale` (0.82) times the normal width.
+- Stairs (Red Dunes house): you only step onto them while holding up, so you can walk past and
+  under them; hold down to step off. At the top you step up onto the upper floor (`SLAB_STEP`)
+  instead of bumping into its edge (that bump was the old "can't get upstairs" bug).
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

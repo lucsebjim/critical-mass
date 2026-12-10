@@ -8,11 +8,18 @@
 //   adobe    — Red Dunes: two-story rounded sand-brick house with domed roofs and stairs inside
 //   logcabin — White Out: log cabin, steep snowy roof, chimney
 //   dome     — Far Side: moon base module, panelled hull, glass dome, airlock doors, dish
+// t33 one-story shapes, mixed in so every building in a level looks different:
+//   quonset  — half-round corrugated military hut (olive, sand or metal by biome)
+//   house    — small wooden house with siding, a pitched shingle roof, chimney and porch
+//   mudhut   — round mud-brick dome hut with beam ends poking out and a smoke hole
+//   thatch   — round hut on a low wall under a big conical straw roof
+//   pod      — rounded moon habitat pod with a ring of portholes and a beacon
 import type Phaser from 'phaser';
 import type { BuildingKind } from '../theme/biomes';
 import type { GunId } from '../../state/armory';
 import { drawGun } from './Guns';
 import { Xform } from './shapes';
+import { pts } from '../effects/points';
 
 export type PropKind =
   | 'table' | 'chair' | 'console' | 'locker' | 'rack'
@@ -57,7 +64,62 @@ function h01(n: number): number { const s = Math.sin(n * 127.1 + 311.7) * 43758.
 
 /** Height of each style's walls above the floor (the Red Dunes house has two floors). */
 export function styleHeight(style: BuildingKind): number {
-  return style === 'adobe' ? 310 : style === 'logcabin' ? 230 : style === 'dome' ? 240 : 250;
+  switch (style) {
+    case 'adobe': return 310;
+    case 'logcabin': return 230;
+    case 'dome': return 240;
+    case 'quonset': return 215;
+    case 'mudhut': return 225;
+    case 'pod': return 205;
+    case 'house': return 200;
+    case 'thatch': return 185;
+    default: return 250;
+  }
+}
+
+/** Rounded shells (t33): superellipse exponent of the outline, or 0 for straight walls. */
+function curveOf(style: BuildingKind): number {
+  return style === 'quonset' ? 4.2 : style === 'mudhut' ? 2.6 : style === 'pod' ? 3.2 : 0;
+}
+
+/** Ceiling height (screen y) at world x for this building's shell. */
+export function ceilAt(b: GBuilding, wx: number): number {
+  const p = curveOf(b.style);
+  if (!p) return b.top;
+  const u = Math.min(1, Math.abs((wx - (b.x + b.w / 2)) / (b.w / 2)));
+  return b.floor - (b.floor - b.top) * Math.pow(Math.max(0, 1 - Math.pow(u, p)), 1 / p);
+}
+
+/** Outline of a rounded shell in screen space (inset px from the edge). */
+function shellPts(b: GBuilding, x: number, inset: number): { x: number; y: number }[] {
+  const p = curveOf(b.style), H = b.floor - b.top - inset, hw = b.w / 2 - inset, cxm = x + b.w / 2;
+  const out: { x: number; y: number }[] = [];
+  for (let i = 0; i <= 40; i++) {
+    const a = Math.PI * (i / 40);
+    const c = Math.cos(a), sn = Math.sin(a);
+    const ux = Math.sign(c) * Math.pow(Math.abs(c), 2 / p), uy = Math.pow(sn, 2 / p);
+    out.push({ x: cxm + ux * hw, y: b.floor - uy * H });
+  }
+  return out;
+}
+
+/** Biome-flavoured materials for the t33 huts (from the level's main building kind). */
+function hutColors(st: BuildingKind, pal: BuildingPalette & { kind?: BuildingKind }): { body: number; trim: number; roof: number } {
+  const k = pal.kind ?? 'block';
+  if (st === 'quonset') {
+    if (k === 'adobe') return { body: 0xb89a6a, trim: 0x8a7048, roof: 0xc8aa78 };
+    if (k === 'dome') return { body: 0xaab0ba, trim: 0x6e747e, roof: 0xd0d4dc };
+    if (k === 'logcabin') return { body: 0x5e6a50, trim: 0x3e4834, roof: 0xf0f4f8 };
+    return { body: 0x4e5a3c, trim: 0x343e26, roof: 0x5e6a48 };
+  }
+  if (st === 'house') {
+    if (k === 'logcabin') return { body: 0x8e3a2c, trim: 0xf0ece4, roof: 0xf4f8fc };   // Nordic red, snow on the roof
+    if (k === 'cabin') return { body: 0x6a7a62, trim: 0xc8c4a8, roof: 0x4a4038 };      // faded green bayou house
+    return { body: 0x7a6248, trim: 0xd8d0bc, roof: 0x3e3a40 };                         // brown siding, slate roof
+  }
+  if (st === 'mudhut') return { body: 0xb88a5c, trim: 0x8a6440, roof: 0x6a4a30 };
+  if (st === 'thatch') return { body: 0x7a5a3a, trim: 0x5a4028, roof: 0xb8964e };
+  return { body: 0xd6dae2, trim: 0x8a8f99, roof: 0xe8ecf2 };                            // pod
 }
 
 /** Second floor height above the ground floor, and slab thickness. */
@@ -72,9 +134,24 @@ export function drawBuildingBack(
 ): void {
   const x = b.x - cx, w = b.w, top = b.top, fl = b.floor, st = b.style;
   // Back wall by style.
-  const back = shade(pal.wall, st === 'dome' ? 0.55 : 0.45);
-  g.fillStyle(back, 1); g.fillRect(x, top, w, fl - top);
-  if (st === 'adobe') {
+  const hc = hutColors(st, pal);
+  const curved = curveOf(st) > 0;
+  const wallCol = st === 'quonset' || st === 'house' || st === 'mudhut' || st === 'thatch' || st === 'pod' ? hc.body : pal.wall;
+  const back = shade(wallCol, st === 'dome' || st === 'pod' ? 0.55 : 0.45);
+  g.fillStyle(back, 1);
+  if (curved) g.fillPoints(pts(shellPts(b, x, 0)), true); else g.fillRect(x, top, w, fl - top);
+  if (curved) {
+    // Inside a rounded shell: ribs follow the curve.
+    g.lineStyle(3, shade(wallCol, 0.32), 1);
+    for (const f of [0.25, 0.5, 0.75]) {
+      const ring = shellPts(b, x, 0).map(q => ({ x: q.x, y: fl - (fl - q.y) * f }));
+      g.strokePoints(pts(ring), false);
+    }
+    for (let px = x + 70; px < x + w - 60; px += 90) g.lineBetween(px, ceilAt(b, px - x + b.x) + 4, px, fl);
+  } else if (st === 'house' || st === 'thatch') {
+    g.lineStyle(2, shade(wallCol, 0.3), 1);
+    for (let py = top + 14; py < fl; py += 14) g.lineBetween(x, py, x + w, py);
+  } else if (st === 'adobe') {
     // Rounded plaster with niches and arches.
     g.fillStyle(shade(pal.wall, 0.38), 1);
     for (let nx = x + 70; nx < x + w - 60; nx += 150) {
@@ -99,6 +176,7 @@ export function drawBuildingBack(
   for (const fy of floors) {
     for (let wx = x + 150; wx < x + w - 140; wx += 210) {
       const sy = winY(fy);
+      if (curved && ceilAt(b, wx - x + b.x) > sy - 8) continue;
       g.fillStyle(shade(pal.wall, 0.25), 1);
       if (st === 'adobe' || st === 'dome') g.fillRoundedRect(wx, sy, 70, 52, { tl: 26, tr: 26, bl: 0, br: 0 }); else g.fillRect(wx, sy, 70, 52);
       g.fillStyle(shade(0x1a2a3a, 1), 0.9); g.fillRect(wx + 6, sy + 12, 58, 18); // night outside
@@ -112,9 +190,11 @@ export function drawBuildingBack(
   }
   // Ceiling lamps (and a beam) on each floor.
   const ceilings = b.upper ? [{ c: b.upper.bottom, f: fl }, { c: top, f: b.upper.top }] : [{ c: top, f: fl }];
-  for (const { c, f } of ceilings) {
-    g.fillStyle(shade(pal.wall, 0.25), 1); g.fillRect(x, c, w, 10);
+  for (const { c: c0, f } of ceilings) {
+    if (!curved) { g.fillStyle(shade(wallCol, 0.25), 1); g.fillRect(x, c0, w, 10); }
     for (let lx = x + 90; lx < x + w - 40; lx += 190) {
+      const c = curved ? ceilAt(b, lx - x + b.x) - 6 : c0;
+      if (curved && f - c < 170) continue;
       const flick = 0.85 + 0.15 * Math.sin(time * 0.004 + lx);
       const lampCol = st === 'dome' ? pal.lamp : IN.lamp;
       g.fillStyle(lampCol, 0.07 * flick); g.fillTriangle(lx, c + 14, lx - 90, f, lx + 90, f);
@@ -255,7 +335,10 @@ function drawProp(
 export function drawBuildingFront(g: Phaser.GameObjects.Graphics, b: GBuilding, cx: number, pal: BuildingPalette, fadeMax: number, doorH: number): void {
   const x = b.x - cx, w = b.w, top = b.top, fl = b.floor, st = b.style;
   const al = 1 - b.fade * fadeMax;
-  const doors = [x + 22, x + w - 22 - 66];
+  const curved = curveOf(st) > 0;
+  const hc = hutColors(st, pal);
+  const din = curved ? (st === 'mudhut' ? 70 : 46) : 22;
+  const doors = [x + din, x + w - din - 66];
   const doorShape = (dx: number, a: number, round: boolean) => {
     g.fillStyle(shade(pal.edge, 0.85), a);
     if (round) g.fillRoundedRect(dx - 7, fl - doorH - 8, 80, doorH + 8, { tl: 36, tr: 36, bl: 0, br: 0 });
@@ -266,6 +349,7 @@ export function drawBuildingFront(g: Phaser.GameObjects.Graphics, b: GBuilding, 
   const windows = (floorY: number, round: boolean, a: number) => {
     for (let wx = x + 130; wx < x + w - 160; wx += 130) {
       const lit = h01(b.seed + wx - x + floorY) > 0.5, wy = floorY - 125;
+      if (curved && Math.max(ceilAt(b, wx - x + b.x), ceilAt(b, wx + 50 - x + b.x)) > wy - 14) continue;
       g.fillStyle(pal.edge, a);
       if (round) g.fillRoundedRect(wx - 5, wy - 5, 60, 56, { tl: 28, tr: 28, bl: 0, br: 0 }); else g.fillRect(wx - 4, wy - 4, 58, 52);
       g.fillStyle(lit ? pal.lamp : pal.window, a * (lit ? 0.9 : pal.windowAlpha));
@@ -282,7 +366,72 @@ export function drawBuildingFront(g: Phaser.GameObjects.Graphics, b: GBuilding, 
   };
 
   if (al > 0.01) {
-    if (st === 'adobe') {
+    if (curved) {
+      // t33 rounded shells: quonset hut, mud dome hut, moon pod.
+      g.fillStyle(st === 'pod' ? hc.trim : shade(hc.body, 0.72), al); g.fillPoints(pts(shellPts(b, x, 0)), true);
+      g.fillStyle(hc.body, al); g.fillPoints(pts(shellPts(b, x, 6)), true);
+      if (st === 'quonset') {
+        // Corrugated sheet: vertical ribs clipped to the curve, lit crown, shadowed base.
+        for (let px = x + 10; px < x + w - 6; px += 12) {
+          const cy = ceilAt(b, px - x + b.x) + 6;
+          g.lineStyle(2, shade(hc.body, (px / 12) % 2 < 1 ? 0.82 : 1.12), al); g.lineBetween(px, cy, px, fl);
+        }
+        g.fillStyle(0xffffff, 0.08 * al); g.fillEllipse(x + w * 0.45, top + 40, w * 0.55, 50);
+        g.fillStyle(0x000000, 0.18 * al); g.fillRect(x + 6, fl - 30, w - 12, 30);
+        // Stencilled number and a sandbag row along the base.
+        g.fillStyle(0xe8e0c0, 0.7 * al); g.fillRect(x + w * 0.5 - 30, top + 70, 22, 34); g.fillRect(x + w * 0.5 + 2, top + 70, 22, 34);
+        g.fillStyle(hc.body, al); g.fillRect(x + w * 0.5 - 24, top + 76, 10, 22); g.fillRect(x + w * 0.5 + 8, top + 76, 10, 28);
+      } else if (st === 'mudhut') {
+        // Mud plaster: lighter patches, cracks, a band of darker splash near the ground.
+        for (let i = 0; i < 9; i++) {
+          const px = x + 60 + h01(b.seed + i) * (w - 120), py = top + 50 + h01(b.seed + i * 5) * (fl - top - 90);
+          if (ceilAt(b, px - x + b.x) > py - 12) continue;
+          g.fillStyle(shade(hc.body, 1.1), 0.7 * al); g.fillEllipse(px, py, 34 + 24 * h01(i * 3 + b.seed), 14);
+        }
+        g.fillStyle(shade(hc.body, 0.7), 0.6 * al); g.fillRect(x + 8, fl - 24, w - 16, 24);
+        g.lineStyle(2, shade(hc.body, 0.6), al);
+        g.lineBetween(x + w * 0.38, top + 70, x + w * 0.36, top + 120); g.lineBetween(x + w * 0.36, top + 120, x + w * 0.4, top + 150);
+        g.fillStyle(0xffffff, 0.1 * al); g.fillEllipse(x + w * 0.42, top + 46, w * 0.42, 40);
+      } else {
+        // Moon pod: panel seams, a ring of portholes, hazard stripe at the base.
+        g.lineStyle(2, shade(hc.body, 0.8), al);
+        for (let px = x + 70; px < x + w - 50; px += 90) g.lineBetween(px, ceilAt(b, px - x + b.x) + 8, px, fl);
+        for (let i = 0; i < Math.floor((w - 40) / 26); i++) { g.fillStyle(i % 2 ? 0xf2c218 : 0x1a1a1a, al); g.fillRect(x + 20 + i * 26, fl - 12, 26, 8); }
+        for (let px = x + w * 0.3; px <= x + w * 0.72; px += w * 0.14) {
+          g.fillStyle(hc.trim, al); g.fillCircle(px, top + 70, 17);
+          g.fillStyle(h01(px + b.seed) > 0.4 ? pal.lamp : pal.window, al * 0.9); g.fillCircle(px, top + 70, 12);
+          g.fillStyle(0xffffff, 0.5 * al); g.fillCircle(px - 4, top + 66, 3);
+        }
+        g.fillStyle(0xffffff, 0.14 * al); g.fillEllipse(x + w * 0.4, top + 30, w * 0.5, 34);
+      }
+      if (st !== 'pod') windows(fl, true, al); // the pod has its porthole ring instead
+      for (const d of doors) {
+        doorShape(d, al, true);
+        if (st === 'pod') { g.fillStyle(0x9af0ff, al); g.fillRect(d + 26, fl - doorH - 20, 14, 5); }
+      }
+    } else if (st === 'house' || st === 'thatch') {
+      // t33: small wooden house with siding and a porch / round hut on a low woven wall.
+      g.fillStyle(shade(hc.body, 0.75), al); g.fillRect(x, top, w, fl - top);
+      g.fillStyle(hc.body, al); g.fillRect(x + 5, top, w - 10, fl - top);
+      g.lineStyle(2, shade(hc.body, 0.7), al);
+      const step = st === 'house' ? 14 : 10;
+      for (let py = top + step; py < fl; py += step) g.lineBetween(x + 5, py, x + w - 5, py);
+      if (st === 'thatch') {
+        for (let px = x + 18; px < x + w; px += 22) { g.lineStyle(2, shade(hc.body, 0.6), al); g.lineBetween(px, top, px + 6, fl); }
+      } else {
+        g.fillStyle(hc.trim, al); g.fillRect(x, top, 8, fl - top); g.fillRect(x + w - 8, top, 8, fl - top); // corner boards
+      }
+      g.fillStyle(0x000000, 0.16 * al); g.fillRect(x, top, w, 26);                                         // eave shadow
+      windows(fl, false, al);
+      if (st === 'house') {
+        // Shutters beside each window.
+        for (let wx = x + 130; wx < x + w - 160; wx += 130) {
+          g.fillStyle(shade(hc.trim, 0.85), al); g.fillRect(wx - 16, fl - 129, 10, 52); g.fillRect(wx + 56, fl - 129, 10, 52);
+        }
+        g.fillStyle(shade(hc.trim, 0.7), al); g.fillRect(x - 14, fl - 10, w + 28, 10);                    // porch deck
+      }
+      for (const d of doors) doorShape(d, al, false);
+    } else if (st === 'adobe') {
       // Two-story rounded sand-brick house: soft corners, a band between floors, arched openings.
       g.fillStyle(shade(pal.wall, 0.85), al); g.fillRoundedRect(x, top, w, fl - top, { tl: 40, tr: 40, bl: 0, br: 0 });
       g.fillStyle(pal.wall, al); g.fillRoundedRect(x + 8, top + 6, w - 16, fl - top - 6, { tl: 34, tr: 34, bl: 0, br: 0 });
@@ -345,7 +494,60 @@ export function drawBuildingFront(g: Phaser.GameObjects.Graphics, b: GBuilding, 
 
 function drawRoof(g: Phaser.GameObjects.Graphics, b: GBuilding, x: number, pal: BuildingPalette): void {
   const w = b.w, top = b.top, st = b.style;
-  if (st === 'adobe') {
+  const hc = hutColors(st, pal);
+  if (curveOf(st) > 0) {
+    // Rounded shells keep a crisp outline (even while you're inside) plus their roof details.
+    g.lineStyle(3, shade(st === 'pod' ? hc.trim : hc.body, 0.55), 1); g.strokePoints(pts(shellPts(b, x, 0)), false);
+    if (st === 'quonset') {
+      g.fillStyle(shade(hc.trim, 1.1), 1); g.fillRect(x + w * 0.62, top - 18, 16, 22); g.fillRect(x + w * 0.62 - 4, top - 22, 24, 6); // vent
+      if (hc.roof === 0xf0f4f8) { g.fillStyle(hc.roof, 1); g.fillEllipse(x + w / 2, top + 4, w * 0.5, 16); } // snow cap
+      g.lineStyle(2, IN.metal, 1); g.lineBetween(x + w * 0.3, top + 6, x + w * 0.3, top - 70);
+      g.fillStyle(IN.pinRed, 1); g.fillCircle(x + w * 0.3, top - 72, 3);
+    } else if (st === 'mudhut') {
+      // Beam ends poking out, a smoke hole with a clay rim.
+      for (let i = 0; i < 5; i++) {
+        const bx = x + w * (0.22 + i * 0.14), by = ceilAt(b, bx - x + b.x) + 18;
+        g.fillStyle(hc.roof, 1); g.fillRect(bx - 5, by - 3, 18, 8);
+        g.fillStyle(shade(hc.roof, 0.6), 1); g.fillRect(bx + 9, by - 3, 4, 8);
+      }
+      g.fillStyle(shade(hc.body, 0.8), 1); g.fillRoundedRect(x + w / 2 - 22, top - 10, 44, 16, 6);
+      g.fillStyle(0x1a120c, 1); g.fillRect(x + w / 2 - 14, top - 8, 28, 6);
+    } else {
+      g.lineStyle(3, hc.trim, 1); g.lineBetween(x + w * 0.7, ceilAt(b, b.x + w * 0.7), x + w * 0.7, top - 60);
+      g.fillStyle(0xff4a3a, 1); g.fillCircle(x + w * 0.7, top - 62, 4);
+      g.fillStyle(0xff4a3a, 0.25); g.fillCircle(x + w * 0.7, top - 62, 10);
+    }
+    return;
+  }
+  if (st === 'house') {
+    // Pitched shingle roof with an overhang, ridge cap, chimney.
+    const peak = top - 92;
+    g.fillStyle(shade(hc.roof, 0.7), 1); g.fillTriangle(x - 34, top + 6, x + w / 2, peak - 6, x + w + 34, top + 6);
+    g.fillStyle(hc.roof, 1); g.fillTriangle(x - 26, top + 2, x + w / 2, peak, x + w + 26, top + 2);
+    g.lineStyle(2, shade(hc.roof, 0.8), 1);
+    for (let i = 1; i < 7; i++) {
+      const t = i / 7, y = peak + (top + 2 - peak) * t, half = (w / 2 + 26) * t;
+      g.lineBetween(x + w / 2 - half, y, x + w / 2 + half, y);
+    }
+    g.fillStyle(0xffffff, 0.1); g.fillTriangle(x - 26, top + 2, x + w / 2, peak, x + w / 2, top + 2);         // lit side
+    g.fillStyle(0x6a3a2a, 1); g.fillRect(x + w * 0.7, peak + 20, 26, 56);
+    g.fillStyle(0x4a2a1e, 1); g.fillRect(x + w * 0.7 - 4, peak + 16, 34, 8);
+    g.fillStyle(hc.trim, 1); g.fillRect(x - 26, top, w + 52, 5);                                             // fascia
+  } else if (st === 'thatch') {
+    // Big conical straw roof with a ragged hem and a little top knot.
+    const peak = top - 120;
+    g.fillStyle(shade(hc.roof, 0.7), 1); g.fillTriangle(x - 50, top + 26, x + w / 2, peak, x + w + 50, top + 26);
+    g.fillStyle(hc.roof, 1); g.fillTriangle(x - 40, top + 18, x + w / 2, peak + 4, x + w + 40, top + 18);
+    g.lineStyle(2, shade(hc.roof, 0.75), 1);
+    for (let i = 0; i < 18; i++) {
+      const t = i / 17, bx = x - 40 + (w + 80) * t;
+      g.lineBetween(x + w / 2 + (bx - x - w / 2) * 0.15, peak + 20, bx, top + 18);
+    }
+    g.fillStyle(shade(hc.roof, 0.6), 1);
+    for (let px = x - 44; px < x + w + 44; px += 14) g.fillTriangle(px, top + 16, px + 14, top + 16, px + 7, top + 30);
+    g.fillStyle(0xffffff, 0.1); g.fillTriangle(x - 40, top + 18, x + w / 2, peak + 4, x + w / 2, top + 18);
+    g.fillStyle(shade(hc.roof, 0.55), 1); g.fillRect(x + w / 2 - 6, peak - 14, 12, 20);
+  } else if (st === 'adobe') {
     // Flat roof with a soft parapet and two domes (one big, one small) and a vent pipe.
     g.fillStyle(shade(pal.wall, 0.8), 1); g.fillRoundedRect(x + 4, top - 12, w - 8, 18, 9);
     const big = Math.min(150, w * 0.26), small = big * 0.6;
