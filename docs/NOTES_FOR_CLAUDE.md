@@ -134,6 +134,7 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t37:** house fixes (see DESIGN "t37"). Any new "who hears / who's alerted" code must check
   `spaceOf()` so soldiers in another building stay unaware.
 - **t38:** a two-story building in every level (see DESIGN "t38").
+- **t39:** timed headshots and props that tip over (see DESIGN "t39"); tuning in `HEADSHOT`.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

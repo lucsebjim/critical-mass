@@ -50,6 +50,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
       '{move} to walk and crouch, {action} or up to jump, {fire} to shoot. You can take 5 hits.',
       'Hold H (Y on a pad, GUNS on touch) to pick from the 4 guns you carry.',
       'Crouch next to sandbags to take cover; hold fire to pop up and shoot over them.',
+      'Headshots: when you lock on, a needle sweeps a meter over his head. Fire in the green for a one-hit headshot.',
     ],
   },
   {

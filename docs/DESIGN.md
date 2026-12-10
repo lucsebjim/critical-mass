@@ -300,6 +300,7 @@ tests/           # Vitest unit tests
 | t36 | Fix missed / late Space, bomb and hangar presses | Built |
 | t37 | Houses: solid base, walls stop bullets, inside soldiers only notice you inside | Built |
 | t38 | A two-story building in every level | Built |
+| t39 | Timed headshots with a meter; bodies knock props over | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -381,6 +382,17 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
 - Each level's main building style (barracks, stilt cabin, adobe, log cabin, moon base) is now
   two-story: `STORY_H` taller, with stairs and an upper floor like the Red Dunes house, a floor
   band and a second row of windows. The two huts in the level stay one-story.
+
+## t39 — Timed headshots
+- When the auto-aim locks on an enemy, a small meter shows over his head (crosshair icon, grey
+  bar, green zone in the middle, white needle sweeping across and back every `HEADSHOT.period`).
+- Firing while the needle is in the green zone (`HEADSHOT.zone`) sends the shot straight to his
+  head (no spread) and it kills him outright: he crumples with almost no push, "HEADSHOT" cue,
+  +`HEADSHOT.bonus` points. Not for splash weapons, not through cover. The needle restarts after
+  every shot, so each headshot has to be timed.
+- Any soldier who dies next to furniture knocks it over (tables, chairs, crates, jerry cans,
+  pots, racks, radios, lockers, cots) away from him; it rotates about its bottom corner and
+  settles with a small bounce.
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

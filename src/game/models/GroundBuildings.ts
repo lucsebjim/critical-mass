@@ -25,7 +25,17 @@ export type PropKind =
   | 'table' | 'chair' | 'console' | 'locker' | 'rack'
   | 'ammo' | 'map' | 'radio' | 'cot' | 'pots' | 'rug' | 'banner' | 'jerry';
 
-export interface Prop { kind: PropKind; x: number; /** Floor the prop stands on (screen y). */ y: number }
+export interface Prop {
+  kind: PropKind; x: number; /** Floor the prop stands on (screen y). */ y: number;
+  /** t39: knocked over by a falling body: angle (0 upright … π/2 on its side), speed, which way. */
+  tip?: { a: number; v: number; dir: 1 | -1; rest: boolean };
+}
+
+/** Half-widths of props, for the corner they pivot on when they tip. */
+const PROP_HALF: Partial<Record<PropKind, number>> = { table: 38, chair: 14, ammo: 40, jerry: 25, pots: 30, rack: 20, radio: 22, locker: 24, cot: 52 };
+
+/** Props a falling body can knock over (wall hangings, rugs and heavy consoles stay put). */
+export const TIPPABLE: ReadonlySet<PropKind> = new Set<PropKind>(['table', 'chair', 'ammo', 'jerry', 'pots', 'rack', 'radio', 'locker', 'cot']);
 
 /** Second floor (Red Dunes): a slab you can stand on, reached by the stairs. */
 export interface Upper { x: number; w: number; top: number; bottom: number }
@@ -227,7 +237,15 @@ export function drawBuildingBack(
     g.lineStyle(3, IN.metal, 1); g.lineBetween(sx0 + 6, s.y0 - 44, sx1 + 6, s.y1 - 44); // handrail
     g.lineBetween(sx0 + 6, s.y0 - 44, sx0 + 6, s.y0);
   }
-  for (const p of b.props) drawProp(g, p, cx, time, pal, b.style, rackGun, gunTint);
+  for (const p of b.props) {
+    if (p.tip && p.tip.a > 0.001) {
+      // Tipping over: rotate about the bottom corner it falls toward.
+      const half = PROP_HALF[p.kind] ?? 24, px = p.x - cx + p.tip.dir * half;
+      g.save(); g.translateCanvas(px, p.y); g.rotateCanvas(p.tip.a * p.tip.dir); g.translateCanvas(-px, -p.y);
+      drawProp(g, p, cx, time, pal, b.style, rackGun, gunTint);
+      g.restore();
+    } else drawProp(g, p, cx, time, pal, b.style, rackGun, gunTint);
+  }
 }
 
 function drawProp(

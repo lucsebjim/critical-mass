@@ -18,6 +18,7 @@ import { debugInfo } from '../../state/debugInfo';
 import { gameUi } from '../../state/gameUi';
 import {
   BUILDINGS, FOE_AI, FOES, GROUND, ITEMS, KIT, RIDES, SCORE, SOLDIER_ANIM, STEALTH, TUNING, type FoeKind, type FoeStats, type GunStats,
+  HEADSHOT,
 } from '../../state/tuning';
 import { createRng, type Rng } from '../../state/rng';
 import { segRect } from '../../state/geom';
@@ -39,7 +40,7 @@ import { drawGun } from '../models/Guns';
 import { basePose, drawSoldierRig, rigHand, rigHead, rigJoints, rigMuzzle, type SoldierPose } from '../models/SoldierRig';
 import { Ragdoll, type RagdollWorld } from '../models/Ragdoll';
 import {
-  ceilAt, drawBuildingBack, drawBuildingFront, SLAB_T, STORY_H, styleHeight, type GBuilding, type Prop, type PropKind, type Upper,
+  ceilAt, drawBuildingBack, drawBuildingFront, SLAB_T, TIPPABLE, STORY_H, styleHeight, type GBuilding, type Prop, type PropKind, type Upper,
 } from '../models/GroundBuildings';
 import { kit, toolLoadout, toolDef } from '../../state/soldierKit';
 import type { SoldierPalette } from '../theme/factions';
@@ -118,6 +119,8 @@ interface Bullet {
   pierce: boolean; splash: number; hit: Set<Enemy>;
   /** Where the bullet was last step: hits are tested along the whole path, not just the tip. */
   ox: number; oy: number;
+  /** t39: a timed headshot: kills this enemy outright if it hits him. */
+  head?: Enemy;
 }
 
 type ItemKind = 'frag' | 'molotov' | 'medkit' | 'smoke';
@@ -215,6 +218,11 @@ export class GroundAssaultScene extends Phaser.Scene {
   private invuln = 0;
   private phase = 0;
   private aim = 0;
+  /** t39: the enemy the auto-aim is locked on, and the headshot meter's clock for him. */
+  private aimTarget: Enemy | null = null;
+  private hsT = 0;
+  /** Headshot meter flash after a successful timed shot (s). */
+  private hsFlash = 0;
   private flash = 0;
   private endT = 0;
   private landT = 0;
@@ -598,7 +606,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (this.state === 'down' || this.state === 'won') {
       this.endT += dt;
       this.vy += GROUND.gravity * dt; this.py = Math.min(this.py + this.vy * dt, this.supportY(this.px, this.py));
-      this.stepEnemies(dt); this.stepBullets(dt); this.stepThrowables(dt); this.stepDrops(dt);
+      this.stepEnemies(dt); this.stepBullets(dt); this.stepThrowables(dt); this.stepDrops(dt); this.stepProps(dt);
       if (this.playerRag) this.playerRag.step(dt, this.ragWorld());
       return;
     }
@@ -640,7 +648,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.checkKick();
     this.stepBullets(dt);
     this.stepThrowables(dt);
-    this.stepDrops(dt);
+    this.stepDrops(dt); this.stepProps(dt);
     this.stepCasings(dt);
 
     // Building fronts fade out while you're inside.
@@ -766,6 +774,8 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (this.throwT !== null) return;
     // Aim straight ahead, or at the nearest enemy in front within a small angle.
     this.aim = this.autoAim();
+    this.hsFlash = Math.max(0, this.hsFlash - dt);
+    if (this.aimTarget) this.hsT += dt;
     if (this.burstLeft > 0) {
       this.burstT -= dt;
       if (this.burstT <= 0) { this.shoot(g, st); this.burstLeft--; this.burstT = 0.065; }
@@ -784,7 +794,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   private autoAim(): number {
     const base = this.face === 1 ? 0 : Math.PI;
     const m = this.playerMuzzle(base);
-    let best = Infinity, ang = base;
+    let best = Infinity, ang = base, target: Enemy | null = null;
     for (const e of this.enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - m.x;
@@ -798,9 +808,25 @@ export class GroundAssaultScene extends Phaser.Scene {
       }
       const a = Math.atan2(ty - m.y, Math.abs(dx));
       if (Math.abs(a) > GROUND.autoAimAngle) continue;
-      if (Math.abs(dx) < best) { best = Math.abs(dx); ang = this.face === 1 ? a : Math.PI - a; }
+      if (Math.abs(dx) < best) { best = Math.abs(dx); ang = this.face === 1 ? a : Math.PI - a; target = e; }
     }
+    if (target !== this.aimTarget) { this.aimTarget = target; this.hsT = 0; }
     return ang;
+  }
+
+  /** t39: needle position on the headshot meter, 0…1 (sweeps across and back). */
+  private hsNeedle(): number {
+    const ph = (this.hsT / HEADSHOT.period) % 1;
+    return ph < 0.5 ? ph * 2 : 2 - ph * 2;
+  }
+
+  private hsInZone(): boolean {
+    return Math.abs(this.hsNeedle() - 0.5) <= HEADSHOT.zone / 2;
+  }
+
+  /** Head centre of an enemy in world space. */
+  private foeHead(e: Enemy): { x: number; y: number } {
+    return rigHead(e.x, e.y, e.face, GROUND.soldierScale * e.look.scale, this.foePose(e, this.simT));
   }
 
   /** Is a crate, sandbag wall or barrel between these two points? */
@@ -850,13 +876,22 @@ export class GroundAssaultScene extends Phaser.Scene {
       this.alertFoe(o, 0.25 + this.rng.next() * 0.3);
     }
     const m = this.playerMuzzle(this.aim);
+    // t39: timed right, the shot goes to the locked-on enemy's head and can't miss him.
+    let head: Enemy | undefined;
+    let aimA = this.aim;
+    const tgt = this.aimTarget;
+    if (tgt && tgt.hp > 0 && st.splash === 0 && this.hsInZone()) {
+      const h = this.foeHead(tgt);
+      if (!this.blocked(m.x, m.y, h.x, h.y)) { head = tgt; aimA = Math.atan2(h.y - m.y, h.x - m.x); this.hsFlash = 0.35; }
+    }
+    this.hsT = 0;
     for (let p = 0; p < st.pellets; p++) {
-      const a = this.aim + (this.rng.next() - 0.5) * 2 * st.spread;
+      const a = (head ? aimA : this.aim) + (head ? 0 : (this.rng.next() - 0.5) * 2 * st.spread);
       this.bullets.push({
         x: m.x, y: m.y, vx: Math.cos(a) * st.bulletSpeed, vy: Math.sin(a) * st.bulletSpeed, life: st.life,
         dmg: st.damage, enemy: false, gun: g.id, pierce: st.pierce, splash: st.splash, hit: new Set(),
         // The first sweep starts at the shooter's body, so an enemy right in front of the gun is hit too.
-        ox: this.px, oy: m.y,
+        ox: this.px, oy: m.y, head,
       });
     }
     this.flash = 0.06;
@@ -1457,6 +1492,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     e.deadT = 0;
     e.vx = 0;
     e.deadDir = push === e.face ? 1 : -1; // falls away from the shot
+    this.knockProps(e.x, e.y, push);
     const pts = missionState.addKill(e.post ? GROUND.scoreNest : GROUND.scoreKill);
     missionState.hudCue = `+${pts}`;
     // The gun drops and clatters to the ground (a racked gun stays on the rack).
@@ -1466,6 +1502,37 @@ export class GroundAssaultScene extends Phaser.Scene {
       rot: e.face === 1 ? 0 : Math.PI, vr: push * (6 + this.rng.next() * 6), gun: e.st.gun, face: e.face, t: 0, rest: false,
     });
     for (const o of this.enemies) if (o !== e && Math.abs(o.x - e.x) < 350 && this.spaceOf(o.x) === this.spaceOf(e.x)) this.alertFoe(o, 0.3);
+  }
+
+  /** t39: a timed headshot drops him on the spot: limp, barely pushed, knocking things over. */
+  private headshot(e: Enemy, fromX: number): void {
+    if (e.hp <= 0) return;
+    const push = e.x >= fromX ? 1 : -1;
+    this.damageEnemy(e, e.hp, fromX, false, { vx: push * HEADSHOT.throw, vy: -HEADSHOT.throw * 0.2 });
+    missionState.addScore(missionState.endless ? 0 : HEADSHOT.bonus);
+    missionState.hudCue = 'HEADSHOT';
+    const h = this.foeHead(e);
+    this.fx.smokePuff(h.x, h.y, 3);
+  }
+
+  /** t39: a body coming down knocks nearby furniture and crates over, away from the shot. */
+  private knockProps(x: number, y: number, dir: number): void {
+    for (const b of this.buildings) {
+      if (x < b.x - 20 || x > b.x + b.w + 20) continue;
+      for (const p of b.props) {
+        if (p.tip || !TIPPABLE.has(p.kind) || Math.abs(p.y - y) > 20 || Math.abs(p.x - x) > HEADSHOT.knockRange) continue;
+        p.tip = { a: 0, v: 1.5 + this.rng.next() * 1.5, dir: (p.x === x ? dir : Math.sign(p.x - x)) as 1 | -1, rest: false };
+      }
+    }
+  }
+
+  private stepProps(dt: number): void {
+    for (const b of this.buildings) for (const p of b.props) {
+      const t = p.tip;
+      if (!t || t.rest) continue;
+      t.v += 14 * dt; t.a += t.v * dt;
+      if (t.a >= Math.PI / 2) { t.a = Math.PI / 2; if (t.v > 3) { t.v *= -0.25; } else { t.rest = true; } }
+    }
   }
 
   // ── Bullets ──────────────────────────────────────────────────────────────
@@ -1516,7 +1583,8 @@ export class GroundAssaultScene extends Phaser.Scene {
         for (const h of hits) {
           const hx = x0 + (b.x - x0) * h.t, hy = y0 + (b.y - y0) * h.t;
           if (b.splash > 0) { b.x = hx; b.y = hy; this.impact(b); done = true; break; }
-          this.damageEnemy(h.e, b.dmg, hx - b.vx * 0.05);
+          if (b.head === h.e) this.headshot(h.e, hx - b.vx * 0.05);
+          else this.damageEnemy(h.e, b.dmg, hx - b.vx * 0.05);
           this.fx.smokePuff(hx, hy, 4);
           if (b.pierce) b.hit.add(h.e); else { b.life = 0; done = true; break; }
         }
@@ -2079,6 +2147,22 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (e.alertT > 0) this.alertMark(a, head.x, head.y - 34, e.alertT);
     else if (!e.aware && e.sus > 0.04) this.suspicionMark(a, head.x, head.y - 34, e.sus);
     if (e.hp < e.maxHp) this.hpBar(a, x, head.y - 26, e.hp / e.maxHp);
+    if (e === this.aimTarget && this.state === 'live' && this.gun().reloadT <= 0) this.headshotMeter(a, head.x, head.y - (e.alertT > 0 || (!e.aware && e.sus > 0.04) ? 74 : 44));
+  }
+
+  /** t39: the timing meter over the locked-on enemy: a sweeping needle and a green zone. */
+  private headshotMeter(a: Phaser.GameObjects.Graphics, x: number, y: number): void {
+    const w = HEADSHOT.meterW, h = HEADSHOT.meterH, x0 = x - w / 2;
+    const zone = HEADSHOT.zone * w, inZone = this.hsInZone();
+    a.fillStyle(0x0a0e12, 0.75); a.fillRoundedRect(x0 - 3, y - 3, w + 6, h + 6, 4);
+    a.fillStyle(0x3a4450, 0.9); a.fillRect(x0, y, w, h);
+    a.fillStyle(inZone ? 0x7dff9a : 0x2fbf5a, 1); a.fillRect(x - zone / 2, y, zone, h);
+    // Crosshair head mark on the left so it reads as "headshot".
+    a.lineStyle(1.5, 0xffffff, 0.8); a.strokeCircle(x0 - 12, y + h / 2, 5);
+    a.lineBetween(x0 - 19, y + h / 2, x0 - 5, y + h / 2); a.lineBetween(x0 - 12, y + h / 2 - 7, x0 - 12, y + h / 2 + 7);
+    const nx = x0 + this.hsNeedle() * w;
+    a.fillStyle(0xffffff, 1); a.fillRect(nx - 1.5, y - 4, 3, h + 8);
+    if (this.hsFlash > 0) { a.fillStyle(0x7dff9a, this.hsFlash * 1.6); a.fillRoundedRect(x0 - 6, y - 6, w + 12, h + 12, 6); }
   }
 
   /** Yellow "!" over a soldier who just spotted you (drawn with shapes, not text). */

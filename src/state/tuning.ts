@@ -654,6 +654,24 @@ export const STEALTH = {
 
 /** Enterable buildings (t25): walk in through the door at either end; the front wall fades so you
  *  can see inside. Soldiers inside are busy with their guns racked; spotted, they run to grab them. */
+/** t39: timed headshots. A needle sweeps a small meter over the locked-on enemy; firing while it's
+ *  in the green zone sends the shot to the head and drops him in one hit. */
+export const HEADSHOT = {
+  /** Seconds for the needle to sweep across and back. */
+  period: 1.1,
+  /** Width of the green zone (fraction of the meter), centred. */
+  zone: 0.2,
+  /** Extra points for a headshot kill (normal missions; × difficulty). */
+  bonus: 50,
+  /** Meter size above the head, px. */
+  meterW: 64,
+  meterH: 9,
+  /** Ragdoll push on a headshot: they crumple rather than fly. */
+  throw: 60,
+  /** How close to a falling body a prop has to be to get knocked over, px. */
+  knockRange: 70,
+};
+
 export const BUILDINGS = {
   count: 3,
   minW: 560,
