@@ -358,6 +358,10 @@ export const BATTLE = {
   farJetScale: 0.4,
   farJetSpeed: 120,
   farJetTurn: 1.3,
+  /** t40: dogfight rounds: speed (px/s), seconds between rounds in a burst, lifetime. */
+  roundSpeed: 620,
+  roundGap: 0.07,
+  roundLife: 0.7,
   /** Chance per burst that a chasing jet shoots its target down; seconds before a new pair arrives. */
   farKillChance: 0.12,
   farRespawn: 3,
@@ -670,6 +674,27 @@ export const HEADSHOT = {
   throw: 60,
   /** How close to a falling body a prop has to be to get knocked over, px. */
   knockRange: 70,
+};
+
+/** t40: close planes in the ground assault: they whizz past, and some come down burning and crash. */
+export const NEAR_JETS = {
+  /** Seconds between passes (random in this range). */
+  everyMin: 7,
+  everyMax: 14,
+  /** Chance a pass is a burning plane that crashes into the ground ahead. */
+  crashChance: 0.55,
+  /** Horizontal speed range, px/s, and pull-down of a crashing plane, px/s². */
+  speedMin: 760,
+  speedMax: 980,
+  gravity: 300,
+  /** Drawn size (the far dogfight jets are 0.4). */
+  scale: 1.35,
+  /** Crash: how close to the player it may land, fireball size, hurt radius, burning patch. */
+  minDistToPlayer: 300,
+  blast: 80,
+  hurtRadius: 150,
+  burnWidth: 170,
+  burnSecs: 14,
 };
 
 export const BUILDINGS = {

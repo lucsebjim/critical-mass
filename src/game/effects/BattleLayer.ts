@@ -52,6 +52,13 @@ export interface Soldier {
   look: number;
 }
 
+/** t40: a real round fired in the far dogfights: it travels, and can set its target on fire. */
+interface SkyRound {
+  x: number; y: number; vx: number; vy: number; life: number; color: number;
+  /** Seconds before it leaves the gun (rounds in a burst go one after another). */
+  delay: number; from: FarJet; target: FarJet | null; kill: boolean; spread: number;
+}
+
 interface Tracer { x1: number; y1: number; x2: number; y2: number; life: number; color: number; layer: 'ground' | 'sky' | 'fg' }
 
 interface FarJet {
@@ -74,6 +81,7 @@ export class BattleLayer {
   private sectorsBuilt = new Set<number>();
   private reinforcements: { side: Side; sector: number; t: number }[] = [];
   private tracers: Tracer[] = [];
+  private rounds: SkyRound[] = [];
   private pairs: Pair[] = [];
   private pairRespawn = 0;
   private puffs: Puff[] = [];
@@ -162,6 +170,7 @@ export class BattleLayer {
   /** Sky only (dogfights, formations, flak, tracers, smoke). The ground assault uses just this. */
   updateSky(dt: number): void {
     this.updateDogfights(dt);
+    this.updateRounds(dt);
     this.updateFlights(dt);
     this.flakT -= dt;
     if (this.flakT <= 0) {
@@ -186,6 +195,14 @@ export class BattleLayer {
       g.fillStyle(p.color, 0.45 * k); g.fillCircle(p.x, p.y, p.r * (1.6 - k * 0.6));
     }
     for (const t of this.tracers) if (t.layer === 'sky') this.drawTracer(g, t, 1.5);
+    // t40: rounds in flight: a short glowing streak behind a bright tip.
+    for (const r of this.rounds) {
+      if (r.delay > 0) continue;
+      const tx = r.x - r.vx * 0.025, ty = r.y - r.vy * 0.025;
+      g.lineStyle(3.2, r.color, 0.22); g.lineBetween(tx, ty, r.x, r.y);
+      g.lineStyle(1.4, r.color, 0.95); g.lineBetween(tx, ty, r.x, r.y);
+      g.fillStyle(0xffffff, 0.9); g.fillCircle(r.x, r.y, 1.2);
+    }
     const jet = (j: FarJet, scale: number) => {
       if (j.y > 470) return;
       const left = Math.cos(j.ang) < 0;
@@ -430,8 +447,7 @@ export class BattleLayer {
         pr.wing.burstT -= dt;
         if (pr.wing.burstT <= 0 && tg.alive) {
           pr.wing.burstT = 1.2 + this.rng.next() * 1.5;
-          const sx = pr.wing.x + Math.cos(pr.wing.ang) * 12, sy = pr.wing.y + Math.sin(pr.wing.ang) * 12;
-          this.tracers.push({ x1: sx, y1: sy, x2: sx + Math.cos(pr.wing.ang) * 80, y2: sy + Math.sin(pr.wing.ang) * 80, life: 0.08, color: pr.wing.side === 'blue' ? TRACER_BLUE : TRACER_RED, layer: 'sky' });
+          this.burst(pr.wing, tg, false);
         }
       }
       for (const j of [tg, ch, pr.wing]) if (j) this.moveJet(j, dt, sp);
@@ -443,14 +459,8 @@ export class BattleLayer {
         const d = Math.hypot(tg.x - ch.x, tg.y - ch.y);
         if (tg.alive && ch.burstT <= 0 && d < 260 && Math.abs(Phaser.Math.Angle.Wrap(toT - ch.ang)) < 0.35) {
           ch.burstT = 0.9 + this.rng.next() * 1.4;
-          for (let k = 0; k < 3; k++) {
-            const sx = ch.x + Math.cos(ch.ang) * 12, sy = ch.y + Math.sin(ch.ang) * 12;
-            this.tracers.push({ x1: sx, y1: sy, x2: sx + Math.cos(ch.ang + (k - 1) * 0.04) * 90, y2: sy + Math.sin(ch.ang + (k - 1) * 0.04) * 90, life: 0.06 + k * 0.03, color: ch.side === 'blue' ? TRACER_BLUE : TRACER_RED, layer: 'sky' });
-          }
-          if (this.rng.chance(BATTLE.farKillChance)) {
-            tg.alive = false; tg.spin = (this.rng.chance(0.5) ? 1 : -1) * 3;
-            this.puffs.push({ x: tg.x, y: tg.y, r: 10, life: 0.4, max: 0.4, color: FX_PALETTE.fire });
-          }
+          // The rounds fly to the target; if this burst is a kill, the plane catches fire when they arrive.
+          this.burst(ch, tg, this.rng.chance(BATTLE.farKillChance));
         }
       }
     }
@@ -463,6 +473,46 @@ export class BattleLayer {
       this.pairRespawn -= dt;
       if (this.pairRespawn <= 0) { this.pairs.push(this.newPair()); this.pairRespawn = BATTLE.farRespawn; }
     }
+  }
+
+  /** t40: a burst of real rounds from `from`, aimed along its nose. */
+  private burst(from: FarJet, target: FarJet, kill: boolean): void {
+    const n = 4 + this.rng.nextInt(3);
+    for (let k = 0; k < n; k++) {
+      this.rounds.push({
+        x: 0, y: 0, vx: 0, vy: 0, life: BATTLE.roundLife, color: from.side === 'blue' ? TRACER_BLUE : TRACER_RED,
+        delay: k * BATTLE.roundGap, from, target, kill, spread: (this.rng.next() - 0.5) * 0.06,
+      });
+    }
+  }
+
+  private updateRounds(dt: number): void {
+    for (const r of this.rounds) {
+      if (r.delay > 0) {
+        r.delay -= dt;
+        if (r.delay <= 0) {
+          // Leaves the gun now: muzzle position and the shooter's current heading.
+          const j = r.from, a = j.ang + r.spread, sp = BATTLE.roundSpeed;
+          if (!j.alive) { r.life = 0; continue; }
+          r.x = j.x + Math.cos(j.ang) * 14; r.y = j.y + Math.sin(j.ang) * 14;
+          r.vx = Math.cos(a) * sp + Math.cos(j.ang) * BATTLE.farJetSpeed; r.vy = Math.sin(a) * sp + Math.sin(j.ang) * BATTLE.farJetSpeed;
+          this.puffs.push({ x: r.x, y: r.y, r: 2.5, life: 0.07, max: 0.07, color: FX_PALETTE.fire });
+        }
+        continue;
+      }
+      r.life -= dt;
+      r.x += r.vx * dt; r.y += r.vy * dt;
+      const t = r.target;
+      if (t && t.alive && Math.hypot(t.x - r.x, t.y - r.y) < 16) {
+        r.life = 0;
+        this.puffs.push({ x: t.x, y: t.y, r: 4, life: 0.15, max: 0.15, color: FX_PALETTE.fire });
+        if (r.kill) {
+          t.alive = false; t.spin = (this.rng.chance(0.5) ? 1 : -1) * 3;
+          this.puffs.push({ x: t.x, y: t.y, r: 10, life: 0.4, max: 0.4, color: FX_PALETTE.fire });
+        }
+      }
+    }
+    this.rounds = this.rounds.filter(r => r.life > 0);
   }
 
   private moveJet(j: FarJet, dt: number, sp: number): void {

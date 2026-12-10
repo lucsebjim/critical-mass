@@ -18,7 +18,7 @@ interface Particle {
   kind: PartKind; rot: number; spin: number; color: number;
 }
 interface Blast { wx: number; y: number; t: number; dur: number; size: number; shock: boolean }
-interface Wreck { wx: number; kind: 'tank' | 'sam' | 'scorch'; w: number; h: number; smokeT: number; age: number }
+interface Wreck { wx: number; kind: 'tank' | 'sam' | 'scorch' | 'plane'; w: number; h: number; smokeT: number; age: number; face?: 1 | -1; jet?: JetPalette }
 interface Faller { wx: number; y: number; vx: number; vy: number; rot: number; spin: number; smokeT: number }
 interface Flash { wx: number; y: number; ang: number; t: number }
 
@@ -67,8 +67,8 @@ export class Effects {
   }
 
   /** Charred, smoking remains left on the ground. */
-  wreck(wx: number, kind: 'tank' | 'sam' | 'scorch', w: number, h: number): void {
-    this.wrecks.push({ wx, kind, w, h, smokeT: 0, age: 0 });
+  wreck(wx: number, kind: 'tank' | 'sam' | 'scorch' | 'plane', w: number, h: number, face: 1 | -1 = 1, jet?: JetPalette): void {
+    this.wrecks.push({ wx, kind, w, h, smokeT: 0, age: 0, face, jet });
   }
 
   /** A shot-down plane: tumbles, trails smoke and fire, explodes on the ground. */
@@ -150,6 +150,21 @@ export class Effects {
         continue;
       }
       g.fillStyle(C.scorch, 0.6); g.fillEllipse(sx, gy + 2, w.w * 1.5, 10);
+      if (w.kind === 'plane') {
+        // t40: a crashed jet, nose ploughed into a dirt mound, charred, a torn wing beside it.
+        const f = w.face ?? 1;
+        drawJet(g, sx - f * 10, gy - 16, { ...(w.jet ?? this.fallerJet), body: C.wreck, dark: 0x15171a, camo: [] },
+          { facing: f, rot: f * 0.42, scale: 1.2, thrust: 0, time });
+        g.fillStyle(0x15171a, 0.55); g.fillEllipse(sx - f * 18, gy - 18, 70, 18);
+        g.fillStyle(C.scorch, 1);
+        g.fillPoints(pts([{ x: sx + f * 6, y: gy + 2 }, { x: sx + f * 22, y: gy - 22 }, { x: sx + f * 52, y: gy - 16 }, { x: sx + f * 72, y: gy + 2 }]), true);
+        g.fillStyle(C.wreck, 1);
+        g.fillPoints(pts([{ x: sx - f * 70, y: gy }, { x: sx - f * 52, y: gy - 9 }, { x: sx - f * 28, y: gy - 6 }, { x: sx - f * 34, y: gy }]), true);
+        const fl = 0.5 + 0.5 * Math.sin(time * 0.025 + w.wx);
+        g.fillStyle(C.fire, 0.7 + 0.3 * fl); g.fillCircle(sx - f * 4, gy - 26, 7 + fl * 4);
+        g.fillStyle(C.fireCore, 0.8); g.fillCircle(sx - f * 4, gy - 24, 4 + fl * 2);
+        continue;
+      }
       g.fillStyle(C.wreck, 1);
       if (w.kind === 'tank') {
         g.fillRect(sx - w.w / 2, gy - w.h * 0.55, w.w, w.h * 0.55);

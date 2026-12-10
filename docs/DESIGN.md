@@ -301,6 +301,7 @@ tests/           # Vitest unit tests
 | t37 | Houses: solid base, walls stop bullets, inside soldiers only notice you inside | Built |
 | t38 | A two-story building in every level | Built |
 | t39 | Timed headshots with a meter; bodies knock props over | Built |
+| t40 | Real rounds in the dogfights; close planes that whizz past and crash | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -393,6 +394,18 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
 - Any soldier who dies next to furniture knocks it over (tables, chairs, crates, jerry cans,
   pots, racks, radios, lockers, cots) away from him; it rotates about its bottom corner and
   settles with a small bounce.
+
+## t40 — Real rounds and crashing planes
+- Far dogfights (attack run and ground-assault sky) fire real rounds instead of instant flash
+  lines: 4–6 per burst, a short glowing streak travelling at `BATTLE.roundSpeed`, a muzzle spark
+  per round, a spark where they hit. When a burst is a kill, the target catches fire when the
+  rounds reach it.
+- Ground assault: every `NEAR_JETS.everyMin–everyMax` s a big close plane crosses the screen
+  fast (speed lines). `crashChance` of them are burning and dive to a spot on screen (clear of
+  you and the buildings) and crash: big fireball with a shockwave ring, dirt and debris, smoke,
+  screen shake, a scorched crater, a burning patch that burns enemies, and a charred wreck nose-
+  down in the dirt that keeps burning. Within `hurtRadius` it costs you 1 heart and kills
+  enemies outside buildings.
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

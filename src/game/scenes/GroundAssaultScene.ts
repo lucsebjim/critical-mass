@@ -18,13 +18,14 @@ import { debugInfo } from '../../state/debugInfo';
 import { gameUi } from '../../state/gameUi';
 import {
   BUILDINGS, FOE_AI, FOES, GROUND, ITEMS, KIT, RIDES, SCORE, SOLDIER_ANIM, STEALTH, TUNING, type FoeKind, type FoeStats, type GunStats,
-  HEADSHOT,
+  HEADSHOT, NEAR_JETS,
 } from '../../state/tuning';
 import { createRng, type Rng } from '../../state/rng';
 import { segRect } from '../../state/geom';
 import { armory, gunDef, gunStats, gunTier, startingLoadout, SLOT_COUNT, type GunId } from '../../state/armory';
 import { earnLevelAchievement, progress } from '../../state/progress';
 import { drawJet } from '../models/Vehicles';
+import { ALLY_JET } from '../theme/factions';
 import { playerJet } from '../theme/loadoutTheme';
 import { foeRoster, foeTier } from '../../state/foes';
 import { settings, haptic } from '../../state/settings';
@@ -134,6 +135,9 @@ interface Throwable {
 interface Smoke { x: number; y: number; t: number; seed: number }
 interface Scorch { x: number; w: number; t: number }
 interface Fire { x: number; w: number; t: number; tick: number }
+
+/** t40: a close plane: whizzes past, or comes down burning and crashes ahead of you. */
+interface NearJet { x: number; y: number; vx: number; vy: number; side: 'blue' | 'red'; crash: boolean; smokeT: number }
 interface Drop { x: number; y: number; vx: number; vy: number; rot: number; vr: number; gun: GunId; face: 1 | -1; t: number; rest: boolean }
 
 interface GunState { id: GunId; ammo: number; reloadT: number }
@@ -178,6 +182,9 @@ export class GroundAssaultScene extends Phaser.Scene {
   private bullets: Bullet[] = [];
   private throwables: Throwable[] = [];
   private fires: Fire[] = [];
+  private nearJets: NearJet[] = [];
+  private nearT = 5;
+  private nearGfx!: Phaser.GameObjects.Graphics;
   private drops: Drop[] = [];
   private casings: Casing[] = [];
   private allies: Ally[] = [];
@@ -264,6 +271,7 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   init(data: Partial<SceneData>): void {
     this.launchIndex = data.launchIndex ?? 0;
+    this.nearJets = []; this.nearT = NEAR_JETS.everyMin * 0.6;
     this.bullets = []; this.throwables = []; this.fires = []; this.drops = []; this.casings = []; this.allies = [];
     const jet = progress.loadout.jet;
     this.ride = jet === 'chinook' ? 'chinook' : jet === 'ufo' ? 'ufo' : 'jet';
@@ -316,6 +324,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.facadeGfx = this.add.graphics().setDepth(2.7);
     this.bulletGfx = this.add.graphics().setDepth(3);
     this.fxGfx     = this.add.graphics().setDepth(4);
+    this.nearGfx   = this.add.graphics().setDepth(4.2);
     this.fx = new Effects(this.fxGfx, (wx) => this.groundY(wx), createRng(missionState.seed + 77), () => undefined, this.biome.enemyJet);
 
     // Carried guns, each with a full magazine; you always start with the Service Pistol in hand.
@@ -589,6 +598,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.time0 = time;
     this.syncUi(wheel);
     this.render(time);
+    this.drawNearJets(this.camX, time);
     debugInfo.fps = Math.round(this.game.loop.actualFps);
   }
 
@@ -606,7 +616,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (this.state === 'down' || this.state === 'won') {
       this.endT += dt;
       this.vy += GROUND.gravity * dt; this.py = Math.min(this.py + this.vy * dt, this.supportY(this.px, this.py));
-      this.stepEnemies(dt); this.stepBullets(dt); this.stepThrowables(dt); this.stepDrops(dt); this.stepProps(dt);
+      this.stepEnemies(dt); this.stepBullets(dt); this.stepThrowables(dt); this.stepDrops(dt); this.stepProps(dt); this.stepNearJets(dt);
       if (this.playerRag) this.playerRag.step(dt, this.ragWorld());
       return;
     }
@@ -648,7 +658,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.checkKick();
     this.stepBullets(dt);
     this.stepThrowables(dt);
-    this.stepDrops(dt); this.stepProps(dt);
+    this.stepDrops(dt); this.stepProps(dt); this.stepNearJets(dt);
     this.stepCasings(dt);
 
     // Building fronts fade out while you're inside.
@@ -1532,6 +1542,82 @@ export class GroundAssaultScene extends Phaser.Scene {
       if (!t || t.rest) continue;
       t.v += 14 * dt; t.a += t.v * dt;
       if (t.a >= Math.PI / 2) { t.a = Math.PI / 2; if (t.v > 3) { t.v *= -0.25; } else { t.rest = true; } }
+    }
+  }
+
+  // ── Close planes (t40) ───────────────────────────────────────────────────
+
+  private stepNearJets(dt: number): void {
+    this.nearT -= dt;
+    if (this.nearT <= 0 && this.state === 'live') {
+      this.nearT = NEAR_JETS.everyMin + this.rng.next() * (NEAR_JETS.everyMax - NEAR_JETS.everyMin);
+      this.spawnNearJet();
+    }
+    for (const j of this.nearJets) {
+      if (j.crash) j.vy += NEAR_JETS.gravity * dt;
+      j.x += j.vx * dt; j.y += j.vy * dt;
+      j.smokeT -= dt;
+      if (j.crash && j.smokeT <= 0) { j.smokeT = 0.035; this.fx.smokePuff(j.x - Math.sign(j.vx) * 30, j.y, 11); }
+      if (j.crash && j.y >= this.groundY(j.x) - 6) this.crashNearJet(j);
+    }
+    this.nearJets = this.nearJets.filter(j => j.y < 9999 && j.x > this.camX - 400 && j.x < this.camX + W + 400);
+  }
+
+  private spawnNearJet(): void {
+    const dir = this.rng.chance(0.5) ? 1 : -1;
+    const x = dir > 0 ? this.camX - 160 : this.camX + W + 160;
+    const y = 130 + this.rng.next() * 130;
+    const vx = dir * (NEAR_JETS.speedMin + this.rng.next() * (NEAR_JETS.speedMax - NEAR_JETS.speedMin));
+    const j: NearJet = { x, y, vx, vy: (this.rng.next() - 0.5) * 60, side: this.rng.chance(0.5) ? 'blue' : 'red', crash: false, smokeT: 0 };
+    if (this.rng.chance(NEAR_JETS.crashChance)) {
+      // Pick a spot on screen, clear of you and the buildings, and dive so it lands right there.
+      for (let k = 0; k < 8; k++) {
+        const cx = this.camX + 260 + this.rng.next() * (W - 520);
+        if (Math.abs(cx - this.px) < NEAR_JETS.minDistToPlayer || Math.sign(cx - x) !== dir) continue;
+        if (this.buildings.some(b => cx > b.x - 80 && cx < b.x + b.w + 80)) continue;
+        const T = (cx - x) / vx, gy = this.groundY(cx);
+        j.vy = (gy - y - 0.5 * NEAR_JETS.gravity * T * T) / T;
+        j.crash = true;
+        break;
+      }
+    }
+    this.nearJets.push(j);
+  }
+
+  private crashNearJet(j: NearJet): void {
+    const gy = this.groundY(j.x);
+    j.y = 99999; // removed next filter
+    this.fx.explosion(j.x, gy - 10, NEAR_JETS.blast, 22, true, true);
+    for (let k = 0; k < 4; k++) this.fx.smokePuff(j.x + (this.rng.next() - 0.5) * 120, gy - 30, 18, k * 0.2);
+    this.fx.wreck(j.x, 'plane', 90, 40, j.vx > 0 ? 1 : -1, j.side === 'blue' ? ALLY_JET : this.biome.enemyJet);
+    this.scorches.push({ x: j.x, w: 200, t: GROUND.scorchSecs * 2 });
+    this.fires.push({ x: j.x, w: NEAR_JETS.burnWidth, t: NEAR_JETS.burnSecs, tick: 0 });
+    playExplosion(90);
+    if (!settings.reducedFlashing) this.cameras.main.shake(380, 0.012);
+    if (this.playerOk() && Math.abs(this.px - j.x) < NEAR_JETS.hurtRadius) this.hitPlayer(1);
+    for (const e of this.enemies) if (e.hp > 0 && Math.abs(e.x - j.x) < NEAR_JETS.hurtRadius && this.spaceOf(e.x) < 0) {
+      this.damageEnemy(e, e.hp, j.x, true, { vx: Math.sign(e.x - j.x || 1) * 420, vy: -380 });
+    }
+  }
+
+  private drawNearJets(cx: number, time: number): void {
+    const g = this.nearGfx;
+    g.clear();
+    for (const j of this.nearJets) {
+      const f = j.vx > 0 ? 1 : -1, ang = Math.atan2(j.vy, Math.abs(j.vx));
+      const sx = j.x - cx;
+      // Speed lines behind a clean pass; fire streaming off a burning one.
+      if (!j.crash) {
+        g.lineStyle(2, 0xffffff, 0.18);
+        for (let k = 0; k < 3; k++) g.lineBetween(sx - f * (60 + k * 30), j.y - 8 + k * 8, sx - f * (140 + k * 40), j.y - 8 + k * 8);
+      } else {
+        const fl = 0.6 + 0.4 * Math.sin(time * 0.05);
+        g.fillStyle(0xff7a1a, 0.75); g.fillCircle(sx - f * 34, j.y - 2, 12 * fl + 6);
+        g.fillStyle(0xffe08a, 0.9); g.fillCircle(sx - f * 30, j.y - 2, 6 * fl + 3);
+      }
+      drawJet(g, sx, j.y, j.side === 'blue' ? ALLY_JET : this.biome.enemyJet, {
+        facing: f, rot: f * ang, scale: NEAR_JETS.scale, thrust: j.crash ? 0.2 : 1, time,
+      });
     }
   }
 
