@@ -122,7 +122,8 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   `src/ui/hudTheme.ts` and use `ACCENT` / `LABEL_COLOR`, not hard-coded colours.
 - **t33:** three different building shapes per level and fixed stairs (see DESIGN "t33").
   Tutorial "Stealth and buildings" page has the stairs line. t31, t32, t33 are stacked branches
-  (t32 on t31, t33 on t32), built while Lucas was away; not pushed until he says so.
+  (t32 on t31, t33 on t32), built while Lucas was away.
+- t31–t35 merged to main on Dec 10 (fast-forward, main = t35).
 - **t34:** menu themed per level with animated button effects (see DESIGN "t34"). New menu
   buttons: use `MenuButton`, or add `className="cm-btn"` plus a `<span className="cm-fx" />` child.
   Menu colours must use ACCENT / GLOW from menuKit (CSS variables), not hex with alpha suffixes.

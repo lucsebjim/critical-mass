@@ -292,11 +292,11 @@ tests/           # Vitest unit tests
 | t27 | Building looks: per-biome houses and bases (desert: 2-story domed sand-brick houses), stairs, detailed military-occupied interiors | Done |
 | t28 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Done |
 | t29 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Done |
-| t31 | Shading on soldiers and aircraft | Built |
-| t32 | HUD themed per level | Built |
-| t33 | Different building shapes per level, stairs fixed | Built |
-| t34 | Menu themed per level with animated buttons | Built |
-| t35 | Decorations around the menu buttons | Built |
+| t31 | Shading on soldiers and aircraft | Done |
+| t32 | HUD themed per level | Done |
+| t33 | Different building shapes per level, stairs fixed | Done |
+| t34 | Menu themed per level with animated buttons | Done |
+| t35 | Decorations around the menu buttons | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
