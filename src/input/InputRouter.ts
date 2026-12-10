@@ -44,6 +44,16 @@ class InputRouterSingleton {
   private itemLatch = false;
   /** Set by tapping the on-screen pause button (touch); read once. */
   private pauseLatch = false;
+  /**
+   * t36: a key went down since the last read. A quick tap can go down and up between two reads,
+   * so the held state alone would miss it; the latch makes sure every press is seen once.
+   */
+  private pressLatch = { fire: false, action: false, interact: false, item: false };
+
+  /** A key/button went down (called from the device event, not the per-frame poll). */
+  press(kind: 'fire' | 'action' | 'interact' | 'item'): void {
+    this.pressLatch[kind] = true;
+  }
 
   /** The player tapped the on-screen pause button (touch): toggle pause. */
   tapPause(): void {
@@ -77,16 +87,18 @@ class InputRouterSingleton {
     this.tapLatch = false;
     this.itemLatch = false;
     this.pauseLatch = false;
+    const L = this.pressLatch;
+    this.pressLatch = { fire: false, action: false, interact: false, item: false };
     return {
       moveX: clamp(this.kb.moveX + this.touch.moveX + this.pad.moveX, -1, 1),
       moveY: clamp(this.kb.moveY + this.touch.moveY + this.pad.moveY, -1, 1),
-      fire: this.kb.fire || this.touch.fire || this.pad.fire,
-      action: this.kb.action || this.touch.action || this.pad.action,
+      fire: L.fire || this.kb.fire || this.touch.fire || this.pad.fire,
+      action: L.action || this.kb.action || this.touch.action || this.pad.action,
       pause: pauseTap || this.kb.pause || this.touch.pause || this.pad.pause,
       inventory: this.kb.inventory || this.touch.inventory || this.pad.inventory,
       slot: this.kb.slot || this.touch.slot || this.pad.slot,
-      interact: tap || this.kb.interact || this.touch.interact || this.pad.interact,
-      item: this.kb.item || this.touch.item || this.pad.item,
+      interact: tap || L.interact || this.kb.interact || this.touch.interact || this.pad.interact,
+      item: L.item || this.kb.item || this.touch.item || this.pad.item,
       itemNext: nextTap || this.kb.itemNext || this.touch.itemNext || this.pad.itemNext,
     };
   }

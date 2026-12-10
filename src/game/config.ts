@@ -44,6 +44,9 @@ export function getGameConfig(): Phaser.Types.Core.GameConfig {
       // BootScene auto-starts first; it generates placeholder textures then
       // routes to MapScene or DebugScene (?debug=1).
       BootScene,
+      // t36: input is read first in each frame, so stage scenes see this frame's keys (it draws
+      // nothing, so its place in the list doesn't change what's on top).
+      InputScene,
       MenuScene,
       MapScene,
       DebugScene,
@@ -53,7 +56,6 @@ export function getGameConfig(): Phaser.Types.Core.GameConfig {
       GameOverScene,
       // Persistent parallel scenes (launched once, never stopped by scene.start).
       HudScene,
-      InputScene,
       DebugOverlayScene,
     ],
   };

@@ -99,7 +99,6 @@ export const PANEL: CSSProperties = {
   border: 'var(--hud-border)',
   borderRadius: 'var(--hud-radius)' as unknown as number,
   boxShadow: 'var(--hud-shadow)',
-  backdropFilter: 'blur(4px)',
 };
 
 export const ACCENT = 'var(--hud-accent)';

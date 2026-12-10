@@ -297,6 +297,7 @@ tests/           # Vitest unit tests
 | t33 | Different building shapes per level, stairs fixed | Done |
 | t34 | Menu themed per level with animated buttons | Done |
 | t35 | Decorations around the menu buttons | Done |
+| t36 | Fix missed / late Space, bomb and hangar presses | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -353,6 +354,17 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   blows sideways, a small cactus at the corner. Cold Front: rain dripping off the bottom edge.
   Far Side: an antenna with a blinking light pops up, plus a glowing ring.
 - The title menu's button gap went from 14 to 24 px to make room.
+
+## t36 — Input fix (missed or late presses)
+- Cause 1: Hangar and Attack Run worked out "just pressed" once per drawn frame but only use it
+  inside fixed 60 Hz steps. On 120 Hz screens about half the frames run no step, so the press was
+  thrown away (bombs, door, launch felt dead or late). Now a press is kept until a step uses it.
+  Ground Assault carries presses the same way.
+- Cause 2: a quick tap could go down and up between two polls. `InputRouter.press()` latches key
+  down events (Space, Shift/K/X, T, J) so every tap is seen once (tests/input.test.ts).
+- `InputScene` now updates first each frame (second in the scene list) so stages read this
+  frame's keys, not last frame's.
+- HUD panels no longer use a backdrop blur (costly on phones; the panels are nearly opaque).
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

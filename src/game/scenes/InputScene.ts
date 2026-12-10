@@ -57,6 +57,11 @@ export class InputScene extends Phaser.Scene {
     this.keyT     = kb.addKey(T);
     this.keyQ     = kb.addKey(Q);
     this.keySlots = [ONE, TWO, THREE, FOUR].map(k => kb.addKey(k));
+    // t36: catch taps that go down and up between two frames.
+    this.keySpace.on('down', () => InputRouter.press('fire'));
+    for (const k of [this.keyShift, this.keyK, this.keyX]) k.on('down', () => InputRouter.press('action'));
+    this.keyT.on('down', () => InputRouter.press('interact'));
+    this.keyJ.on('down', () => InputRouter.press('item'));
   }
 
   update(): void {

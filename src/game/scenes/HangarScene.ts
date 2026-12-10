@@ -75,6 +75,9 @@ export class HangarScene extends Phaser.Scene {
 
   // ── Fixed-step accumulator ───────────────────────────────────────────────
   private accumulator = 0;
+  /** t36: presses not yet seen by a fixed step. */
+  private pendActionJustPressed = false;
+  private pendFireJustPressed = false;
 
   // ── Input edge-detection ─────────────────────────────────────────────────
   private prevAction = false;
@@ -127,6 +130,7 @@ export class HangarScene extends Phaser.Scene {
     this.accumulator = 0;
     this.prevAction  = false;
     this.prevFire    = false;
+    this.pendActionJustPressed = false; this.pendFireJustPressed = false;
   }
 
   create(): void {
@@ -208,9 +212,12 @@ export class HangarScene extends Phaser.Scene {
     this.prevFire   = input.fire;
 
     // Fixed-step physics loop.
+    // t36: a press waits for the next fixed step (a fast screen can draw frames with no step).
+    this.pendActionJustPressed ||= actionJustPressed; this.pendFireJustPressed ||= fireJustPressed;
     this.accumulator += delta * 0.001;
     while (this.accumulator >= FIXED_DT) {
-      this.fixedStep(FIXED_DT, input.moveX, input.moveY, actionJustPressed, fireJustPressed);
+      this.fixedStep(FIXED_DT, input.moveX, input.moveY, this.pendActionJustPressed, this.pendFireJustPressed);
+      this.pendActionJustPressed = false; this.pendFireJustPressed = false; // used by the first step only
       this.accumulator -= FIXED_DT;
     }
 

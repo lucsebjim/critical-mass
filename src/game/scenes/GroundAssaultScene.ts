@@ -184,6 +184,8 @@ export class GroundAssaultScene extends Phaser.Scene {
   private bunkerX = 0;
   private camX = 0;
   private accumulator = 0;
+  /** t36: button presses waiting for the next fixed step. */
+  private carry = { fire: false, action: false, interact: false, item: false };
   private time0 = 0;
   private simT = 0;
 
@@ -275,6 +277,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.itemOrder = tools.map(t => t.id);
     this.itemSel = this.itemOrder[0] ?? 'frag'; this.itemCd = 0; this.aimT = null; this.throwPow = 1;
     this.smokes = []; this.scorches = []; this.playerRag = null;
+    this.carry = { fire: false, action: false, interact: false, item: false };
     this.prevFire = true; this.prevAction = true; this.prevUp = true; this.prevWheel = false; this.prevItem = true;
     gameUi.hull = this.hits; gameUi.hullMax = this.maxHits; gameUi.hullLabel = 'Health';
     gameUi.interactPrompt = null;
@@ -564,8 +567,12 @@ export class GroundAssaultScene extends Phaser.Scene {
 
     const scale = wheel ? GROUND.wheelTimeScale : 1;
     this.accumulator += delta * 0.001 * scale;
+    // t36: a tap read in a frame with no fixed step is carried to the next step instead of lost.
+    const c = this.carry;
+    c.fire ||= input.fire; c.action ||= input.action; c.interact ||= input.interact; c.item ||= input.item;
     while (this.accumulator >= FIXED_DT) {
-      this.step(FIXED_DT, wheel ? 0 : input.moveX, wheel ? 0 : input.moveY, input.fire && !wheel, input.action && !wheel, input.interact && !wheel, input.item && !wheel);
+      this.step(FIXED_DT, wheel ? 0 : input.moveX, wheel ? 0 : input.moveY, (c.fire || input.fire) && !wheel, (c.action || input.action) && !wheel, (c.interact || input.interact) && !wheel, (c.item || input.item) && !wheel);
+      c.fire = c.action = c.interact = c.item = false;
       this.fx.update(FIXED_DT, this.camX);
       this.skyBattle.updateSky(FIXED_DT);
       this.accumulator -= FIXED_DT;

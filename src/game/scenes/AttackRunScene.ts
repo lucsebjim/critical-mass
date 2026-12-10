@@ -199,6 +199,9 @@ export class AttackRunScene extends Phaser.Scene {
   private prevFire   = false;
   private prevAction = false;
   private accumulator = 0;
+  /** t36: presses not yet seen by a fixed step. */
+  private pendFireJust = false;
+  private pendActionJust = false;
 
   // ── Audio ─────────────────────────────────────────────────────────────────
   private proximityBeep = new ProximityBeep();
@@ -257,6 +260,7 @@ export class AttackRunScene extends Phaser.Scene {
     this.accumulator   = 0;
     this.prevFire      = false;
     this.prevAction    = false;
+    this.pendFireJust = false; this.pendActionJust = false;
     this.bombs         = [];
     this.bombReloadTimer = 0;
     this.engineSound.stop();
@@ -417,9 +421,12 @@ export class AttackRunScene extends Phaser.Scene {
     }
 
     // ── Normal game update ────────────────────────────────────────────────────
+    // t36: a press waits for the next fixed step (a fast screen can draw frames with no step).
+    this.pendFireJust ||= fireJust; this.pendActionJust ||= actionJust;
     this.accumulator += delta * 0.001;
     while (this.accumulator >= FIXED_DT) {
-      this.fixedStep(FIXED_DT, input.moveX, input.moveY, fireJust, actionJust);
+      this.fixedStep(FIXED_DT, input.moveX, input.moveY, this.pendFireJust, this.pendActionJust);
+      this.pendFireJust = false; this.pendActionJust = false; // used by the first step only
       this.fx.update(FIXED_DT, this.cameraX); // keeps burning after a crash too
       this.battle.update(FIXED_DT);
       this.accumulator -= FIXED_DT;
