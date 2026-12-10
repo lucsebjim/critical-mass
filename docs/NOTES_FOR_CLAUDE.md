@@ -118,6 +118,8 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   a stash, never pushed. He wants realism and good shading in the existing 2D vector style.
 - **t31:** shading on soldiers and aircraft (see DESIGN "t31"): new `tone()`, `INK`, and
   `Xform.limb / inked / stroke` helpers in `models/shapes.ts`. Use them for any new model art.
+- **t32:** HUD themed per level (see DESIGN "t32"). New HUD panels should spread `PANEL` from
+  `src/ui/hudTheme.ts` and use `ACCENT` / `LABEL_COLOR`, not hard-coded colours.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

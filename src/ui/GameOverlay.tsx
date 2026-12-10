@@ -3,6 +3,7 @@ import { TouchControlLabels } from './TouchControlLabels';
 import { PauseOverlay, TouchPauseButton } from './PauseOverlay';
 import { useHudState } from './useHudState';
 import { GameHud } from './GameHud';
+import { hudVars } from './hudTheme';
 import { DebugOverlay } from './DebugOverlay';
 import { HowToPlayCard } from './HowToPlayCard';
 import { MainMenu } from './MainMenu';
@@ -51,7 +52,7 @@ export function GameOverlay() {
         transform: `scale(${scale})`,
       }}>
         {/* Non-interactive HUD elements (hidden behind the title menu) */}
-        <div style={{ pointerEvents: 'none', display: s.screen !== 'game' ? 'none' : undefined }}>
+        <div style={{ pointerEvents: 'none', display: s.screen !== 'game' ? 'none' : undefined, ...hudVars(s.level) }}>
           <GameHud s={s} />
           <DebugOverlay s={s} />
           <HowToPlayCard stage={s.howToPlayStage} />

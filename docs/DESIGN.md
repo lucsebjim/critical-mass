@@ -293,6 +293,7 @@ tests/           # Vitest unit tests
 | t28 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Done |
 | t29 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Done |
 | t31 | Shading on soldiers and aircraft | Built |
+| t32 | HUD themed per level | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -304,6 +305,16 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
 - Jet: lit spine and specular streak, darker belly band, shaded canopy, lit wing and fin leading
   edges, wing-root shadow, extra panel lines. UFO: metal sheen. Chinook: lit roof, dark belly.
 - Pure looks: no gameplay or hitbox change.
+
+## t32 — HUD themed per level
+- `src/ui/hudTheme.ts` holds one theme per level; `GameOverlay` sets its CSS variables
+  (`--hud-bg`, `--hud-border`, `--hud-accent`, …) on the HUD wrapper from `HudState.level`.
+- Panels (`PANEL`), labels, the stage breadcrumb, the cue banner and the result card read them.
+- Cold Front: steel-navy night-scope panels with scan lines and blue corner brackets. Red Dunes:
+  leather-and-brass panels with a hazard stripe and orange accent. Black Bayou: moss-green glass
+  with spore dots and lime accent. White Out: frosted slate with icy rim and frost highlight.
+  Far Side: black sci-fi console with cyan glow and scan lines.
+- Status colours (health, timer, rarity, warnings) are the same in every theme.
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

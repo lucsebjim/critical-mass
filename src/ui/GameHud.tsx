@@ -1,5 +1,6 @@
 import { HudState } from './useHudState';
 import { InteractPrompt, ItemHud, WeaponHud } from './WeaponHud';
+import { ACCENT, ACCENT_GLOW, LABEL_COLOR, PANEL } from './hudTheme';
 
 interface Props {
   s: HudState;
@@ -25,17 +26,9 @@ const SANS = "'Space Grotesk', sans-serif";
 
 const LABEL: React.CSSProperties = {
   fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: 2.5,
-  color: 'rgba(190,210,230,0.7)', textTransform: 'uppercase', display: 'block', lineHeight: 1,
+  color: LABEL_COLOR, textTransform: 'uppercase', display: 'block', lineHeight: 1,
 };
-
-/** Rounded translucent panel used by every HUD readout. */
-const PANEL: React.CSSProperties = {
-  background: 'linear-gradient(180deg, rgba(14,22,34,0.82), rgba(8,13,20,0.72))',
-  border: '1px solid rgba(140,180,220,0.18)',
-  borderRadius: 12,
-  boxShadow: '0 6px 18px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06)',
-  backdropFilter: 'blur(4px)',
-};
+// PANEL (themed per level, t32) comes from hudTheme.
 
 /** Small side-view jet icon for the spare-planes readout. */
 function JetIcon({ dim }: { dim?: boolean }) {
@@ -141,8 +134,8 @@ export function GameHud({ s }: Props) {
           textAlign: 'center', pointerEvents: 'none',
         }}>
           <span style={{
-            fontFamily: SANS, fontSize: 13, color: 'rgba(200,215,230,0.75)', letterSpacing: 1,
-            textShadow: '0 1px 3px rgba(0,0,0,0.8)',
+            fontFamily: SANS, fontSize: 13, fontWeight: 600, color: 'rgba(235,242,250,0.95)', letterSpacing: 1,
+            textShadow: '0 1px 2px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8), 0 0 12px rgba(0,0,0,0.5)',
           }}>
             {s.objective}
           </span>
@@ -154,12 +147,12 @@ export function GameHud({ s }: Props) {
         <div key={s.hudCue} style={{
           position: 'absolute', bottom: 22, left: '50%', transform: 'translateX(-50%)',
           ...PANEL, borderRadius: 999, padding: '8px 26px', whiteSpace: 'nowrap',
-          borderColor: 'rgba(255,220,90,0.35)', animation: 'cm-cue-in 180ms ease-out',
+          borderColor: ACCENT, animation: 'cm-cue-in 180ms ease-out',
           pointerEvents: 'none',
         }}>
           <span style={{
-            fontFamily: SANS, fontSize: 24, fontWeight: 700, letterSpacing: 1.5, color: '#ffe16a',
-            textShadow: '0 0 12px rgba(255,220,80,0.5)',
+            fontFamily: SANS, fontSize: 24, fontWeight: 700, letterSpacing: 1.5, color: ACCENT,
+            textShadow: `0 0 12px ${ACCENT_GLOW}`,
           }}>
             {s.hudCue.replace('[ACTION]', `[${actionLabel(s.device)}]`)}
           </span>

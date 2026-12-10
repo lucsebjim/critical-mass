@@ -20,8 +20,9 @@ export function StageResultCard({ result }: Props) {
       zIndex: 70,
     }}>
       <div style={{
-        background: 'rgba(0,0,0,0.85)',
-        border: '1px solid rgba(80,160,255,0.35)',
+        background: 'var(--hud-bg)',
+        border: 'var(--hud-border)',
+        boxShadow: 'var(--hud-shadow)',
         borderRadius: 6,
         padding: '32px 48px',
         minWidth: 400,
@@ -55,7 +56,7 @@ export function StageResultCard({ result }: Props) {
             fontSize: 16,
             color: '#556677',
             marginTop: 16,
-            borderTop: '1px solid rgba(80,160,255,0.15)',
+            borderTop: '1px solid var(--hud-border-color)',
             paddingTop: 12,
             letterSpacing: 1,
           }}>

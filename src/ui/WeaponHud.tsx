@@ -2,21 +2,17 @@
 // score), credits earned this stage, and the Hold-H weapon wheel (4 slots: up, right, down, left,
 // matching keys 1–4 and the stick direction used to pick one).
 import type { HudState } from './useHudState';
+import { LABEL_COLOR, PANEL } from './hudTheme';
 import { InputRouter } from '../input/InputRouter';
 import { RARITY_COLOR } from '../game/theme/groundAssault';
 
 const MONO = "'JetBrains Mono', monospace";
 const SANS = "'Space Grotesk', sans-serif";
 
-const PANEL: React.CSSProperties = {
-  background: 'linear-gradient(180deg, rgba(14,22,34,0.86), rgba(8,13,20,0.76))',
-  border: '1px solid rgba(140,180,220,0.18)', borderRadius: 12,
-  boxShadow: '0 6px 18px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06)',
-};
 
 const LABEL: React.CSSProperties = {
   fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: 2.5,
-  color: 'rgba(190,210,230,0.7)', textTransform: 'uppercase', lineHeight: 1,
+  color: LABEL_COLOR, textTransform: 'uppercase', lineHeight: 1,
 };
 
 /** Card offsets from the wheel centre for slots 1–4 (up, right, down, left). */
@@ -88,7 +84,7 @@ export function WeaponHud({ s }: { s: HudState }) {
                 transform: `translate(-50%,-50%) scale(${hi ? 1.08 : 1})`, transition: 'transform 90ms',
                 width: 170, padding: '10px 12px', ...PANEL,
                 borderColor: hi ? c : empty ? 'rgba(140,180,220,0.12)' : `${c}55`,
-                boxShadow: hi ? `0 0 22px ${c}88` : PANEL.boxShadow as string,
+                boxShadow: hi ? `0 0 22px ${c}88` : PANEL.boxShadow,
                 opacity: empty ? 0.5 : 1,
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>

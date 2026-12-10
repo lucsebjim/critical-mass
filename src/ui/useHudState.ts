@@ -1,3 +1,4 @@
+import type { LevelId } from '../state/levels';
 import { useState, useEffect } from 'react';
 import { missionState } from '../state/MissionState';
 import { debugInfo } from '../state/debugInfo';
@@ -14,6 +15,8 @@ import {
 
 export interface HudState {
   screen: UiScreen;
+  /** Level being played (t32: picks the HUD theme). */
+  level: LevelId;
   score: number;
   clock: number;
   planes: number;
@@ -64,6 +67,7 @@ export interface HudState {
 function snapshot(): HudState {
   return {
     screen:       gameUi.screen,
+    level:        missionState.level,
     score:        missionState.score,
     clock:        missionState.impactClock,
     planes:       missionState.planes,

@@ -1,4 +1,5 @@
 import { type ProgressStep } from '../state/gameUi';
+import { ACCENT, ACCENT_GLOW, PANEL } from './hudTheme';
 
 interface Props {
   progressStep: ProgressStep | null;
@@ -20,7 +21,7 @@ const STEP_ORDER: ProgressStep[] = ['map', 'hangar', 'attack_run', 'ground'];
 function stepColor(key: ProgressStep, current: ProgressStep): string {
   const ci = STEP_ORDER.indexOf(current);
   const ki = STEP_ORDER.indexOf(key);
-  if (ki === ci) return '#ffcc44'; // current — amber
+  if (ki === ci) return ACCENT; // current — the level theme's accent (t32)
   if (ki < ci) return '#7f95ab';   // completed — dim
   return '#4a5c70';                // future — very dim
 }
@@ -36,9 +37,8 @@ export function ProgressBar({ progressStep, launchNumber, launchSite, endlessSta
     }}>
       {/* Breadcrumb pill: stage dots with the current stage lit */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: 10, padding: '5px 16px', borderRadius: 999,
-        background: 'linear-gradient(180deg, rgba(14,22,34,0.78), rgba(8,13,20,0.66))',
-        border: '1px solid rgba(140,180,220,0.16)', boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+        display: 'flex', alignItems: 'center', gap: 10, padding: '5px 16px',
+        ...PANEL,
       }}>
         {STEPS.map((step, i) => {
           const c = stepColor(step.key, progressStep);
@@ -49,7 +49,7 @@ export function ProgressBar({ progressStep, launchNumber, launchSite, endlessSta
               <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{
                   width: 7, height: 7, borderRadius: '50%', background: c,
-                  boxShadow: cur ? `0 0 8px ${c}` : 'none',
+                  boxShadow: cur ? `0 0 8px ${ACCENT_GLOW}` : 'none',
                 }} />
                 <span style={{ fontFamily: SANS, fontSize: 12, letterSpacing: 1.5, color: c, fontWeight: cur ? 700 : 500 }}>
                   {step.label}
