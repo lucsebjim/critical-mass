@@ -297,12 +297,12 @@ tests/           # Vitest unit tests
 | t33 | Different building shapes per level, stairs fixed | Done |
 | t34 | Menu themed per level with animated buttons | Done |
 | t35 | Decorations around the menu buttons | Done |
-| t36 | Fix missed / late Space, bomb and hangar presses | Built |
-| t37 | Houses: solid base, walls stop bullets, inside soldiers only notice you inside | Built |
-| t38 | A two-story building in every level | Built |
-| t39 | Timed headshots with a meter; bodies knock props over | Built |
-| t40 | Real rounds in the dogfights; close planes that whizz past and crash | Built |
-| t41 | Button animations and polish | Built |
+| t36 | Fix missed / late Space, bomb and hangar presses | Done |
+| t37 | Houses: solid base, walls stop bullets, inside soldiers only notice you inside | Done |
+| t38 | A two-story building in every level | Done |
+| t39 | Timed headshots with a meter; bodies knock props over | Done |
+| t40 | Real rounds in the dogfights; close planes that whizz past and crash | Done |
+| t41 | Button animations and polish | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
