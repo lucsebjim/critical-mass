@@ -235,6 +235,20 @@ export class TouchControls {
       item: this.itemPointerId !== -1,
     });
 
+    // t41: buttons squash while held and spring back with a little overshoot when let go;
+    // a held button also gets a bright rim.
+    const held: [Phaser.GameObjects.Arc, boolean][] = [
+      [this.fireArc, touchFire], [this.actionArc, touchAction],
+      [this.invArc, this.invPointerId !== -1], [this.itemArc, this.itemPointerId !== -1],
+    ];
+    for (const [arc, on] of held) {
+      const d = arc as Phaser.GameObjects.Arc & { __v?: number };
+      const target = on ? 0.86 : 1;
+      d.__v = ((d.__v ?? 0) + (target - arc.scaleX) * 0.35) * 0.62;
+      arc.setScale(arc.scaleX + d.__v);
+      arc.setStrokeStyle(on ? 5 : 2, 0xffffff, on ? 0.9 : 0.35);
+    }
+
     // Fade idle controls.
     const elapsed = this.scene.time.now - this.lastTouchMs;
     const alpha = elapsed > FADE_DELAY_MS ? IDLE_ALPHA : ACTIVE_ALPHA;

@@ -145,7 +145,7 @@ export function GameHud({ s }: Props) {
       {/* ── Stage cue at bottom-centre ──────────────────────────────────── */}
       {s.hudCue && (
         <div key={s.hudCue} style={{
-          position: 'absolute', bottom: 22, left: '50%', transform: 'translateX(-50%)',
+          position: 'absolute', bottom: s.touchLabels ? 100 : 22, left: '50%', transform: 'translateX(-50%)',
           ...PANEL, borderRadius: 999, padding: '8px 26px', whiteSpace: 'nowrap',
           borderColor: ACCENT, animation: 'cm-cue-in 180ms ease-out',
           pointerEvents: 'none',

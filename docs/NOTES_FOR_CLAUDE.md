@@ -136,6 +136,8 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t38:** a two-story building in every level (see DESIGN "t38").
 - **t39:** timed headshots and props that tip over (see DESIGN "t39"); tuning in `HEADSHOT`.
 - **t40:** real dogfight rounds; close planes that whizz past and crash (see DESIGN "t40").
+- **t41:** button animations and polish (see DESIGN "t41"). t36–t41 are stacked branches, each on
+  the previous one.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

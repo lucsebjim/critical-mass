@@ -141,7 +141,7 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
               <div style={{ fontSize: 22, color: '#b9cad8', lineHeight: 1.35 }}>{info.premise}</div>
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 400, flexShrink: 0 }}>
+          <div className="cm-stagger" style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 400, flexShrink: 0 }}>
             <MenuButton primary autoFocus onClick={play}>Play</MenuButton>
             <MenuButton onClick={openLevels}>Select level</MenuButton>
             <MenuButton onClick={() => setPage('inventory')}>Inventory</MenuButton>
@@ -154,7 +154,7 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
 
       {page === 'levels' && (
         <Panel title="Select level" onBack={() => setPage('title')}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 14, marginBottom: 14 }}>
+          <div className="cm-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 14, marginBottom: 14 }}>
             {LEVELS.map((l, i) => {
               const selected = l.id === browse;
               return (

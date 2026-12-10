@@ -58,9 +58,12 @@ export function StageIntroCard({ intro, device }: Props) {
       onClick={dismiss}
     >
       <div style={{
-        background: 'rgba(0,0,0,0.85)',
-        border: '1px solid rgba(80,160,255,0.35)',
-        borderRadius: 6,
+        // t41: themed like the level's HUD, popping in.
+        background: 'var(--hud-bg, rgba(0,0,0,0.85))',
+        border: 'var(--hud-border, 1px solid rgba(80,160,255,0.35))',
+        boxShadow: 'var(--hud-shadow)',
+        borderRadius: 'var(--hud-radius, 6px)',
+        animation: 'cm-card-in 320ms cubic-bezier(.2,1.3,.5,1) both',
         padding: '36px 48px',
         maxWidth: 580,
         width: '100%',
@@ -70,7 +73,7 @@ export function StageIntroCard({ intro, device }: Props) {
           fontFamily: "'Space Grotesk', sans-serif",
           fontSize: 11,
           letterSpacing: 4,
-          color: '#556677',
+          color: 'var(--hud-label, #556677)',
           textTransform: 'uppercase',
           marginBottom: 8,
         }}>
@@ -81,7 +84,8 @@ export function StageIntroCard({ intro, device }: Props) {
           fontFamily: "'Space Grotesk', sans-serif",
           fontSize: 30,
           fontWeight: 700,
-          color: '#88ccff',
+          color: 'var(--hud-accent, #88ccff)',
+          textShadow: '0 0 14px var(--hud-accent-glow, transparent)',
           letterSpacing: 3,
           marginBottom: 16,
         }}>
@@ -98,7 +102,7 @@ export function StageIntroCard({ intro, device }: Props) {
         </div>
 
         <div style={{
-          borderTop: '1px solid rgba(80,160,255,0.2)',
+          borderTop: '1px solid var(--hud-border-color, rgba(80,160,255,0.2))',
           paddingTop: 20,
           marginBottom: 20,
         }}>
@@ -106,7 +110,7 @@ export function StageIntroCard({ intro, device }: Props) {
             <div key={i} style={{
               fontFamily: "'JetBrains Mono', monospace",
               fontSize: 15,
-              color: '#aaaaaa',
+              color: '#d0d8e0',
               marginBottom: 6,
             }}>
               {line}
@@ -117,8 +121,9 @@ export function StageIntroCard({ intro, device }: Props) {
         <div style={{
           fontFamily: "'Space Grotesk', sans-serif",
           fontSize: 12,
-          color: '#334455',
+          color: 'var(--hud-label, #556677)',
           letterSpacing: 1,
+          animation: 'cm-hud-pulse 1.6s ease-in-out infinite',
         }}>
           TAP / SPACE / FIRE TO DISMISS
         </div>

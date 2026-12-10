@@ -80,6 +80,27 @@ export const MENU_CSS = `
 .cm-btn > .cm-fx { z-index: -1; opacity: 0; transition: opacity 260ms ease; overflow: hidden; border-radius: inherit; }
 .cm-btn:hover > .cm-fx, .cm-btn:focus-visible > .cm-fx, .cm-btn:active > .cm-fx { opacity: 1; }
 .cm-btn:hover, .cm-btn:focus-visible { transform: translateY(-2px); box-shadow: 0 0 22px var(--menu-glow); border-color: var(--menu-accent) !important; }
+/* t41: press squash, a light sweep on hover, a ring on click, a breathing Play button, and the
+   title buttons sliding in one after another. */
+.cm-btn:active { transform: translateY(1px) scale(0.96) !important; transition-duration: 60ms; }
+.cm-btn::before, .cm-btn::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; }
+.cm-btn::before {
+  background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.32) 50%, transparent 62%);
+  background-size: 260% 100%; background-position: 160% 0; opacity: 0;
+}
+.cm-btn:hover::before, .cm-btn:focus-visible::before { animation: cm-shine 0.75s ease-out; }
+.cm-btn::after { box-shadow: 0 0 0 0 var(--menu-accent); opacity: 0; }
+.cm-btn:active::after { animation: cm-ring-out 0.45s ease-out; }
+.cm-btn.cm-primary { animation: cm-breathe 2.6s ease-in-out infinite; }
+.cm-stagger > * { animation: cm-in 0.5s cubic-bezier(.2,1.25,.5,1) backwards; }
+.cm-stagger > :nth-child(2) { animation-delay: 0.06s; } .cm-stagger > :nth-child(3) { animation-delay: 0.12s; }
+.cm-stagger > :nth-child(4) { animation-delay: 0.18s; } .cm-stagger > :nth-child(5) { animation-delay: 0.24s; }
+.cm-stagger > :nth-child(6) { animation-delay: 0.30s; }
+@keyframes cm-shine { 0% { opacity: 1; background-position: 160% 0; } 100% { opacity: 1; background-position: -60% 0; } }
+@keyframes cm-ring-out { 0% { opacity: 0.9; box-shadow: 0 0 0 0 var(--menu-accent); } 100% { opacity: 0; box-shadow: 0 0 0 14px var(--menu-accent); } }
+@keyframes cm-breathe { 0%, 100% { box-shadow: 0 0 6px var(--menu-glow); } 50% { box-shadow: 0 0 26px var(--menu-glow), 0 0 2px var(--menu-accent); } }
+@keyframes cm-in { from { opacity: 0; transform: translateX(40px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cm-btn, .cm-btn::before, .cm-btn::after, .cm-stagger > * { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .cm-fx, .cm-fx::before, .cm-fx::after, .cm-deco, .cm-deco::before, .cm-deco::after { animation: none !important; } }
 /* t35: decorations around the outside. Always faintly there; they grow and move on hover. */
 .cm-btn > .cm-deco, .cm-btn > .cm-deco::before, .cm-btn > .cm-deco::after { position: absolute; pointer-events: none; content: ''; }

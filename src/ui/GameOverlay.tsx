@@ -75,7 +75,10 @@ export function GameOverlay() {
         </div>
 
 
-        <StageIntroCard intro={s.stageIntro} device={s.device} />
+        <div style={hudVars(s.level)}>
+          <style>{'@keyframes cm-card-in { from { opacity: 0; transform: scale(0.9) translateY(12px); } to { opacity: 1; transform: none; } }'}</style>
+          <StageIntroCard intro={s.stageIntro} device={s.device} />
+        </div>
         <MainMenu show={inMenu} device={s.device} />
       </div>
     </div>

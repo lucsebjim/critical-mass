@@ -302,6 +302,7 @@ tests/           # Vitest unit tests
 | t38 | A two-story building in every level | Built |
 | t39 | Timed headshots with a meter; bodies knock props over | Built |
 | t40 | Real rounds in the dogfights; close planes that whizz past and crash | Built |
+| t41 | Button animations and polish | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -406,6 +407,15 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   screen shake, a scorched crater, a burning patch that burns enemies, and a charred wreck nose-
   down in the dirt that keeps burning. Within `hurtRadius` it costs you 1 heart and kills
   enemies outside buildings.
+
+## t41 — Button animations and polish
+- Menu buttons: squash when pressed, a light sweep across on hover/focus, a ring that pops out
+  on click, the Play button breathes with the level's glow, and the title buttons and level
+  cards slide in one after another. All off with "reduce motion".
+- Touch buttons in game squash while held, spring back with a small overshoot, and get a bright
+  rim while held.
+- The stage intro card ("HANGAR LAUNCH" etc.) uses the level's HUD theme and pops in.
+- On touch screens the bottom cue banner sits higher so it doesn't cover "drag here to move".
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game
