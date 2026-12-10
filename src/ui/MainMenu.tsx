@@ -7,9 +7,10 @@ import { LEVELS, levelInfo, type LevelId } from '../state/levels';
 import { settings, updateSettings, type Settings } from '../state/settings';
 import type { Difficulty } from '../state/tuning';
 import type { PartSlot } from '../state/progress';
-import { ACCENT, FONT, MONO, MenuButton, Panel, resetBtn } from './menuKit';
+import { ACCENT, GLOW, FONT, MONO, MenuButton, Panel, resetBtn } from './menuKit';
 import { AchievementsPage, InventoryPage, PartsPage } from './LoadoutPages';
 import { TutorialPage } from './TutorialPage';
+import { MENU_CSS, menuVars } from './menuTheme';
 import { GunsPage, StorePage } from './ArmoryPages';
 import { ArmorPage, ToolsPage } from './KitPages';
 import { isTutorialDone, markTutorialDone } from '../state/tutorial';
@@ -109,7 +110,8 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
   const levelNo = LEVELS.findIndex(l => l.id === level) + 1;
 
   return (
-    <div ref={rootRef} style={{
+    <div ref={rootRef} data-menu={page === 'levels' ? browse : level} style={{
+      ...menuVars(page === 'levels' ? browse : level),
       position: 'absolute', inset: 0, zIndex: 120, pointerEvents: 'auto',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       fontFamily: FONT, color: '#dde8f2',
@@ -117,19 +119,20 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
         ? 'linear-gradient(90deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.25) 50%, rgba(0,0,0,0.05) 100%)'
         : 'rgba(0,0,0,0.35)',
     }}>
+      <style>{MENU_CSS}</style>
       {page === 'title' && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', padding: '0 72px', gap: 56 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{
               fontSize: 96, fontWeight: 700, letterSpacing: 8, color: '#ffffff', lineHeight: 1,
-              textShadow: `0 0 40px ${ACCENT}66`, marginBottom: 36,
+              textShadow: `0 0 40px ${GLOW}`, marginBottom: 36,
             }}>
               CRITICAL<br />MASS
             </div>
             {/* The chosen level, shown over its own scenery. */}
             <div style={{
               display: 'inline-block', padding: '18px 24px', borderRadius: 8, maxWidth: 560,
-              background: 'rgba(4,8,14,0.72)', borderLeft: `4px solid ${ACCENT}`,
+              background: 'var(--menu-panel-bg)', borderLeft: `4px solid ${ACCENT}`,
             }}>
               <div style={{ fontFamily: MONO, fontSize: 20, color: ACCENT, letterSpacing: 2 }}>
                 LEVEL {levelNo} · {DIFFICULTIES.find(d => d.id === diff)?.label.toUpperCase()}
@@ -162,15 +165,17 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
                   onClick={() => chooseLevel(l.id)}
                   onFocus={() => setBrowse(l.id)}
                   onMouseEnter={() => setBrowse(l.id)}
+                  className="cm-btn"
                   style={{
                     ...resetBtn, textAlign: 'left', borderRadius: 8, overflow: 'hidden',
                     border: `2px solid ${selected ? ACCENT : 'rgba(255,255,255,0.12)'}`,
-                    background: 'rgba(8,14,22,0.9)',
-                    boxShadow: selected ? `0 0 24px ${ACCENT}55` : 'none',
+                    background: 'var(--menu-btn-bg)',
+                    boxShadow: selected ? `0 0 24px ${GLOW}` : 'none',
                     transform: selected ? 'translateY(-4px)' : 'none',
                     transition: 'transform 120ms, box-shadow 120ms, border-color 120ms',
                   }}
                 >
+                  <span className="cm-fx" aria-hidden="true" />
                   <div style={{ height: 56, background: `linear-gradient(180deg, ${l.preview[0]} 0%, ${l.preview[0]} 55%, ${l.preview[1]} 55%, ${l.preview[1]} 100%)` }} />
                   <div style={{ padding: '10px 14px 12px' }}>
                     <div style={{ fontFamily: MONO, fontSize: 20, color: '#6f879c', marginBottom: 2 }}>LEVEL {i + 1}</div>
@@ -198,11 +203,12 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
           <div style={{ fontSize: 20, letterSpacing: 3, color: '#7f97ad', marginBottom: 10 }}>DIFFICULTY</div>
           <div style={{ display: 'flex', gap: 12, marginBottom: 18 }}>
             {DIFFICULTIES.map(d => (
-              <button key={d.id} data-nav onClick={() => { setDiff(d.id); updateSettings({ lastDifficulty: d.id }); }} style={{
+              <button key={d.id} data-nav className="cm-btn" onClick={() => { setDiff(d.id); updateSettings({ lastDifficulty: d.id }); }} style={{
                 ...resetBtn, flex: 1, padding: '10px 16px', borderRadius: 6, textAlign: 'left',
                 border: `2px solid ${d.id === diff ? ACCENT : 'rgba(255,255,255,0.12)'}`,
-                background: d.id === diff ? 'rgba(136,204,255,0.12)' : 'rgba(8,14,22,0.9)',
+                background: d.id === diff ? 'color-mix(in srgb, var(--menu-accent) 14%, var(--menu-btn-bg))' : 'var(--menu-btn-bg)',
               }}>
+                <span className="cm-fx" aria-hidden="true" />
                 <div style={{ fontSize: 26, fontWeight: 700, color: '#fff' }}>{d.label}</div>
                 <div style={{ fontSize: 20, color: '#9fb2c3' }}>{d.note}</div>
               </button>

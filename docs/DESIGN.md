@@ -295,6 +295,7 @@ tests/           # Vitest unit tests
 | t31 | Shading on soldiers and aircraft | Built |
 | t32 | HUD themed per level | Built |
 | t33 | Different building shapes per level, stairs fixed | Built |
+| t34 | Menu themed per level with animated buttons | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -332,6 +333,16 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
 - Stairs (Red Dunes house): you only step onto them while holding up, so you can walk past and
   under them; hold down to step off. At the top you step up onto the upper floor (`SLAB_STEP`)
   instead of bumping into its edge (that bump was the old "can't get upstairs" bug).
+
+## t34 — Menu themed per level
+- `src/ui/menuTheme.ts`: colours per level as CSS variables on the menu root (`data-menu` =
+  the chosen level, or the one being browsed on the level page, so hovering a level card switches
+  the whole menu to it). `menuKit` ACCENT / GLOW and panels read the variables.
+- Every `MenuButton`, level card and difficulty button has a `.cm-fx` layer that animates on
+  hover, keyboard focus or touch press: Black Bayou = hanging moss swaying over rippling murky
+  water with bubbles; Red Dunes = blowing sand, grains and a sun glare sweep; Cold Front = slanted
+  rain and a lightning flicker; White Out = falling snow and frost on the edges; Far Side =
+  drifting stars, scan lines and a cyan sweep. CSS only; off with "reduce motion".
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

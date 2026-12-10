@@ -1,7 +1,9 @@
 // Shared building blocks for the menu pages (buttons, panels, colours).
 import type { CSSProperties, ReactNode } from 'react';
 
-export const ACCENT = '#88ccff';
+/** Themed per selected level (t34): see menuTheme.ts. */
+export const ACCENT = 'var(--menu-accent, #88ccff)';
+export const GLOW = 'var(--menu-glow, rgba(136,204,255,0.4))';
 export const FONT = "'Space Grotesk', sans-serif";
 export const MONO = "'JetBrains Mono', monospace";
 
@@ -13,14 +15,17 @@ export function MenuButton({ children, onClick, primary, autoFocus, style }: {
   children: ReactNode; onClick: () => void; primary?: boolean; autoFocus?: boolean; style?: CSSProperties;
 }) {
   return (
-    <button data-nav data-autofocus={autoFocus ? '' : undefined} onClick={onClick} style={{
+    <button data-nav data-autofocus={autoFocus ? '' : undefined} onClick={onClick}
+      className={primary ? 'cm-btn cm-primary' : 'cm-btn'} style={{
       ...resetBtn, fontSize: 28, fontWeight: 700, letterSpacing: 4, textTransform: 'uppercase',
       padding: '13px 24px', borderRadius: 6,
-      color: primary ? '#06121e' : '#dde8f2',
-      background: primary ? ACCENT : 'rgba(8,14,22,0.85)',
-      border: `2px solid ${primary ? ACCENT : 'rgba(136,204,255,0.35)'}`,
+      color: primary ? 'var(--menu-ink, #06121e)' : '#eef4fa',
+      background: primary ? ACCENT : 'var(--menu-btn-bg, rgba(8,14,22,0.85))',
+      border: `2px solid ${primary ? ACCENT : 'var(--menu-btn-border, rgba(136,204,255,0.35))'}`,
+      textShadow: primary ? 'none' : '0 1px 3px rgba(0,0,0,0.8)',
       ...style,
     }}>
+      <span className="cm-fx" aria-hidden="true" />
       {children}
     </button>
   );
@@ -30,7 +35,7 @@ export function Panel({ title, children, onBack, narrow }: { title: string; chil
   return (
     <div style={{
       width: narrow ? 760 : 1200, maxHeight: 680, padding: '30px 36px', borderRadius: 10,
-      background: 'rgba(4,8,14,0.82)', border: '1px solid rgba(136,204,255,0.25)',
+      background: 'var(--menu-panel-bg, rgba(4,8,14,0.82))', border: '1px solid var(--menu-panel-border, rgba(136,204,255,0.25))',
     }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 24 }}>
         <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: 3, color: '#fff' }}>{title}</div>

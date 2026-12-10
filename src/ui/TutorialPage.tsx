@@ -128,7 +128,7 @@ const Tank = ({ x }: { x: number }) => (
 const Arrow = ({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: number }) => {
   const a = Math.atan2(y2 - y1, x2 - x1), h = 10;
   return (
-    <g stroke={ACCENT} strokeWidth="4" fill={ACCENT} strokeLinecap="round">
+    <g style={{ stroke: ACCENT, fill: ACCENT }} strokeWidth="4" strokeLinecap="round">
       <line x1={x1} y1={y1} x2={x2} y2={y2} />
       <polygon stroke="none" points={`${x2},${y2} ${x2 - h * Math.cos(a - 0.5)},${y2 - h * Math.sin(a - 0.5)} ${x2 - h * Math.cos(a + 0.5)},${y2 - h * Math.sin(a + 0.5)}`} />
     </g>
@@ -144,7 +144,7 @@ function Art({ kind }: { kind: TutorialSlide['art'] }) {
           const x = 70 + k * 105;
           return <g key={k}>
             {k < 3 && <line x1={x + 22} y1={110} x2={x + 83} y2={110} stroke="rgba(136,204,255,0.5)" strokeWidth="3" strokeDasharray="6 6" />}
-            <circle cx={x} cy={110} r="22" fill="#0b1724" stroke={ACCENT} strokeWidth="3" />
+            <circle cx={x} cy={110} r="22" fill="#0b1724" style={{ stroke: ACCENT }} strokeWidth="3" />
             <text x={x} y={119} textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="24" fontWeight="700" fill="#fff">{k + 1}</text>
             <text x={x} y={152} textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="14" fontWeight="700" letterSpacing="1" fill="#8fb8d8">{MISSION_STEPS[k]}</text>
           </g>;

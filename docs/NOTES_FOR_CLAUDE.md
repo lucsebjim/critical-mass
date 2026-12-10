@@ -123,6 +123,9 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t33:** three different building shapes per level and fixed stairs (see DESIGN "t33").
   Tutorial "Stealth and buildings" page has the stairs line. t31, t32, t33 are stacked branches
   (t32 on t31, t33 on t32), built while Lucas was away; not pushed until he says so.
+- **t34:** menu themed per level with animated button effects (see DESIGN "t34"). New menu
+  buttons: use `MenuButton`, or add `className="cm-btn"` plus a `<span className="cm-fx" />` child.
+  Menu colours must use ACCENT / GLOW from menuKit (CSS variables), not hex with alpha suffixes.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

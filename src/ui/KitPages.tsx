@@ -6,7 +6,7 @@ import {
   type ArmorId, type ToolId,
 } from '../state/soldierKit';
 import { KIT } from '../state/tuning';
-import { ACCENT, MONO, MenuButton, Panel, resetBtn } from './menuKit';
+import { ACCENT, GLOW, MONO, MenuButton, Panel, resetBtn } from './menuKit';
 import { ItemIcon } from './WeaponHud';
 
 
@@ -14,7 +14,7 @@ const card = (on: boolean, dim = false) => ({
   ...resetBtn, textAlign: 'left' as const, borderRadius: 10, padding: '12px 16px',
   background: on ? 'rgba(136,204,255,0.12)' : dim ? 'rgba(8,14,22,0.6)' : 'rgba(8,14,22,0.92)',
   border: `2px solid ${on ? ACCENT : 'rgba(136,204,255,0.25)'}`,
-  boxShadow: on ? `0 0 18px ${ACCENT}44` : 'none',
+  boxShadow: on ? `0 0 18px ${GLOW}` : 'none',
 });
 
 export function CreditsTag() {

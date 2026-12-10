@@ -5,7 +5,7 @@ import { ACHIEVEMENTS, PARTS, equip, isPartUnlocked, partDef, progress, type Par
 import { LEVELS, levelInfo, type LevelId } from '../state/levels';
 import { JET_SKINS } from '../game/theme/loadoutTheme';
 import { PLAYER_JET, type JetPalette } from '../game/theme/factions';
-import { ACCENT, MONO, MenuButton, Panel, resetBtn } from './menuKit';
+import { ACCENT, GLOW, MONO, MenuButton, Panel, resetBtn } from './menuKit';
 import { armory, gunDef, SLOT_COUNT, type GunId } from '../state/armory';
 import { ArmorIcon, kitSummary } from './KitPages';
 import { ItemIcon } from './WeaponHud';
@@ -123,7 +123,7 @@ export function PartsPage({ slot, onBack }: { slot: PartSlot; onBack: () => void
                 ...resetBtn, textAlign: 'left', borderRadius: 10, padding: '14px 16px 16px', position: 'relative',
                 background: open ? 'rgba(8,14,22,0.92)' : 'rgba(8,14,22,0.6)',
                 border: `2px ${open ? 'solid' : 'dashed'} ${on ? ACCENT : focus.id === p.id ? 'rgba(136,204,255,0.6)' : 'rgba(136,204,255,0.2)'}`,
-                boxShadow: on ? `0 0 22px ${ACCENT}44` : 'none',
+                boxShadow: on ? `0 0 22px ${GLOW}` : 'none',
                 cursor: open ? 'pointer' : 'not-allowed',
               }}>
               <div style={{ height: 96, display: 'flex', alignItems: 'center', justifyContent: 'center', filter: open ? 'none' : 'grayscale(1) brightness(0.55)' }}>
