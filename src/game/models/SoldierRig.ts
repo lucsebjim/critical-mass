@@ -249,14 +249,14 @@ export function drawSoldierRig(
   // Far leg and far arm first (darker), then torso, head, gun, near leg and arm.
   const leg = (i: number, shade: number) => {
     const L = s.legs[i];
-    t.line(shade, 2.3, s.hip.x, s.hip.y, L.knee.x, L.knee.y, al);
-    t.line(shade, 2.1, L.knee.x, L.knee.y, L.foot.x, L.foot.y, al);
+    t.limb(shade, 2.3, s.hip.x, s.hip.y, L.knee.x, L.knee.y, al);
+    t.limb(shade, 2.1, L.knee.x, L.knee.y, L.foot.x, L.foot.y, al);
     // Cargo pocket halfway down the thigh, knee pad, laced boot with a heavy sole (t28).
     const mx = (s.hip.x + L.knee.x) / 2, my = (s.hip.y + L.knee.y) / 2;
     t.line(pal.dark, 1.4, mx - 0.1, my - 0.4, mx + 0.15, my + 0.5, 0.35 * al);
     if (i === 0) t.circle(pal.gear, L.knee.x + 0.35, L.knee.y, 0.8, al);
     const bootTop = { x: L.knee.x + (L.foot.x - L.knee.x) * 0.72, y: L.knee.y + (L.foot.y - L.knee.y) * 0.72 };
-    t.line(pal.dark, 2.2, bootTop.x, bootTop.y, L.foot.x, L.foot.y - 0.2, al);
+    t.limb(pal.dark, 2.2, bootTop.x, bootTop.y, L.foot.x, L.foot.y - 0.2, al);
     t.line(pal.dark, 1.6, L.foot.x - 0.5, L.foot.y - 0.35, L.foot.x + 1.5, L.foot.y - 0.35, al);
     t.line(0x14110e, 0.5, L.foot.x - 0.6, L.foot.y + 0.25, L.foot.x + 1.6, L.foot.y + 0.25, al);
   };
@@ -264,8 +264,8 @@ export function drawSoldierRig(
 
   // Far (rear) arm to the grip.
   const rElbow = ik(s.shoulder, s.rearHand, UPPER, FORE, 1);
-  t.line(pal.dark, 1.6, s.shoulder.x - 0.3, s.shoulder.y + 0.2, rElbow.x, rElbow.y, al);
-  t.line(pal.dark, 1.5, rElbow.x, rElbow.y, s.rearHand.x, s.rearHand.y, al);
+  t.limb(pal.dark, 1.6, s.shoulder.x - 0.3, s.shoulder.y + 0.2, rElbow.x, rElbow.y, al);
+  t.limb(pal.dark, 1.5, rElbow.x, rElbow.y, s.rearHand.x, s.rearHand.y, al);
 
   // Torso and pack, leaning with the body.
   const hipW = t.p(s.hip.x, s.hip.y);
@@ -288,8 +288,8 @@ export function drawSoldierRig(
 
   // Near (front) arm.
   const fElbow = ik(s.shoulder, s.frontHand, UPPER, FORE, p.throwT !== null ? -1 : 1);
-  t.line(pal.uniform, 1.8, s.shoulder.x, s.shoulder.y, fElbow.x, fElbow.y, al);
-  t.line(pal.uniform, 1.7, fElbow.x, fElbow.y, s.frontHand.x, s.frontHand.y, al);
+  t.limb(pal.uniform, 1.8, s.shoulder.x, s.shoulder.y, fElbow.x, fElbow.y, al);
+  t.limb(pal.uniform, 1.7, fElbow.x, fElbow.y, s.frontHand.x, s.frontHand.y, al);
   // Gloved hands (bare in a spacesuit you'd see the suit glove: same idea).
   t.circle(pal.headgear === 'spacesuit' ? pal.uniform : pal.dark, s.frontHand.x, s.frontHand.y, 0.62, al);
   t.circle(pal.uniform, fElbow.x, fElbow.y, 0.5, 0.6 * al); // sleeve fold at the elbow

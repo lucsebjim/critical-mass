@@ -113,6 +113,12 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - Tickets t24–t29 were built back to back on stacked branches (each based on the previous one)
   because Lucas asked to keep going; all merged to main in order on Nov 28 (main = t29).
 
+- **t30 (scrapped, Dec 9):** a painted look (dusk palettes, fireflies, painted trees, military
+  camps) and a pixel-art test were both tried and dropped by Lucas. Kept only as local branches /
+  a stash, never pushed. He wants realism and good shading in the existing 2D vector style.
+- **t31:** shading on soldiers and aircraft (see DESIGN "t31"): new `tone()`, `INK`, and
+  `Xform.limb / inked / stroke` helpers in `models/shapes.ts`. Use them for any new model art.
+
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.
 

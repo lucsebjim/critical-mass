@@ -3,7 +3,7 @@
 import type Phaser from 'phaser';
 import type { JetPalette, VehiclePalette } from '../theme/factions';
 import { hash01 } from '../effects/Backdrop';
-import { Xform } from './shapes';
+import { INK, tone, Xform } from './shapes';
 
 export interface JetOpts {
   /** 1 = nose pointing right, -1 = nose pointing left. */
@@ -37,17 +37,28 @@ export function drawJet(g: Phaser.GameObjects.Graphics, x: number, y: number, pa
   // Far-side wing and stabilizer (darker, peeking out above the fuselage).
   t.poly(pal.dark, [[2, -4], [-12, -4], [-20, -10], [-12, -10]]);
 
-  // Vertical tail fin with team marking.
-  t.poly(pal.body, [[-16, -5], [-30, -5], [-37, -23], [-30, -23]]);
+  // Vertical tail fin with team marking (t31: outlined, lit leading edge).
+  t.inked(pal.body, [[-16, -5], [-30, -5], [-37, -23], [-30, -23]], 1, 0.9);
+  t.poly(tone(pal.body, -0.25), [[-24, -5], [-30, -5], [-37, -23], [-33.5, -23]], 0.5);
+  t.line(tone(pal.body, 0.45), 0.9, -16.5, -5.5, -30, -22.5, 0.7);
   t.poly(pal.marking, [[-27, -14], [-33, -14], [-35.5, -21], [-30.5, -21]]);
 
   // Fuselage.
+  const hull: [number, number][] = [
+    [38, 0.5], [28, -2], [16, -5], [0, -6.5], [-22, -6.5], [-32, -5], [-37, -3.5],
+    [-37, 3.5], [-30, 5.5], [-6, 6.5], [12, 6], [26, 3],
+  ];
+  t.stroke(INK, 1.3, hull, 0.6);
   t.poly(pal.body, [
     [38, 0.5], [28, -2], [16, -5], [0, -6.5], [-22, -6.5], [-32, -5], [-37, -3.5],
     [-37, 3.5], [-30, 5.5], [-6, 6.5], [12, 6], [26, 3],
   ]);
-  // Belly shade.
+  // Belly shade, then (t31) a soft mid-tone band and a bright lit spine along the top, so the
+  // fuselage reads as a rounded tube lit from above.
   t.poly(pal.dark, [[-37, 3.5], [-30, 5.5], [-6, 6.5], [12, 6], [26, 3], [20, 2], [-30, 2.5]], 0.55);
+  t.poly(pal.dark, [[-37, 1], [-30, 2.5], [20, 2], [26, 3], [12, 6], [-6, 6.5], [-30, 5.5], [-37, 3.5]], 0.25);
+  t.poly(tone(pal.body, 0.35), [[28, -1.6], [16, -4.4], [0, -5.9], [-22, -5.9], [-32, -4.5], [-32, -3.2], [-22, -4.2], [0, -4.2], [16, -3]], 0.7);
+  t.poly(0xffffff, [[-4, -5.2], [-20, -5.2], [-20, -4.6], [-4, -4.6]], 0.28);
 
   // Camouflage blotches (fixed pattern so the jet doesn't shimmer).
   pal.camo.forEach((c, i) => {
@@ -63,13 +74,18 @@ export function drawJet(g: Phaser.GameObjects.Graphics, x: number, y: number, pa
   t.poly(0x15181c, [[10, 1.5], [2, 1.5], [0, 6], [8, 6]]);
 
   // Canopy with frame and glint.
-  t.poly(pal.canopy, [[22, -4.5], [16, -9.5], [8, -10.5], [2, -6.5]]);
+  t.inked(pal.canopy, [[22, -4.5], [16, -9.5], [8, -10.5], [2, -6.5]], 1, 0.8);
+  t.poly(tone(pal.canopy, -0.45), [[22, -4.5], [14, -7.2], [4, -6.8], [2, -6.5]], 0.6);
   t.line(pal.dark, 1, 9, -10.3, 8, -6.2);
   t.poly(0xffffff, [[16, -8.6], [12, -9.6], [10, -9], [14, -8]], 0.6);
 
   // Main wing (near side, swept back and down).
+  t.stroke(INK, 0.9, [[8, 2.5], [-10, 2.5], [-22, 12], [-14, 12]], 0.55);
   t.poly(pal.dark, [[8, 2.5], [-10, 2.5], [-22, 12], [-14, 12]]);
   t.poly(pal.body, [[6, 2.5], [-9, 2.5], [-19, 10.5], [-13, 10.5]]);
+  t.poly(tone(pal.body, -0.3), [[-2, 2.5], [-9, 2.5], [-19, 10.5], [-16, 10.5]], 0.55);
+  t.line(tone(pal.body, 0.5), 0.8, 6, 2.6, -13, 10.4, 0.75);
+  t.poly(INK, [[8, 2.5], [-10, 2.5], [-8, 4], [6, 4]], 0.25); // shadow where the wing meets the body
   // Horizontal stabilizer.
   t.poly(pal.dark, [[-25, 2], [-34, 2], [-39, 8], [-33, 8]]);
 
@@ -80,6 +96,11 @@ export function drawJet(g: Phaser.GameObjects.Graphics, x: number, y: number, pa
   // Exhaust nozzle and panel line.
   t.rect(0x2a2e33, -40, -3.5, 3.5, 7);
   t.line(pal.dark, 0.8, 14, -5, 14, 6, 0.7);
+  t.line(pal.dark, 0.5, -20, -6, -20, 5.6, 0.45);
+  t.line(pal.dark, 0.5, -2, -6.3, -2, 6.3, 0.35);
+  // Nozzle shading: metal rings.
+  t.line(0x5a6068, 0.6, -38.8, -3.3, -38.8, 3.3, 0.8);
+  t.rect(0x111316, -40, 1.5, 3.5, 2, 0.6);
 }
 
 export interface GroundVehicleOpts {
@@ -198,8 +219,13 @@ function drawUfo(g: Phaser.GameObjects.Graphics, x: number, y: number, pal: JetP
   t.circle(pal.dark, 2, -10, 2.6, 0.85);
   t.ellipse(0xffffff, -3, -12, 4, 2, 0.45);
   // Disc: lower hull, upper hull, rim.
+  t.ellipse(INK, 0, 1, 39.2, 8.2, 0.5);
   t.ellipse(pal.dark, 0, 2, 38, 7);
   t.ellipse(pal.body, 0, -1, 38, 6.5);
+  // t31: brushed-metal sheen across the top of the disc and a shadowed lower rim.
+  t.ellipse(tone(pal.body, 0.4), -4, -3.4, 26, 2.4, 0.6);
+  t.ellipse(0xffffff, -10, -3.8, 10, 0.9, 0.35);
+  t.ellipse(tone(pal.dark, -0.4), 0, 4.2, 30, 2.2, 0.5);
   t.ellipse(pal.dark, 0, -4, 24, 3.5, 0.6);
   t.line(pal.dark, 1, -37, 0.5, 37, 0.5, 0.8);
   // Chasing rim lights.
@@ -231,6 +257,10 @@ export function drawChinook(g: Phaser.GameObjects.Graphics, x: number, y: number
   // Fuselage with a rounded nose and a sloped rear ramp.
   t.poly(pal.dark, [[-40, -7], [30, -7], [38, -4], [40, 2], [36, 9], [-30, 9], [-40, 3]]);
   t.poly(pal.body, [[-39, -6], [30, -6], [37, -3], [38, 2], [35, 7], [-30, 7], [-38, 2]]);
+  // t31: lit roof, shadowed belly.
+  t.poly(tone(pal.body, 0.32), [[-39, -6], [30, -6], [37, -3], [36, -2.6], [30, -4.6], [-38, -4.6]], 0.65);
+  t.poly(tone(pal.body, -0.35), [[-38, 4], [37.5, 4], [35, 7], [-30, 7]], 0.6);
+  t.stroke(INK, 1.1, [[-40, -7], [30, -7], [38, -4], [40, 2], [36, 9], [-30, 9], [-40, 3]], 0.5);
   t.line(pal.dark, 0.6, -38, 1, 36, 1, 0.5);                                  // panel line
   // Cockpit glass and cabin windows.
   t.poly(pal.canopy, [[29, -5], [36, -2.5], [37, 1], [30, 1]], 0.9);
@@ -400,6 +430,11 @@ export function drawJetTopDown(
     t.rect(0x15181c, 2, sgn > 0 ? 6 : -9, 10, 3);
   }
   // Fuselage.
+  const hull: [number, number][] = [
+    [38, 0.5], [28, -2], [16, -5], [0, -6.5], [-22, -6.5], [-32, -5], [-37, -3.5],
+    [-37, 3.5], [-30, 5.5], [-6, 6.5], [12, 6], [26, 3],
+  ];
+  t.stroke(INK, 1.3, hull, 0.6);
   t.poly(pal.body, [[42, 0], [32, -3.5], [16, -6.5], [-30, -6.5], [-37, -4.5], [-37, 4.5], [-30, 6.5], [16, 6.5], [32, 3.5]]);
   t.poly(pal.dark, [[42, 0], [33, -2.2], [33, 2.2]]);
   // Twin fins seen from above.

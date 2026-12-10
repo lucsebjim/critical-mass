@@ -292,8 +292,18 @@ tests/           # Vitest unit tests
 | t27 | Building looks: per-biome houses and bases (desert: 2-story domed sand-brick houses), stairs, detailed military-occupied interiors | Done |
 | t28 | Looks: realistic soldiers, guns and animations, bigger background dogfights, better bullets | Done |
 | t29 | New rides: Chinook (Swamp reward) and UFO (Moon reward) | Done |
+| t31 | Shading on soldiers and aircraft | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
+
+## t31 — Shading on soldiers and aircraft
+- Light comes from above. Limbs are drawn with `Xform.limb`: dark outline, base colour, a lit
+  stripe on the top side and a shadow stripe underneath, so arms and legs look round.
+- Torsos, packs and the jet / helicopter hulls get a thin dark outline (`inked` / `stroke`), a lit
+  top edge, and shadow toward the bottom. Helmets get a dome highlight and a brim shadow.
+- Jet: lit spine and specular streak, darker belly band, shaded canopy, lit wing and fin leading
+  edges, wing-root shadow, extra panel lines. UFO: metal sheen. Chinook: lit roof, dark belly.
+- Pure looks: no gameplay or hitbox change.
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

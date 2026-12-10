@@ -4,18 +4,14 @@
 // guard and a highlight edge, all from the gun's two colours (or the tint).
 import type { GunId } from '../../state/armory';
 import { GUN_LOOK } from '../theme/groundAssault';
-import type { Xform } from './shapes';
+import { tone, type Xform } from './shapes';
 
 /** Muzzle position in local units (bullets start here). */
 export const MUZZLE: Record<GunId, number> = {
   pistol: 6, smg: 9, shotgun: 13, rifle: 12, burst: 11, sniper: 17, lmg: 14, rocket: 12, laser: 13,
 };
 
-/** Mixes a colour toward white (f > 0) or black (f < 0). */
-function shade(c: number, f: number): number {
-  const ch = (v: number) => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f));
-  return (ch((c >> 16) & 255) << 16) | (ch((c >> 8) & 255) << 8) | ch(c & 255);
-}
+const shade = tone;
 
 /** Pistol grip with a trigger guard (origin = the hand). */
 function grip(t: Xform, body: number, dark: number, h = 2.6): void {

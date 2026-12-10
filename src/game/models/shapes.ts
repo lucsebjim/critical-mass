@@ -2,6 +2,15 @@
 import type Phaser from 'phaser';
 import { pts } from '../effects/points';
 
+/** Mixes a colour toward white (f > 0) or black (f < 0). */
+export function tone(c: number, f: number): number {
+  const ch = (v: number) => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f));
+  return (ch((c >> 16) & 255) << 16) | (ch((c >> 8) & 255) << 8) | ch(c & 255);
+}
+
+/** Outline colour used around shaded models (t31). */
+export const INK = 0x0c0b0a;
+
 /** Maps local model coordinates to screen space: translate, optional mirror, rotate, scale. */
 export class Xform {
   private c: number;
@@ -42,6 +51,34 @@ export class Xform {
     const a = this.p(x1, y1), b = this.p(x2, y2);
     this.g.lineStyle(width * this.scale, color, alpha);
     this.g.lineBetween(a.x, a.y, b.x, b.y);
+  }
+
+  /** Closed outline around a polygon (t31: gives shapes a crisp edge). */
+  stroke(color: number, width: number, points: [number, number][], alpha = 1): void {
+    this.g.lineStyle(width * this.scale, color, alpha);
+    this.g.strokePoints(pts(points.map(([x, y]) => this.p(x, y))), true, true);
+  }
+
+  /** Filled polygon with a thin dark outline. */
+  inked(color: number, points: [number, number][], alpha = 1, ink = 0.5): void {
+    this.stroke(INK, ink, points, 0.55 * alpha);
+    this.poly(color, points, alpha);
+  }
+
+  /**
+   * Shaded limb (t31): dark outline, the base colour, then a thin lit stripe on the upper side
+   * (light comes from above) and a shadow stripe underneath, so arms and legs look round.
+   */
+  limb(color: number, width: number, x1: number, y1: number, x2: number, y2: number, alpha = 1): void {
+    this.line(INK, width + 0.55, x1, y1, x2, y2, 0.5 * alpha);
+    this.line(color, width, x1, y1, x2, y2, alpha);
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    // Normal pointing up in local space (y down), so the light side is always on top.
+    let nx = dy / len, ny = -dx / len;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    const o = width * 0.26;
+    this.line(tone(color, 0.32), width * 0.3, x1 + nx * o, y1 + ny * o, x2 + nx * o, y2 + ny * o, 0.75 * alpha);
+    this.line(tone(color, -0.45), width * 0.28, x1 - nx * o, y1 - ny * o, x2 - nx * o, y2 - ny * o, 0.6 * alpha);
   }
 
   /** Ellipse approximated by a polygon (keeps rotation/mirroring correct). */
