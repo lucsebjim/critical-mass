@@ -304,6 +304,7 @@ tests/           # Vitest unit tests
 | t40 | Real rounds in the dogfights; close planes that whizz past and crash | Done |
 | t41 | Button animations and polish | Done |
 | t42 | Sharper rendering (supersampling) | Built |
+| t43 | Background planes: parallax, roll turns, crash behind the hills | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -424,6 +425,15 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   scene's main camera zooms by it on create, so all layout stays in 1280×720 units.
 - `TouchControls` divides pointer coordinates by `RENDER_SCALE`. Any new code reading pointers
   must do the same.
+
+## t43 — Background planes fixed
+- The far sky slides a little against the camera (`BATTLE.skyParallax`), so planes no longer
+  look frozen or move backwards while you run (`BattleLayer.scrollSky`, both scenes).
+- Turning back is a barrel roll (the jet thins edge-on, then shows its other side) instead of
+  an instant mirror flip (`roll`, `squash` in `drawJet` / `Xform`).
+- Shot-down jets keep their speed and drop their nose, burning, then go down behind the hills
+  (`BATTLE.skyCrashY`) with a far-off flash and a smoke column, instead of vanishing mid-air.
+- A dogfight is only retired once every jet in it (wingman too) is off screen or down.
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

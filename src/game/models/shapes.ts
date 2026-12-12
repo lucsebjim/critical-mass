@@ -22,13 +22,15 @@ export class Xform {
     rot = 0,
     private readonly flip = 1,
     private readonly scale = 1,
+    /** t43: squash across the model (a plane mid-roll is seen edge-on). */
+    private readonly squash = 1,
   ) {
     this.c = Math.cos(rot);
     this.s = Math.sin(rot);
   }
 
   p(x: number, y: number): { x: number; y: number } {
-    const lx = x * this.flip * this.scale, ly = y * this.scale;
+    const lx = x * this.flip * this.scale, ly = y * this.scale * this.squash;
     return { x: this.ox + lx * this.c - ly * this.s, y: this.oy + lx * this.s + ly * this.c };
   }
 

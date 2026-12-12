@@ -183,6 +183,8 @@ export class GroundAssaultScene extends Phaser.Scene {
   private throwables: Throwable[] = [];
   private fires: Fire[] = [];
   private nearJets: NearJet[] = [];
+  /** t43: camera x the sky was last scrolled to (parallax). */
+  private skyCamX = 0;
   private nearT = 5;
   private nearGfx!: Phaser.GameObjects.Graphics;
   private drops: Drop[] = [];
@@ -271,7 +273,7 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   init(data: Partial<SceneData>): void {
     this.launchIndex = data.launchIndex ?? 0;
-    this.nearJets = []; this.nearT = NEAR_JETS.everyMin * 0.6;
+    this.nearJets = []; this.nearT = NEAR_JETS.everyMin * 0.6; this.skyCamX = this.camX;
     this.bullets = []; this.throwables = []; this.fires = []; this.drops = []; this.casings = []; this.allies = [];
     const jet = progress.loadout.jet;
     this.ride = jet === 'chinook' ? 'chinook' : jet === 'ufo' ? 'ufo' : 'jet';
@@ -593,6 +595,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       c.fire = c.action = c.interact = c.item = false;
       this.fx.update(FIXED_DT, this.camX);
       this.skyBattle.updateSky(FIXED_DT);
+      this.skyBattle.scrollSky(this.camX - this.skyCamX); this.skyCamX = this.camX;
       this.accumulator -= FIXED_DT;
     }
     this.time0 = time;

@@ -15,6 +15,8 @@ export interface JetOpts {
   thrust?: number;
   /** Game time in ms, for flame flicker. */
   time?: number;
+  /** t43: 0…1 thickness while rolling (1 = side-on, small = edge-on mid-roll). */
+  squash?: number;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface JetOpts {
 export function drawJet(g: Phaser.GameObjects.Graphics, x: number, y: number, pal: JetPalette, o: JetOpts): void {
   if (pal.ufo) { drawUfo(g, x, y, pal, o); return; }
   if (pal.heli) { drawChinook(g, x, y, pal, o); return; }
-  const t = new Xform(g, x, y, o.rot ?? 0, o.facing, o.scale ?? 1);
+  const t = new Xform(g, x, y, o.rot ?? 0, o.facing, o.scale ?? 1, o.squash ?? 1);
   const time = o.time ?? 0;
   const thrust = o.thrust ?? 0;
 

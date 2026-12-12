@@ -64,7 +64,14 @@ interface Tracer { x1: number; y1: number; x2: number; y2: number; life: number;
 interface FarJet {
   side: Side; x: number; y: number; ang: number; alive: boolean;
   fallVy: number; spin: number; smokeT: number; burstT: number;
+  /** t43: −1…1, eases toward the way the nose points, so turning back is a roll, not a flip. */
+  roll?: number;
+  /** t43: crashed behind the hills (removed). */
+  down?: boolean;
 }
+
+/** t43: smoke rising from a plane that went down behind the hills. */
+interface Column { x: number; y: number; t: number; puffT: number }
 interface Pair {
   chaser: FarJet; target: FarJet; wobble: number;
   /** How the target tries to escape. */
@@ -85,6 +92,7 @@ export class BattleLayer {
   private pairs: Pair[] = [];
   private pairRespawn = 0;
   private puffs: Puff[] = [];
+  private columns: Column[] = [];
   private flights: Flight[] = [];
   private flightT = 4;
   private flakT = 1;
@@ -131,6 +139,21 @@ export class BattleLayer {
     return true;
   }
 
+  /**
+   * t43: the camera moved `dx` px. The sky is far away, so it slides a little the other way
+   * (parallax); without this, planes stay pinned to the screen while you run and look frozen.
+   */
+  scrollSky(dx: number): void {
+    // A big jump is a camera reset (scene start / respawn), not movement.
+    if (dx === 0 || Math.abs(dx) > 300) return;
+    const k = -dx * BATTLE.skyParallax;
+    for (const pr of this.pairs) for (const j of [pr.target, pr.chaser, pr.wing]) if (j) j.x += k;
+    for (const f of this.flights) for (const m of f.jets) m.j.x += k;
+    for (const r of this.rounds) r.x += k;
+    for (const p of this.puffs) p.x += k;
+    for (const c of this.columns) c.x += k;
+  }
+
   // ── Simulation ───────────────────────────────────────────────────────────
 
   update(dt: number): void {
@@ -169,6 +192,22 @@ export class BattleLayer {
 
   /** Sky only (dogfights, formations, flak, tracers, smoke). The ground assault uses just this. */
   updateSky(dt: number): void {
+    for (const c of this.columns) {
+      c.t -= dt; c.puffT -= dt;
+      if (c.puffT <= 0 && c.t > 0) {
+        c.puffT = 0.16;
+        const age = BATTLE.skyColumnSecs - c.t;
+        this.puffs.push({ x: c.x + Math.sin(age * 2) * 3, y: c.y - 6 - age * 4, r: 6 + age * 0.8, life: 2.6, max: 2.6, color: FX_PALETTE.smoke });
+      }
+    }
+    this.columns = this.columns.filter(c => c.t > 0);
+    const rollRate = BATTLE.rollRate * dt;
+    const roll = (j: FarJet | null) => {
+      if (!j) return;
+      const want = Math.cos(j.ang) >= 0 ? 1 : -1;
+      j.roll = Phaser.Math.Clamp((j.roll ?? want) + Phaser.Math.Clamp(want - (j.roll ?? want), -rollRate, rollRate), -1, 1);
+    };
+    for (const pr of this.pairs) { roll(pr.target); roll(pr.chaser); roll(pr.wing); }
     this.updateDogfights(dt);
     this.updateRounds(dt);
     this.updateFlights(dt);
@@ -204,11 +243,13 @@ export class BattleLayer {
       g.fillStyle(0xffffff, 0.9); g.fillCircle(r.x, r.y, 1.2);
     }
     const jet = (j: FarJet, scale: number) => {
-      if (j.y > 470) return;
-      const left = Math.cos(j.ang) < 0;
+      if (j.down) return;
+      // t43: which side we see follows the roll, so a turn-around reads as a barrel roll.
+      const r = j.roll ?? (Math.cos(j.ang) >= 0 ? 1 : -1);
+      const left = r < 0;
       drawJet(g, j.x, j.y, j.side === 'blue' ? ALLY_JET : this.redJet, {
         facing: left ? -1 : 1, rot: left ? j.ang - Math.PI : j.ang,
-        scale, thrust: j.alive ? 0.7 : 0, time,
+        scale, thrust: j.alive ? 0.7 : 0, time, squash: Math.max(0.15, Math.abs(r)),
       });
       if (!j.alive) { g.fillStyle(FX_PALETTE.fire, 0.8); g.fillCircle(j.x, j.y, 4 + Math.sin(time * 0.04) * 1.5); }
     };
@@ -465,9 +506,11 @@ export class BattleLayer {
       }
     }
     // Retire pairs that left the screen or crashed; send in new ones after a pause.
-    const gone = (j: FarJet): boolean => j.x < -200 || j.x > W + 200 || j.y > 480;
+    // t43: a pair (wingman included) is only retired once every jet in it is off screen or down,
+    // so nothing vanishes mid-sky.
+    const gone = (j: FarJet | null): boolean => !j || j.down === true || j.x < -200 || j.x > W + 200;
     const before = this.pairs.length;
-    this.pairs = this.pairs.filter(pr => !(gone(pr.target) && gone(pr.chaser)) && !(gone(pr.target) && !pr.target.alive && pr.chaser.x < -150));
+    this.pairs = this.pairs.filter(pr => !(gone(pr.target) && gone(pr.chaser) && gone(pr.wing)));
     if (this.pairs.length < before) this.pairRespawn = BATTLE.farRespawn;
     if (this.pairs.length < BATTLE.dogfightPairs) {
       this.pairRespawn -= dt;
@@ -517,11 +560,22 @@ export class BattleLayer {
 
   private moveJet(j: FarJet, dt: number, sp: number): void {
     if (!j.alive) {
-      // Spin down trailing smoke.
-      j.fallVy += 160 * dt; j.ang += j.spin * dt;
-      j.x += Math.cos(j.ang) * sp * 0.5 * dt; j.y += (Math.sin(j.ang) * sp * 0.3 + j.fallVy) * dt;
+      if (j.down) return;
+      // t43: shot down: keeps its speed, nose drops toward the ground with a slow wobble, burning.
+      const right = Math.cos(j.ang) >= 0;
+      const want = right ? 1.2 : Math.PI - 1.2;
+      j.ang += Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(want - j.ang), -0.9 * dt, 0.9 * dt) + Math.sin(this.time * 7 + j.x) * 0.6 * dt * Math.sign(j.spin);
+      j.fallVy += 60 * dt;
+      j.x += Math.cos(j.ang) * sp * 0.9 * dt; j.y += (Math.sin(j.ang) * sp * 0.9 + j.fallVy) * dt;
       j.smokeT -= dt;
       if (j.smokeT <= 0) { j.smokeT = 0.05; this.puffs.push({ x: j.x, y: j.y, r: 4, life: 1.4, max: 1.4, color: FX_PALETTE.smoke }); }
+      if (j.y > BATTLE.skyCrashY) {
+        // Goes down behind the hills: a far-off flash and a column of smoke.
+        j.down = true;
+        this.puffs.push({ x: j.x, y: j.y, r: 16, life: 0.5, max: 0.5, color: FX_PALETTE.fire });
+        this.puffs.push({ x: j.x, y: j.y - 4, r: 9, life: 0.25, max: 0.25, color: 0xffffff });
+        this.columns.push({ x: j.x, y: j.y, t: BATTLE.skyColumnSecs, puffT: 0 });
+      }
       return;
     }
     j.x += Math.cos(j.ang) * sp * dt; j.y += Math.sin(j.ang) * sp * dt;

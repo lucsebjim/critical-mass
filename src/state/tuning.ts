@@ -359,6 +359,13 @@ export const BATTLE = {
   farJetSpeed: 120,
   farJetTurn: 1.3,
   /** t40: dogfight rounds: speed (px/s), seconds between rounds in a burst, lifetime. */
+  /** t43: how much the far sky slides when the camera moves (0 = pinned to screen, 1 = world). */
+  skyParallax: 0.12,
+  /** t43: a shot-down far jet crashes behind the hills below this screen y; smoke lasts this long. */
+  skyCrashY: 430,
+  skyColumnSecs: 7,
+  /** t43: how fast a far jet rolls over when it turns back (1/s; 2 = a full roll in a second). */
+  rollRate: 2.6,
   roundSpeed: 620,
   roundGap: 0.07,
   roundLife: 0.7,

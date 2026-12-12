@@ -215,6 +215,8 @@ export class AttackRunScene extends Phaser.Scene {
   // ── Visuals ───────────────────────────────────────────────────────────────
   private backdrop!:     Backdrop;
   private battle!:       BattleLayer;
+  /** t43: camera x the sky was last scrolled to (parallax). */
+  private skyCamX = 0;
   private battleSkyGfx!: Phaser.GameObjects.Graphics;
   private battleGfx!:    Phaser.GameObjects.Graphics;
   private biome!:        Biome;
@@ -233,6 +235,7 @@ export class AttackRunScene extends Phaser.Scene {
   init(data: Partial<SceneData>): void {
     this.launchIndex = data.launchIndex ?? 0;
     this.cameraX     = 0;
+    this.skyCamX     = 0;
     this.planeX      = ATTACK_RUN.entryStartX;
     this.planeAlt    = ATTACK_RUN.entryStartAlt;
     this.planeState  = 'flying';
@@ -429,6 +432,7 @@ export class AttackRunScene extends Phaser.Scene {
       this.pendFireJust = false; this.pendActionJust = false; // used by the first step only
       this.fx.update(FIXED_DT, this.cameraX); // keeps burning after a crash too
       this.battle.update(FIXED_DT);
+      this.battle.scrollSky(this.cameraX - this.skyCamX); this.skyCamX = this.cameraX;
       this.accumulator -= FIXED_DT;
     }
 
