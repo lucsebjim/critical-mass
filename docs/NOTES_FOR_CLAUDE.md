@@ -139,6 +139,7 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t41:** button animations and polish (see DESIGN "t41"). t36–t41 are stacked branches, each on
   the previous one.
 - t36–t41 merged to main on Dec 10 (fast-forward, main = t41).
+- **t42:** supersampled rendering (see DESIGN "t42"). Pointer coords ÷ RENDER_SCALE.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

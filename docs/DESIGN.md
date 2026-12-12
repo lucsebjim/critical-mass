@@ -303,6 +303,7 @@ tests/           # Vitest unit tests
 | t39 | Timed headshots with a meter; bodies knock props over | Done |
 | t40 | Real rounds in the dogfights; close planes that whizz past and crash | Done |
 | t41 | Button animations and polish | Done |
+| t42 | Sharper rendering (supersampling) | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -416,6 +417,13 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   rim while held.
 - The stage intro card ("HANGAR LAUNCH" etc.) uses the level's HUD theme and pops in.
 - On touch screens the bottom cue banner sits higher so it doesn't cover "drag here to move".
+
+## t42 — Sharper rendering
+- The canvas is drawn at `RENDER_SCALE` × 1280×720 (`src/game/renderScale.ts`: screen pixel
+  density × how big the game appears, in 0.5 steps, 1–2.5, at most 2 on touch devices). Every
+  scene's main camera zooms by it on create, so all layout stays in 1280×720 units.
+- `TouchControls` divides pointer coordinates by `RENDER_SCALE`. Any new code reading pointers
+  must do the same.
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

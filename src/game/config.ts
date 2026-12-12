@@ -10,6 +10,8 @@ import { HudScene } from './scenes/HudScene';
 import { InputScene } from './scenes/InputScene';
 import { DebugOverlayScene } from './scenes/DebugOverlayScene';
 import { GameOverScene } from './scenes/GameOverScene';
+import { RENDER_SCALE, applyRenderScale } from './renderScale';
+export { RENDER_SCALE } from './renderScale';
 
 export const CANVAS_WIDTH = 1280;
 export const CANVAS_HEIGHT = 720;
@@ -17,10 +19,20 @@ export const CANVAS_HEIGHT = 720;
 export function getGameConfig(): Phaser.Types.Core.GameConfig {
   return {
     type: Phaser.AUTO,
-    width: CANVAS_WIDTH,
-    height: CANVAS_HEIGHT,
+    // t42: drawn at RENDER_SCALE × the 1280×720 layout so it stays sharp on big / high-DPI screens.
+    width: CANVAS_WIDTH * RENDER_SCALE,
+    height: CANVAS_HEIGHT * RENDER_SCALE,
     backgroundColor: '#000000',
     banner: false,
+    callbacks: {
+      // Every scene's camera zooms to the supersampled canvas each time the scene is created.
+      postBoot: (game: Phaser.Game) => {
+        for (const s of game.scene.scenes) {
+          s.sys.events.on(Phaser.Scenes.Events.CREATE, () => applyRenderScale(s));
+          if (s.sys.isActive()) applyRenderScale(s);
+        }
+      },
+    },
     // Vector / smooth rendering: antialias on, pixel-art mode off.
     pixelArt: false,
     roundPixels: false,

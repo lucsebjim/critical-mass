@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { InputRouter } from './InputRouter';
+import { RENDER_SCALE } from '../game/renderScale';
 import { gameUi, type TouchLabels } from '../state/gameUi';
 
 const DEFAULT_LABELS: TouchLabels = { move: 'STEER', fire: 'FIRE', action: 'ACTION' };
@@ -118,7 +119,7 @@ export class TouchControls {
     // Fire button takes priority over joystick in its zone.
     if (
       this.firePointerId === -1 &&
-      dist2d(pointer.x, pointer.y, FIRE_CENTER.x, FIRE_CENTER.y) <= FIRE_TOUCH_RADIUS
+      dist2d((pointer.x / RENDER_SCALE), (pointer.y / RENDER_SCALE), FIRE_CENTER.x, FIRE_CENTER.y) <= FIRE_TOUCH_RADIUS
     ) {
       this.firePointerId = pointer.id;
       return;
@@ -126,7 +127,7 @@ export class TouchControls {
 
     if (
       this.labels.item && this.itemPointerId === -1 &&
-      dist2d(pointer.x, pointer.y, ITEM_CENTER.x, ITEM_CENTER.y) <= ITEM_VISUAL_RADIUS + 18
+      dist2d((pointer.x / RENDER_SCALE), (pointer.y / RENDER_SCALE), ITEM_CENTER.x, ITEM_CENTER.y) <= ITEM_VISUAL_RADIUS + 18
     ) {
       this.itemPointerId = pointer.id;
       return;
@@ -134,7 +135,7 @@ export class TouchControls {
 
     if (
       this.labels.inventory && this.invPointerId === -1 &&
-      dist2d(pointer.x, pointer.y, INVENTORY_CENTER.x, INVENTORY_CENTER.y) <= INVENTORY_VISUAL_RADIUS + 20
+      dist2d((pointer.x / RENDER_SCALE), (pointer.y / RENDER_SCALE), INVENTORY_CENTER.x, INVENTORY_CENTER.y) <= INVENTORY_VISUAL_RADIUS + 20
     ) {
       this.invPointerId = pointer.id;
       return;
@@ -142,19 +143,19 @@ export class TouchControls {
 
     if (
       this.actionPointerId === -1 &&
-      dist2d(pointer.x, pointer.y, ACTION_CENTER.x, ACTION_CENTER.y) <= ACTION_TOUCH_RADIUS
+      dist2d((pointer.x / RENDER_SCALE), (pointer.y / RENDER_SCALE), ACTION_CENTER.x, ACTION_CENTER.y) <= ACTION_TOUCH_RADIUS
     ) {
       this.actionPointerId = pointer.id;
       return;
     }
 
     // Any remaining touch in the left half starts the joystick.
-    if (this.joystickPointerId === -1 && pointer.x < JOYSTICK_ZONE_X) {
+    if (this.joystickPointerId === -1 && (pointer.x / RENDER_SCALE) < JOYSTICK_ZONE_X) {
       this.joystickPointerId = pointer.id;
-      this.joystickOrigin = { x: pointer.x, y: pointer.y };
+      this.joystickOrigin = { x: (pointer.x / RENDER_SCALE), y: (pointer.y / RENDER_SCALE) };
       this.joystickDelta = { x: 0, y: 0 };
-      this.baseArc.setPosition(pointer.x, pointer.y).setVisible(true);
-      this.thumbArc.setPosition(pointer.x, pointer.y).setVisible(true);
+      this.baseArc.setPosition((pointer.x / RENDER_SCALE), (pointer.y / RENDER_SCALE)).setVisible(true);
+      this.thumbArc.setPosition((pointer.x / RENDER_SCALE), (pointer.y / RENDER_SCALE)).setVisible(true);
     }
   };
 
@@ -162,8 +163,8 @@ export class TouchControls {
     if (pointer.id !== this.joystickPointerId) return;
     this.lastTouchMs = this.scene.time.now;
 
-    const dx = pointer.x - this.joystickOrigin.x;
-    const dy = pointer.y - this.joystickOrigin.y;
+    const dx = (pointer.x / RENDER_SCALE) - this.joystickOrigin.x;
+    const dy = (pointer.y / RENDER_SCALE) - this.joystickOrigin.y;
     const len = Math.sqrt(dx * dx + dy * dy);
 
     if (len > JOYSTICK_MAX_DELTA) {
