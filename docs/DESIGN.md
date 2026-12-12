@@ -305,6 +305,7 @@ tests/           # Vitest unit tests
 | t41 | Button animations and polish | Done |
 | t42 | Sharper rendering (supersampling) | Built |
 | t43 | Background planes: parallax, roll turns, crash behind the hills | Built |
+| t44 | Buildings: solid walls, in and out by the doors | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -434,6 +435,21 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
 - Shot-down jets keep their speed and drop their nose, burning, then go down behind the hills
   (`BATTLE.skyCrashY`) with a far-off flash and a smoke column, instead of vanishing mid-air.
 - A dogfight is only retired once every jet in it (wingman too) is off screen or down.
+
+## t44 — Doors, not walls
+- Everyone has a space: `room` = building index, or -1 outdoors (player `room`, `Enemy.room`,
+  `Ally.room`, and every bullet, throwable, fire and dropped gun). Things only meet things in the
+  same space: shots, sight lines, kicks, blasts, fire, bumping into each other.
+- Outdoors, people walk past in front of buildings (drawn on `actorGfx`, above the front walls);
+  people inside are drawn on `roomGfx`, behind the front walls.
+- Walls are solid: inside you're held between them (`BUILDINGS.wallPad`). You go in or out only
+  by a front door: stand at it on the ground floor and press interact (T / X button / tap the
+  pop-up, "Go inside" / "Go outside"). The door shows swung open for a moment
+  (`doorOpen`, `BUILDINGS.doorOpenSecs`). Doors are real doors now (panels, handle); from inside
+  they show daylight and a green EXIT plate. `doorXs()` / `DOOR_W` give their positions.
+- Inside, shots stop at that building's walls and ceiling (`leavesRoom`) and throws bounce off
+  them. Outdoors, buildings never block anything (everyone outside is in front of them).
+- Stairs and upper floors only count for whoever is inside that building.
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

@@ -20,6 +20,7 @@ import type { GunId } from '../../state/armory';
 import { drawGun } from './Guns';
 import { Xform } from './shapes';
 import { pts } from '../effects/points';
+import { BUILDINGS } from '../../state/tuning';
 
 export type PropKind =
   | 'table' | 'chair' | 'console' | 'locker' | 'rack'
@@ -50,6 +51,17 @@ export interface GBuilding {
   props: Prop[];
   upper: Upper | null;
   stairs: Stairs | null;
+  /** t44: seconds each door stays shown open after someone goes through it. */
+  doorOpen?: number[];
+}
+
+/** t44: door width, px. */
+export const DOOR_W = 66;
+
+/** t44: world x of the left edge of each front door (the only way in or out). */
+export function doorXs(b: GBuilding): number[] {
+  const din = curveOf(b.style) > 0 ? (b.style === 'mudhut' ? 70 : 46) : 22;
+  return [b.x + din, b.x + b.w - din - DOOR_W];
 }
 
 export interface BuildingPalette {
@@ -200,6 +212,15 @@ export function drawBuildingBack(
   }
   // Ceiling lamps (and a beam) on each floor.
   const ceilings = b.upper ? [{ c: b.upper.bottom, f: fl }, { c: top, f: b.upper.top }] : [{ c: top, f: fl }];
+  // t44: the doors seen from inside: daylight in the frame, so you can find the way out.
+  for (const [di, dwx] of doorXs(b).entries()) {
+    const dx = dwx - b.x + x, open = (b.doorOpen?.[di] ?? 0) > 0;
+    g.fillStyle(shade(wallCol, 0.3), 1); g.fillRect(dx - 6, fl - BUILDINGS.doorH - 6, DOOR_W + 12, BUILDINGS.doorH + 6);
+    g.fillStyle(open ? 0xfff2c8 : 0xcfe0ea, open ? 0.95 : 0.55); g.fillRect(dx, fl - BUILDINGS.doorH, DOOR_W, BUILDINGS.doorH);
+    g.fillStyle(0xffffff, 0.12); g.fillRect(dx - 20, fl - 4, DOOR_W + 40, 6);
+    g.fillStyle(0x2a1c10, 0.8); g.fillRect(dx + DOOR_W / 2 - 14, fl - BUILDINGS.doorH - 22, 28, 12);  // EXIT plate
+    g.fillStyle(0x7dff9a, 0.9); g.fillRect(dx + DOOR_W / 2 - 11, fl - BUILDINGS.doorH - 20, 22, 8);
+  }
   for (const { c: c0, f } of ceilings) {
     if (!curved) { g.fillStyle(shade(wallCol, 0.25), 1); g.fillRect(x, c0, w, 10); }
     for (let lx = x + 90; lx < x + w - 40; lx += 190) {
@@ -355,14 +376,26 @@ export function drawBuildingFront(g: Phaser.GameObjects.Graphics, b: GBuilding, 
   const al = 1 - b.fade * fadeMax;
   const curved = curveOf(st) > 0;
   const hc = hutColors(st, pal);
-  const din = curved ? (st === 'mudhut' ? 70 : 46) : 22;
-  const doors = [x + din, x + w - din - 66];
+  const doors = doorXs(b).map(d => d - b.x + x);
   const doorShape = (dx: number, a: number, round: boolean) => {
     g.fillStyle(shade(pal.edge, 0.85), a);
     if (round) g.fillRoundedRect(dx - 7, fl - doorH - 8, 80, doorH + 8, { tl: 36, tr: 36, bl: 0, br: 0 });
     else g.fillRect(dx - 6, fl - doorH - 6, 78, doorH + 6);
     g.fillStyle(IN.doorDark, a);
     if (round) g.fillRoundedRect(dx, fl - doorH, 66, doorH, { tl: 30, tr: 30, bl: 0, br: 0 }); else g.fillRect(dx, fl - doorH, 66, doorH);
+    // t44: a real door in the frame: panels and a handle, swung open just after someone used it.
+    const di = doors.indexOf(dx), open = (b.doorOpen?.[di] ?? 0) > 0;
+    const leaf = shade(st === 'dome' || st === 'pod' ? 0xb8bec8 : 0x6a4a30, 1);
+    if (open) {
+      g.fillStyle(0x000000, 0.55 * a); g.fillRect(dx + 4, fl - doorH + (round ? 26 : 4), 58, doorH - (round ? 26 : 4));
+      g.fillStyle(leaf, a); g.fillPoints(pts([{ x: dx, y: fl - doorH + 6 }, { x: dx + 16, y: fl - doorH + 14 }, { x: dx + 16, y: fl - 4 }, { x: dx, y: fl }]), true);
+    } else {
+      g.fillStyle(leaf, a);
+      if (round) g.fillRoundedRect(dx + 3, fl - doorH + 3, 60, doorH - 3, { tl: 28, tr: 28, bl: 0, br: 0 }); else g.fillRect(dx + 3, fl - doorH + 3, 60, doorH - 3);
+      g.lineStyle(2, shade(leaf, 0.7), a);
+      g.strokeRect(dx + 11, fl - doorH + 30, 44, 38); g.strokeRect(dx + 11, fl - doorH + 80, 44, 46);
+      g.fillStyle(0xd8c070, a); g.fillCircle(dx + 52, fl - doorH / 2 + 4, 3.5);
+    }
   };
   const windows = (floorY: number, round: boolean, a: number) => {
     for (let wx = x + 130; wx < x + w - 160; wx += 130) {

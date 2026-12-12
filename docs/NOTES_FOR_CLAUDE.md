@@ -141,6 +141,8 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - t36–t41 merged to main on Dec 10 (fast-forward, main = t41).
 - **t42:** supersampled rendering (see DESIGN "t42"). Pointer coords ÷ RENDER_SCALE.
 - **t43:** background plane fixes (see DESIGN "t43").
+- **t44:** door-only building entry and per-actor rooms (see DESIGN "t44"). Rule: anything new
+  that hits, sees or touches must check `room` equality; never infer "inside" from x alone.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

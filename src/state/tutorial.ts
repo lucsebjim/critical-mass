@@ -68,7 +68,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
       'Enemies only see what is in front of them. Crouch to be much harder to spot.',
       'A yellow mark over an enemy fills while he watches you: get out of sight before it is full.',
       'Shooting is loud: every enemy on screen hears it, except soldiers inside buildings.',
-      'Walls stop bullets. Walk in to see inside: soldiers there only notice you once you enter, then run for the gun rack.',
+      'Buildings have solid walls: walk up to a door and press T (or tap the pop-up) to go in or out. Soldiers inside only notice you once you enter.',
       'Stairs: hold up (W, ↑ or the stick up) to climb them. Walk on to pass by, hold down to step off.',
     ],
   },

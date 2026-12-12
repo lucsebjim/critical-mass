@@ -41,7 +41,7 @@ import { drawGun } from '../models/Guns';
 import { basePose, drawSoldierRig, rigHand, rigHead, rigJoints, rigMuzzle, type SoldierPose } from '../models/SoldierRig';
 import { Ragdoll, type RagdollWorld } from '../models/Ragdoll';
 import {
-  ceilAt, drawBuildingBack, drawBuildingFront, SLAB_T, TIPPABLE, STORY_H, styleHeight, type GBuilding, type Prop, type PropKind, type Upper,
+  ceilAt, doorXs, DOOR_W, drawBuildingBack, drawBuildingFront, SLAB_T, TIPPABLE, STORY_H, styleHeight, type GBuilding, type Prop, type PropKind, type Upper,
 } from '../models/GroundBuildings';
 import { kit, toolLoadout, toolDef } from '../../state/soldierKit';
 import type { SoldierPalette } from '../theme/factions';
@@ -66,7 +66,7 @@ interface SceneData { launchIndex: number }
 type BoxKind = 'crate' | 'sandbag' | 'barrel' | 'slab';
 /** t33: how far below an upper floor's edge you can be and still step onto it (from the stairs). */
 const SLAB_STEP = SLAB_T + 12;
-interface Box { x: number; w: number; top: number; bottom: number; kind: BoxKind; seed: number }
+interface Box { x: number; w: number; top: number; bottom: number; kind: BoxKind; seed: number; /** t44: building it's inside (upper floors), or undefined = outdoors. */ room?: number }
 
 /** Enterable building (t25, styles t27): walk-through, doors at both ends, front wall fades inside. */
 type Building = GBuilding;
@@ -89,6 +89,8 @@ interface Enemy {
   pickT: number;
   /** Upstairs in a two-story house: stands on this floor and stays on it. */
   upper: Upper | null;
+  /** t44: building he's in (he stays there), or -1 outdoors. */
+  room: number;
   st: FoeStats;
   look: SoldierLook;
   x: number; y: number; vx: number; home: number;
@@ -118,6 +120,8 @@ interface Bullet {
   x: number; y: number; vx: number; vy: number; life: number;
   dmg: number; enemy: boolean; gun: GunId | null;
   pierce: boolean; splash: number; hit: Set<Enemy>;
+  /** t44: which space it was fired in (building index, or -1 outdoors). It only meets things there. */
+  room: number;
   /** Where the bullet was last step: hits are tested along the whole path, not just the tip. */
   ox: number; oy: number;
   /** t39: a timed headshot: kills this enemy outright if it hits him. */
@@ -131,14 +135,16 @@ interface Throwable {
   kind: ThrowKind; enemy: boolean;
   x: number; y: number; vx: number; vy: number; rot: number; fuse: number; resting: boolean;
   t: number;
+  /** t44: thrown inside building `room` (bounces off its walls), or -1 outdoors. */
+  room: number;
 }
 interface Smoke { x: number; y: number; t: number; seed: number }
 interface Scorch { x: number; w: number; t: number }
-interface Fire { x: number; w: number; t: number; tick: number }
+interface Fire { x: number; w: number; t: number; tick: number; /** t44: building it burns in, or -1 */ room: number }
 
 /** t40: a close plane: whizzes past, or comes down burning and crashes ahead of you. */
 interface NearJet { x: number; y: number; vx: number; vy: number; side: 'blue' | 'red'; crash: boolean; smokeT: number }
-interface Drop { x: number; y: number; vx: number; vy: number; rot: number; vr: number; gun: GunId; face: 1 | -1; t: number; rest: boolean }
+interface Drop { x: number; y: number; vx: number; vy: number; rot: number; vr: number; gun: GunId; face: 1 | -1; t: number; rest: boolean; room: number }
 
 interface GunState { id: GunId; ammo: number; reloadT: number }
 /** On your side (t29): Chinook teammates who follow and shoot, or UFO aliens who draw fire. */
@@ -149,6 +155,8 @@ interface Ally {
   fireT: number; aim: number; flash: number; recoilT: number;
   walk: number; move: number; slot: number; t: number;
   rag: Ragdoll | null; deadT: number;
+  /** t44: building the teammate is in, or -1 outdoors. */
+  room: number;
 }
 /** Spent shell casing (t28): flies out of the ejection port, bounces once, fades. */
 interface Casing { x: number; y: number; vx: number; vy: number; rot: number; vr: number; t: number; bounced: boolean; big: boolean }
@@ -164,6 +172,8 @@ export class GroundAssaultScene extends Phaser.Scene {
   private skyGfx!: Phaser.GameObjects.Graphics;
   private worldGfx!: Phaser.GameObjects.Graphics;
   private actorGfx!: Phaser.GameObjects.Graphics;
+  /** t44: people inside buildings (drawn behind the front walls). */
+  private roomGfx!: Phaser.GameObjects.Graphics;
   /** Crates and sandbags draw over soldiers, so anyone beside cover is behind it. */
   private coverGfx!: Phaser.GameObjects.Graphics;
   /** Building fronts (and roofs) draw over everyone inside. */
@@ -198,6 +208,10 @@ export class GroundAssaultScene extends Phaser.Scene {
   private accumulator = 0;
   /** t36: button presses waiting for the next fixed step. */
   private carry = { fire: false, action: false, interact: false, item: false };
+  /** t44: building you're in (you go in and out by the doors), or -1 outdoors. */
+  private room = -1;
+  /** Seconds left on the door you just used (it shows open). */
+  private doorAnim: { b: number; d: number; t: number } | null = null;
   private time0 = 0;
   private simT = 0;
 
@@ -274,6 +288,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   init(data: Partial<SceneData>): void {
     this.launchIndex = data.launchIndex ?? 0;
     this.nearJets = []; this.nearT = NEAR_JETS.everyMin * 0.6; this.skyCamX = this.camX;
+    this.room = -1; this.doorAnim = null;
     this.bullets = []; this.throwables = []; this.fires = []; this.drops = []; this.casings = []; this.allies = [];
     const jet = progress.loadout.jet;
     this.ride = jet === 'chinook' ? 'chinook' : jet === 'ufo' ? 'ufo' : 'jet';
@@ -321,9 +336,11 @@ export class GroundAssaultScene extends Phaser.Scene {
       { offset: () => 0, floorY: () => H }, { fill: this.biome.ground.fill, edge: this.biome.ground.surface },
     );
     this.worldGfx  = this.add.graphics().setDepth(1);
+    // t44: inside people → front walls → outside people (they pass in front of buildings) → cover.
+    this.roomGfx   = this.add.graphics().setDepth(1.9);
+    this.facadeGfx = this.add.graphics().setDepth(1.95);
     this.actorGfx  = this.add.graphics().setDepth(2);
     this.coverGfx  = this.add.graphics().setDepth(2.5);
-    this.facadeGfx = this.add.graphics().setDepth(2.7);
     this.bulletGfx = this.add.graphics().setDepth(3);
     this.fxGfx     = this.add.graphics().setDepth(4);
     this.nearGfx   = this.add.graphics().setDepth(4.2);
@@ -348,7 +365,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         const hp = trooper ? RIDES.allyHp : RIDES.alienHp;
         this.allies.push({
           kind: trooper ? 'trooper' : 'alien', x, y: this.groundY(x), vx: 0, face: 1, hp, maxHp: hp, hitT: 0,
-          fireT: 1 + i * 0.4, aim: 0, flash: 0, recoilT: 0, walk: i, move: 0, slot: i, t: i * 0.7, rag: null, deadT: 0,
+          fireT: 1 + i * 0.4, aim: 0, flash: 0, recoilT: 0, walk: i, move: 0, slot: i, t: i * 0.7, rag: null, deadT: 0, room: -1,
         });
       }
     }
@@ -464,7 +481,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const kinds: FoeKind[] = ['rifleman', 'smg', 'shotgun'];
     for (const b of this.buildings) {
       const u = b.upper;
-      if (u) this.boxes.push({ x: u.x, w: u.w, top: u.top, bottom: u.bottom, kind: 'slab', seed: b.seed });
+      if (u) this.boxes.push({ x: u.x, w: u.w, top: u.top, bottom: u.bottom, kind: 'slab', seed: b.seed, room: this.buildings.length });
       const floors: { y: number; x0: number; x1: number; upper: Upper | null }[] = u
         ? [{ y: b.floor, x0: b.stairs!.x1 + 50, x1: b.x + b.w - 130, upper: null }, { y: u.top, x0: u.x + 60, x1: u.x + u.w - 60, upper: u }]
         : [{ y: b.floor, x0: b.x + 130, x1: b.x + b.w - 130, upper: null }];
@@ -530,7 +547,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     }
     if (post) { lo = x; hi = x; } // a posted gunner stays at his post
     return {
-      kind, post, kickCd: 0, kickT: 0, sus: 0, armed: true, activity: null, rackX: x, pickT: 0, upper: null, st, look: soldierLook(this.biome.troops.red, Math.floor(x * 7.31) + this.launchIndex * 101),
+      kind, post, kickCd: 0, kickT: 0, sus: 0, armed: true, activity: null, rackX: x, pickT: 0, upper: null, room: this.spaceOf(x), st, look: soldierLook(this.biome.troops.red, Math.floor(x * 7.31) + this.launchIndex * 101),
       x, y: this.groundY(x), vx: 0, home: x, lo, hi,
       hp, maxHp: hp, face: -1, aware: false, state: 'idle', stateT: 0.5 + this.rng.next() * 2, alertT: 0,
       goal: x, coverBox: null,
@@ -665,7 +682,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.stepCasings(dt);
 
     // Building fronts fade out while you're inside.
-    const inside = this.spaceOf(this.px);
+    const inside = this.room;
     this.buildings.forEach((b, i) => { b.fade += ((i === inside ? 1 : 0) - b.fade) * (1 - Math.exp(-BUILDINGS.fadeSpeed * dt)); });
 
     // Camera follows with a lead to the right.
@@ -676,6 +693,38 @@ export class GroundAssaultScene extends Phaser.Scene {
     const near = this.state === 'live' && this.onGround && Math.abs(this.px - this.buttonX()) < GROUND.buttonReach;
     gameUi.interactPrompt = near ? (missionState.endless ? 'Board your plane' : 'Press the launch abort button') : null;
     if (near && interactJust) this.win();
+    // t44: at a door? T (or tapping the pop-up) takes you in or out.
+    const door = near ? null : this.nearDoor();
+    if (door) {
+      gameUi.interactPrompt = this.room >= 0 ? 'Go outside' : 'Go inside';
+      if (interactJust) this.useDoor(door.b, door.d);
+    }
+    if (this.doorAnim) { this.doorAnim.t -= dt; if (this.doorAnim.t <= 0) this.doorAnim = null; }
+    for (const b of this.buildings) if (b.doorOpen) for (let i = 0; i < b.doorOpen.length; i++) b.doorOpen[i] = Math.max(0, b.doorOpen[i] - dt);
+  }
+
+  /** t44: the door you're standing at (on the ground floor of that building, or outside it). */
+  private nearDoor(): { b: number; d: number } | null {
+    if (this.state !== 'live' || !this.onGround) return null;
+    for (let i = 0; i < this.buildings.length; i++) {
+      if (this.room !== -1 && this.room !== i) continue;
+      const b = this.buildings[i];
+      if (Math.abs(this.py - b.floor) > 8) continue;
+      const ds = doorXs(b);
+      for (let d = 0; d < ds.length; d++) if (Math.abs(this.px - (ds[d] + DOOR_W / 2)) < BUILDINGS.doorReach) return { b: i, d };
+    }
+    return null;
+  }
+
+  /** Go through a door: in from the street, or back out. */
+  private useDoor(bi: number, d: number): void {
+    const b = this.buildings[bi];
+    this.room = this.room === bi ? -1 : bi;
+    this.px = doorXs(b)[d] + DOOR_W / 2; this.vx = 0;
+    b.doorOpen ??= doorXs(b).map(() => 0);
+    b.doorOpen[d] = BUILDINGS.doorOpenSecs;
+    this.doorAnim = { b: bi, d, t: BUILDINGS.doorOpenSecs };
+    haptic(20);
   }
 
   private stepPlayer(dt: number, mx: number, my: number, jump: boolean): void {
@@ -692,6 +741,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const head = this.py - this.height();
     for (const b of this.boxes) {
       if (this.py <= b.top + 2 || head >= b.bottom) continue;
+      if ((b.room ?? -1) !== this.room) continue;
       // t33: the top of the stairs meets the upper floor a step below its edge: step up, don't bump.
       if (b.kind === 'slab' && this.py <= b.top + SLAB_STEP) continue;
       if (nx + GROUND.playerHalfW > b.x && nx - GROUND.playerHalfW < b.x + b.w) {
@@ -701,11 +751,17 @@ export class GroundAssaultScene extends Phaser.Scene {
     }
     // Soldiers are solid: you stop against them (you can't push them), but can always step away.
     for (const e of this.enemies) {
-      if (e.hp <= 0 || Math.abs(e.y - this.py) > 50) continue;
+      if (e.hp <= 0 || e.room !== this.room || Math.abs(e.y - this.py) > 50) continue;
       const d = Math.abs(nx - e.x);
       if (d < GROUND.playerHalfW + FOE_HALF_W && d < Math.abs(this.px - e.x)) { nx = this.px; this.vx = 0; }
     }
     this.px = Phaser.Math.Clamp(nx, 40, this.bunkerX + 300);
+    // t44: inside, the walls are solid: you leave by a door, not through the wall.
+    if (this.room >= 0) {
+      const b = this.buildings[this.room];
+      const lo = b.x + BUILDINGS.wallPad, hi = b.x + b.w - BUILDINGS.wallPad;
+      if (this.px < lo || this.px > hi) { this.px = Phaser.Math.Clamp(this.px, lo, hi); this.vx = 0; }
+    }
 
     // Jump (with a little coyote time after stepping off a ledge).
     this.coyote = this.onGround ? GROUND.coyoteTime : Math.max(0, this.coyote - dt);
@@ -722,19 +778,22 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 
   /** Highest surface under x that feet at `fromY` can stand on. */
-  private supportY(x: number, fromY: number, player = false): number {
+  private supportY(x: number, fromY: number, player = false, room?: number): number {
     let y = this.groundY(x);
+    // t44: the player stands only on floors of the space he's in (outdoors he walks past in front).
+    const rm = player ? this.room : room;
     for (const b of this.boxes) {
       if (x + GROUND.playerHalfW * 0.6 < b.x || x - GROUND.playerHalfW * 0.6 > b.x + b.w) continue;
+      if (rm !== undefined && (b.room ?? -1) !== rm) continue;
       if (b.top >= fromY - (b.kind === 'slab' && player ? SLAB_STEP : 4) && b.top < y) y = b.top;
     }
     // Stairs: a ramp you walk up (steep enough per step to stay under the step-up allowance).
     // t33: from the ground you only step onto them while holding up, so you can walk past and
     // under them; holding down while on them steps off (drop to the floor below).
     const ground = this.groundY(x);
-    for (const bl of this.buildings) {
-      const s = bl.stairs;
-      if (!s || x < s.x0 || x > s.x1) continue;
+    for (let bi = 0; bi < this.buildings.length; bi++) {
+      const s = this.buildings[bi].stairs;
+      if (!s || x < s.x0 || x > s.x1 || (rm !== undefined && rm !== bi)) continue;
       const ry = s.y0 + (s.y1 - s.y0) * ((x - s.x0) / (s.x1 - s.x0));
       if (player && fromY >= ground - 2 && !this.climbWant) continue;
       if (player && this.dropWant && fromY < ground - 2) continue;
@@ -752,6 +811,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (this.state !== 'live' || !this.onGround || !this.crouch) return null;
     const crouchTop = this.py - GROUND.playerH * 0.62;
     for (const b of this.boxes) {
+      if ((b.room ?? -1) !== this.room) continue;
       if (b.top > crouchTop + 12 || b.bottom < this.py - 4) continue; // too low, or up on a stack
       const gap = this.face === 1 ? b.x - (this.px + GROUND.playerHalfW) : this.px - GROUND.playerHalfW - (b.x + b.w);
       if (gap >= -3 && gap < FOE_AI.coverGap) return b;
@@ -809,14 +869,14 @@ export class GroundAssaultScene extends Phaser.Scene {
     const m = this.playerMuzzle(base);
     let best = Infinity, ang = base, target: Enemy | null = null;
     for (const e of this.enemies) {
-      if (e.hp <= 0) continue;
+      if (e.hp <= 0 || e.room !== this.room) continue;
       const dx = e.x - m.x;
       if (Math.sign(dx) !== this.face || Math.abs(dx) > GROUND.enemySight) continue;
       // Aim at the chest; if cover is in the way, aim over it at the head instead.
       let ty = e.y - (44 - e.crouch * 14);
-      if (this.blocked(m.x, m.y, e.x, ty)) {
+      if (this.blocked(m.x, m.y, e.x, ty, this.room)) {
         const head = e.y - (74 * e.look.scale - 10) * (1 - e.crouch * 0.33);
-        if (this.blocked(m.x, m.y, e.x, head)) continue;
+        if (this.blocked(m.x, m.y, e.x, head, this.room)) continue;
         ty = head;
       }
       const a = Math.atan2(ty - m.y, Math.abs(dx));
@@ -843,32 +903,35 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 
   /** Is a crate, sandbag wall or barrel between these two points? */
-  private blocked(x0: number, y0: number, x1: number, y1: number): boolean {
-    return this.boxes.some(b => segRect(x0, y0, x1, y1, b.x, b.top, b.x + b.w, b.bottom) !== null)
-      || this.wallHit(x0, y0, x1, y1) !== null;
-  }
-
-  /** Is (x, y) inside a building's walls (under its roof or shell)? Returns its index or -1. */
-  private insideBuilding(x: number, y: number): number {
-    return this.buildings.findIndex(b => x > b.x && x < b.x + b.w && y < b.floor + 4 && y > ceilAt(b, x));
-  }
-
   /**
-   * t37: building walls and roofs stop bullets and sight lines. Returns the fraction along the
-   * segment where it first passes from inside a building to outside (or the other way), or null.
+   * Does cover, a floor or a wall block the line between two points in `room`? (t44: outdoors,
+   * buildings never block, since everyone outside is in front of them; inside, the line must
+   * stay within that building's walls and floors.)
    */
-  private wallHit(x0: number, y0: number, x1: number, y1: number): number | null {
-    const near = this.buildings.some(b => Math.max(x0, x1) > b.x - 10 && Math.min(x0, x1) < b.x + b.w + 10);
-    if (!near) return null;
+  private blocked(x0: number, y0: number, x1: number, y1: number, room = -1): boolean {
+    if (this.boxes.some(b => (b.room ?? -1) === room && segRect(x0, y0, x1, y1, b.x, b.top, b.x + b.w, b.bottom) !== null)) return true;
+    return room >= 0 && this.leavesRoom(x0, y0, x1, y1, room) !== null;
+  }
+
+  /** t44: fraction along the segment where it leaves building `room`'s walls / roof, or null. */
+  private leavesRoom(x0: number, y0: number, x1: number, y1: number, room: number): number | null {
     const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8));
-    let prev = this.insideBuilding(x0, y0);
-    for (let i = 1; i <= n; i++) {
-      const t = i / n, here = this.insideBuilding(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
-      if (here !== prev) return (i - 0.5) / n;
-      prev = here;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      if (this.insideBuilding(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, room) !== room) return Math.max(0, (i - 0.5) / n);
     }
     return null;
   }
+
+  /** Is (x, y) inside a building's walls (under its roof or shell)? Returns its index or -1. */
+  private insideBuilding(x: number, y: number, only?: number): number {
+    if (only !== undefined && only >= 0) {
+      const b = this.buildings[only];
+      return x > b.x && x < b.x + b.w && y < b.floor + 6 && y > ceilAt(b, x) ? only : -1;
+    }
+    return this.buildings.findIndex(b => x > b.x && x < b.x + b.w && y < b.floor + 4 && y > ceilAt(b, x));
+  }
+
 
   private playerMuzzle(a: number): { x: number; y: number } {
     const p = this.playerPose(this.simT);
@@ -881,10 +944,10 @@ export class GroundAssaultScene extends Phaser.Scene {
     g.ammo--;
     // Shots are loud: every enemy on screen hears it.
     // t37: soldiers inside a building don't hear it (or notice anything) until you come in.
-    const here = this.spaceOf(this.px);
+    const here = this.room;
     for (const o of this.enemies) {
       if (o.hp <= 0 || o.aware || o.x < this.camX - 40 || o.x > this.camX + W + 40) continue;
-      const room = this.spaceOf(o.x);
+      const room = o.room;
       if (room >= 0 && room !== here) continue;
       this.alertFoe(o, 0.25 + this.rng.next() * 0.3);
     }
@@ -895,7 +958,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const tgt = this.aimTarget;
     if (tgt && tgt.hp > 0 && st.splash === 0 && this.hsInZone()) {
       const h = this.foeHead(tgt);
-      if (!this.blocked(m.x, m.y, h.x, h.y)) { head = tgt; aimA = Math.atan2(h.y - m.y, h.x - m.x); this.hsFlash = 0.35; }
+      if (!this.blocked(m.x, m.y, h.x, h.y, this.room)) { head = tgt; aimA = Math.atan2(h.y - m.y, h.x - m.x); this.hsFlash = 0.35; }
     }
     this.hsT = 0;
     for (let p = 0; p < st.pellets; p++) {
@@ -904,7 +967,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         x: m.x, y: m.y, vx: Math.cos(a) * st.bulletSpeed, vy: Math.sin(a) * st.bulletSpeed, life: st.life,
         dmg: st.damage, enemy: false, gun: g.id, pierce: st.pierce, splash: st.splash, hit: new Set(),
         // The first sweep starts at the shooter's body, so an enemy right in front of the gun is hit too.
-        ox: this.px, oy: m.y, head,
+        ox: this.px, oy: m.y, head, room: this.room,
       });
     }
     this.flash = 0.06;
@@ -949,7 +1012,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         const kind = this.itemSel as ThrowKind;
         const v = this.throwStart(this.throwPow);
         this.throwables.push({
-          kind, enemy: false, ...v, rot: 0, resting: false, t: 0,
+          kind, enemy: false, ...v, rot: 0, resting: false, t: 0, room: this.room,
           fuse: kind === 'smoke' ? ITEMS.smokeFuse : ITEMS.fragFuse,
         });
         if (this.items[this.itemSel] === 0) this.nextItem();
@@ -991,7 +1054,14 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (t.resting) return false;
     t.vy += ITEMS.gravity * dt;
     t.x += t.vx * dt; t.y += t.vy * dt; t.rot += t.vx * dt * 0.03;
-    const box = this.boxes.find(b => t.x > b.x && t.x < b.x + b.w && t.y > b.top && t.y < b.bottom);
+    // t44: inside, a throw bounces off the walls and ceiling.
+    if (t.room >= 0) {
+      const bl = this.buildings[t.room];
+      if (t.x < bl.x + 8 || t.x > bl.x + bl.w - 8) { t.x = Phaser.Math.Clamp(t.x, bl.x + 8, bl.x + bl.w - 8); t.vx *= -0.4; }
+      const c = ceilAt(bl, t.x) + 8;
+      if (t.y < c) { t.y = c; t.vy = Math.abs(t.vy) * 0.3; }
+    }
+    const box = this.boxes.find(b => (b.room ?? -1) === t.room && t.x > b.x && t.x < b.x + b.w && t.y > b.top && t.y < b.bottom);
     if (box) {
       if (t.kind === 'molotov') { t.y = Math.min(t.y, box.top); return true; }
       const fromSide = t.y - t.vy * dt > box.top + 4;
@@ -1012,7 +1082,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   private predictThrow(pow: number): { pts: { x: number; y: number }[]; end: { x: number; y: number } } {
     const v = this.throwStart(pow);
     const kind = this.itemSel as ThrowKind;
-    const t: Throwable = { kind, enemy: false, ...v, rot: 0, resting: false, t: 0, fuse: 0 };
+    const t: Throwable = { kind, enemy: false, ...v, rot: 0, resting: false, t: 0, fuse: 0, room: this.room };
     const fuse = kind === 'smoke' ? ITEMS.smokeFuse : ITEMS.fragFuse;
     const pts: { x: number; y: number }[] = [];
     const dt = FIXED_DT;
@@ -1037,7 +1107,7 @@ export class GroundAssaultScene extends Phaser.Scene {
             this.smokes.push({ x: t.x, y: t.y, t: ITEMS.smokeSecs, seed: this.rng.nextInt(1000) });
             playExplosion(12);
           } else {
-            this.blast(t.x, t.y - 10, ITEMS.fragRadius, t.enemy ? 0 : ITEMS.fragDamage, ITEMS.fragPlayerHits);
+            this.blast(t.x, t.y - 10, ITEMS.fragRadius, t.enemy ? 0 : ITEMS.fragDamage, ITEMS.fragPlayerHits, t.room);
           }
         }
       }
@@ -1054,7 +1124,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       const tick = f.tick <= 0;
       if (tick) f.tick = ITEMS.burnTick;
       for (const e of this.enemies) {
-        if (e.hp <= 0 || Math.abs(e.x - f.x) > f.w / 2) continue;
+        if (e.hp <= 0 || e.room !== f.room || Math.abs(e.x - f.x) > f.w / 2) continue;
         if (tick) this.damageEnemy(e, ITEMS.burnDamage, f.x, false);
         if (e.hp > 0 && e.state !== 'flee') this.flee(e, f.x);
       }
@@ -1066,7 +1136,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   /** A firebomb shatters into a fire patch on the ground. */
   private burst(t: Throwable): void {
     t.fuse = -99;
-    this.fires.push({ x: t.x, w: ITEMS.burnWidth, t: ITEMS.burnSecs, tick: 0 });
+    this.fires.push({ x: t.x, w: ITEMS.burnWidth, t: ITEMS.burnSecs, tick: 0, room: t.room });
     playExplosion(25);
   }
 
@@ -1084,7 +1154,7 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   /** Grenade blast: damages enemies (player grenades only) and the player inside it, throws
    *  bodies, and leaves a scorch mark. */
-  private blast(x: number, y: number, r: number, enemyDmg: number, playerHits: number): void {
+  private blast(x: number, y: number, r: number, enemyDmg: number, playerHits: number, room = -1): void {
     this.fx.explosion(x, y, r * 0.45, 14, true, true);
     this.scorches.push({ x, w: r * 0.9, t: GROUND.scorchSecs });
     playExplosion(50);
@@ -1094,6 +1164,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       return { vx: (dx / d) * GROUND.blastThrow * f, vy: -GROUND.blastThrow * (0.5 + 0.5 * f) * f };
     };
     for (const e of this.enemies) {
+      if (e.room !== room) continue;
       if (e.hp > 0) {
         if (enemyDmg > 0 && Math.hypot(e.x - x, e.y - 35 - y) < r) {
           this.damageEnemy(e, enemyDmg, x, true, throwBody(e.x, e.y - 35));
@@ -1103,7 +1174,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         e.rag.push(v.vx * 0.6, v.vy * 0.6, FIXED_DT);
       }
     }
-    if (this.state === 'live' && Math.hypot(this.px - x, this.py - this.height() / 2 - y) < r * 0.75) {
+    if (this.state === 'live' && this.room === room && Math.hypot(this.px - x, this.py - this.height() / 2 - y) < r * 0.75) {
       this.hitPlayer(playerHits);
       if (this.playerRag) { const v = throwBody(this.px, this.py - 30); this.playerRag.push(v.vx, v.vy, FIXED_DT); }
     }
@@ -1235,22 +1306,22 @@ export class GroundAssaultScene extends Phaser.Scene {
       // Stealth: he only sees what's in front of him, not as far if you crouch, and only in the
       // same space (inside the same building, or both outside). Watching you fills his meter.
       const low = this.crouchV > 0.5;
-      const same = this.spaceOf(e.x) === this.spaceOf(this.px);
+      const same = e.room === this.room;
       const range = low ? STEALTH.crouchSight : Math.max(st.range, GROUND.enemySight);
       const sees = this.playerOk() && same && adx < range && Math.sign(dx) === e.face &&
         !this.smokeBetween(e.x, e.y - 50, this.px, this.playerCenterY()) &&
-        !this.blocked(e.x, e.y - 64, this.px, this.playerCenterY()); // sandbags hide a crouched player; floors block sight
+        !this.blocked(e.x, e.y - 64, this.px, this.playerCenterY(), e.room); // sandbags hide a crouched player; floors block sight
       // Teammates and aliens are seen too (aliens are hard to miss).
-      const seesAlly = this.allies.some(a => a.hp > 0 && this.spaceOf(a.x) === this.spaceOf(e.x) &&
+      const seesAlly = this.allies.some(a => a.hp > 0 && a.room === e.room &&
         Math.sign(a.x - e.x) === e.face && Math.abs(a.x - e.x) < GROUND.enemySight * (a.kind === 'alien' ? 1.2 : 0.8) &&
-        !this.blocked(e.x, e.y - 64, a.x, a.y - 30));
+        !this.blocked(e.x, e.y - 64, a.x, a.y - 30, e.room));
       if (sees) e.sus += dt * (1 + 1.5 * Math.max(0, 1 - adx / range)) / (low ? STEALTH.noticeCrouch : STEALTH.noticeStand);
       else if (seesAlly) e.sus += dt / STEALTH.noticeStand;
       else e.sus = Math.max(0, e.sus - dt * STEALTH.forget);
       if (e.sus >= 1 || (this.playerOk() && same && adx < STEALTH.feelRange && Math.abs(this.py - e.y) < 60)) {
         this.alertFoe(e);
         for (const o of this.enemies) {
-          if (o !== e && Math.abs(o.x - e.x) < 320 && this.spaceOf(o.x) === this.spaceOf(e.x)) this.alertFoe(o, FOE_AI.alertTime + 0.25);
+          if (o !== e && Math.abs(o.x - e.x) < 320 && o.room === e.room) this.alertFoe(o, FOE_AI.alertTime + 0.25);
         }
       }
     }
@@ -1339,7 +1410,8 @@ export class GroundAssaultScene extends Phaser.Scene {
       // Shooting: only standing up out of cover, or in the open.
       const canShoot = e.armed && (e.state === 'peek' || e.state === 'fight') &&
         e.flinchT <= 0 && (tg.ally !== null || this.playerOk()) && tadx < st.range &&
-        !(this.spaceOf(e.x) >= 0 && this.blocked(e.x, e.y - 50, tg.x, tg.y)) && // not through a floor
+        (tg.ally ? tg.ally.room : this.room) === e.room && // t44: only in the same space
+        !this.blocked(e.x, e.y - 50, tg.x, tg.y, e.room) && // not through a floor or wall
         !this.smokeBetween(e.x, e.y - 50, tg.x, tg.y);
       if (canShoot) {
         if (e.burstLeft > 0) {
@@ -1369,7 +1441,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     e.vx += (want - e.vx) * (1 - Math.exp(-10 * dt));
     let nx = e.x + e.vx * dt;
     for (const b of this.boxes) {
-      if (b.kind === 'slab') continue;
+      if (b.kind === 'slab' || (b.room ?? -1) !== e.room) continue;
       if (nx + FOE_HALF_W > b.x && nx - FOE_HALF_W < b.x + b.w) {
         nx = e.x <= b.x + b.w / 2 ? b.x - FOE_HALF_W : b.x + b.w + FOE_HALF_W;
         e.vx = 0;
@@ -1380,7 +1452,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     // Never overlap: keep at least personalSpace from other troops and from the player. Moving
     // toward someone stops at that distance; if already too close, step apart.
     for (const o of this.enemies) {
-      if (o === e || o.hp <= 0) continue;
+      if (o === e || o.hp <= 0 || o.room !== e.room) continue;
       const space = FOE_AI.personalSpace;
       const d = nx - o.x;
       if (Math.abs(d) >= space) continue;
@@ -1391,11 +1463,12 @@ export class GroundAssaultScene extends Phaser.Scene {
     }
     // The player is solid: a soldier never walks into you (and you can't push him either).
     const touch = GROUND.playerHalfW + FOE_HALF_W;
-    if (this.state !== 'down' && Math.abs(this.py - e.y) < 40 && Math.abs(nx - this.px) < touch && Math.abs(nx - this.px) < Math.abs(e.x - this.px)) {
+    if (this.state !== 'down' && this.room === e.room && Math.abs(this.py - e.y) < 40 && Math.abs(nx - this.px) < touch && Math.abs(nx - this.px) < Math.abs(e.x - this.px)) {
       nx = e.x;
     }
-    for (const b of this.boxes) if (b.kind !== 'slab' && nx + FOE_HALF_W > b.x && nx - FOE_HALF_W < b.x + b.w) nx = e.x;
+    for (const b of this.boxes) if (b.kind !== 'slab' && (b.room ?? -1) === e.room && nx + FOE_HALF_W > b.x && nx - FOE_HALF_W < b.x + b.w) nx = e.x;
     if (e.upper) nx = Phaser.Math.Clamp(nx, e.upper.x + 24, e.upper.x + e.upper.w - 24); // stays upstairs
+    if (e.room >= 0) { const bl = this.buildings[e.room]; nx = Phaser.Math.Clamp(nx, bl.x + BUILDINGS.wallPad, bl.x + bl.w - BUILDINGS.wallPad); } // t44: walls
     e.x = Phaser.Math.Clamp(nx, 40, this.bunkerX - 40);
     e.y = e.upper ? e.upper.top : this.groundY(e.x);
     e.walk += dt * Math.abs(e.vx) * 0.04;
@@ -1470,7 +1543,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const a = e.aim + (this.rng.next() - 0.5) * 2 * spread;
     this.bullets.push({
       x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: 2.2,
-      dmg, enemy: true, gun: null, pierce: false, splash: 0, hit: new Set(), ox: x, oy: y,
+      dmg, enemy: true, gun: null, pierce: false, splash: 0, hit: new Set(), ox: x, oy: y, room: e.room,
     });
     e.flash = 0.07;
   }
@@ -1483,7 +1556,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.throwables.push({
       kind: 'frag', enemy: true, x: h.x, y: h.y,
       vx: (tx - h.x) / T, vy: (ty - h.y - 0.5 * g * T * T) / T,
-      rot: 0, fuse: T + 0.6, resting: false, t: 0,
+      rot: 0, fuse: T + 0.6, resting: false, t: 0, room: e.room,
     });
   }
 
@@ -1512,9 +1585,9 @@ export class GroundAssaultScene extends Phaser.Scene {
     const m = rigMuzzle(e.x, e.y, e.face, k, live);
     if (e.armed) this.drops.push({
       x: (m.x + e.x) / 2, y: m.y, vx: push * (80 + this.rng.next() * 80), vy: -260 - this.rng.next() * 120,
-      rot: e.face === 1 ? 0 : Math.PI, vr: push * (6 + this.rng.next() * 6), gun: e.st.gun, face: e.face, t: 0, rest: false,
+      rot: e.face === 1 ? 0 : Math.PI, vr: push * (6 + this.rng.next() * 6), gun: e.st.gun, face: e.face, t: 0, rest: false, room: e.room,
     });
-    for (const o of this.enemies) if (o !== e && Math.abs(o.x - e.x) < 350 && this.spaceOf(o.x) === this.spaceOf(e.x)) this.alertFoe(o, 0.3);
+    for (const o of this.enemies) if (o !== e && Math.abs(o.x - e.x) < 350 && o.room === e.room) this.alertFoe(o, 0.3);
   }
 
   /** t39: a timed headshot drops him on the spot: limp, barely pushed, knocking things over. */
@@ -1594,11 +1667,11 @@ export class GroundAssaultScene extends Phaser.Scene {
     for (let k = 0; k < 4; k++) this.fx.smokePuff(j.x + (this.rng.next() - 0.5) * 120, gy - 30, 18, k * 0.2);
     this.fx.wreck(j.x, 'plane', 90, 40, j.vx > 0 ? 1 : -1, j.side === 'blue' ? ALLY_JET : this.biome.enemyJet);
     this.scorches.push({ x: j.x, w: 200, t: GROUND.scorchSecs * 2 });
-    this.fires.push({ x: j.x, w: NEAR_JETS.burnWidth, t: NEAR_JETS.burnSecs, tick: 0 });
+    this.fires.push({ x: j.x, w: NEAR_JETS.burnWidth, t: NEAR_JETS.burnSecs, tick: 0, room: -1 });
     playExplosion(90);
     if (!settings.reducedFlashing) this.cameras.main.shake(380, 0.012);
     if (this.playerOk() && Math.abs(this.px - j.x) < NEAR_JETS.hurtRadius) this.hitPlayer(1);
-    for (const e of this.enemies) if (e.hp > 0 && Math.abs(e.x - j.x) < NEAR_JETS.hurtRadius && this.spaceOf(e.x) < 0) {
+    for (const e of this.enemies) if (e.hp > 0 && Math.abs(e.x - j.x) < NEAR_JETS.hurtRadius && e.room < 0) {
       this.damageEnemy(e, e.hp, j.x, true, { vx: Math.sign(e.x - j.x || 1) * 420, vy: -380 });
     }
   }
@@ -1638,22 +1711,24 @@ export class GroundAssaultScene extends Phaser.Scene {
       // the player or an enemy), so fast bullets can't skip past a target between frames.
       let stop = Infinity;
       for (const bx of this.boxes) {
+        if ((bx.room ?? -1) !== b.room) continue;
         const t = segRect(x0, y0, b.x, b.y, bx.x, bx.top, bx.x + bx.w, bx.bottom);
         if (t !== null && t < stop) stop = t;
       }
       if (b.y > this.groundY(b.x)) stop = Math.min(stop, 1);
-      const wt = this.wallHit(x0, y0, b.x, b.y);
-      if (wt !== null && wt < stop) stop = wt;
+      // t44: a shot fired inside stops at that building's walls / ceiling; outdoors, buildings
+      // are behind everyone, so they never stop a shot.
+      if (b.room >= 0) { const wt = this.leavesRoom(x0, y0, b.x, b.y, b.room); if (wt !== null && wt < stop) stop = wt; }
       if (b.enemy) {
         let hitA: Ally | null = null, at = Infinity;
         for (const a of this.allies) {
-          if (a.hp <= 0) continue;
+          if (a.hp <= 0 || a.room !== b.room) continue;
           const hh = a.kind === 'alien' ? 50 : 74;
           const t = segRect(x0, y0, b.x, b.y, a.x - 16, a.y - hh, a.x + 16, a.y);
           if (t !== null && t <= stop && t < at) { at = t; hitA = a; }
         }
         if (hitA) { b.life = 0; this.damageAlly(hitA, b.dmg, x0); this.fx.smokePuff(x0 + (b.x - x0) * at, y0 + (b.y - y0) * at, 3); continue; }
-        if (!this.playerOk()) { if (stop <= 1) this.impactAt(b, x0, y0, stop); continue; }
+        if (!this.playerOk() || this.room !== b.room) { if (stop <= 1) this.impactAt(b, x0, y0, stop); continue; }
         let top = this.py - this.height();
         // Crouched in cover, only what shows above the cover can be hit.
         if (this.cover && this.crouchV > 0.5) top = Math.max(top, this.cover.top);
@@ -1662,7 +1737,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       } else {
         const hits: { e: Enemy; t: number }[] = [];
         for (const e of this.enemies) {
-          if (e.hp <= 0 || b.hit.has(e)) continue;
+          if (e.hp <= 0 || b.hit.has(e) || e.room !== b.room) continue;
           const hw = FOE_HALF_W, hh = 74 * e.look.scale * (1 - e.crouch * 0.33);
           const t = segRect(x0, y0, b.x, b.y, e.x - hw, e.y - hh, e.x + hw, e.y);
           if (t !== null && t <= stop) hits.push({ e, t });
@@ -1696,7 +1771,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       this.fx.explosion(b.x, b.y, 60, 10, false, true);
       playExplosion(50);
       for (const e of this.enemies) {
-        if (e.hp > 0 && Math.hypot(e.x - b.x, e.y - 30 - b.y) < b.splash) this.damageEnemy(e, b.dmg, b.x);
+        if (e.hp > 0 && e.room === b.room && Math.hypot(e.x - b.x, e.y - 30 - b.y) < b.splash) this.damageEnemy(e, b.dmg, b.x);
       }
       if (!settings.reducedFlashing) this.cameras.main.shake(120, 0.004);
     } else {
@@ -1710,9 +1785,9 @@ export class GroundAssaultScene extends Phaser.Scene {
   private foeTarget(e: Enemy): { x: number; y: number; ally: Ally | null } {
     let best: { x: number; y: number; ally: Ally | null } = { x: this.px, y: this.playerCenterY(), ally: null };
     let bd = this.playerOk() ? Math.abs(this.px - e.x) : Infinity;
-    const sp = this.spaceOf(e.x);
+    const sp = e.room;
     for (const a of this.allies) {
-      if (a.hp <= 0 || this.spaceOf(a.x) !== sp) continue;
+      if (a.hp <= 0 || a.room !== sp) continue;
       const d = Math.abs(a.x - e.x) * (a.kind === 'alien' ? RIDES.alienBait : 1);
       if (d < bd) { bd = d; best = { x: a.x, y: a.y - (a.kind === 'alien' ? 28 : 40), ally: a }; }
     }
@@ -1735,9 +1810,9 @@ export class GroundAssaultScene extends Phaser.Scene {
         // Follow behind you; shoot the nearest enemy they can see.
         let tgt: Enemy | null = null, td: number = RIDES.allyRange;
         for (const e of this.enemies) {
-          if (e.hp <= 0 || this.spaceOf(e.x) !== this.spaceOf(a.x)) continue;
+          if (e.hp <= 0 || e.room !== a.room) continue;
           const d = Math.abs(e.x - a.x);
-          if (d < td && !this.blocked(a.x, a.y - 50, e.x, e.y - 44)) { td = d; tgt = e; }
+          if (d < td && !this.blocked(a.x, a.y - 50, e.x, e.y - 44, a.room)) { td = d; tgt = e; }
         }
         const goal = this.px - this.face * RIDES.allyGap * (a.slot + 1);
         if (Math.abs(goal - a.x) > 30 && !(tgt && td < 160)) want = Math.sign(goal - a.x) * RIDES.allySpeed;
@@ -1751,12 +1826,12 @@ export class GroundAssaultScene extends Phaser.Scene {
           const ang = Math.atan2(tgt.y - 44 - m.y, tgt.x - m.x) + (this.rng.next() - 0.5) * 0.06;
           this.bullets.push({
             x: m.x, y: m.y, vx: Math.cos(ang) * 1500, vy: Math.sin(ang) * 1500, life: 1.1,
-            dmg: RIDES.allyDamage, enemy: false, gun: 'rifle', pierce: false, splash: 0, hit: new Set(), ox: a.x, oy: m.y,
+            dmg: RIDES.allyDamage, enemy: false, gun: 'rifle', pierce: false, splash: 0, hit: new Set(), ox: a.x, oy: m.y, room: a.room,
           });
           a.flash = 0.06; a.recoilT = SOLDIER_ANIM.recoilTime;
           playShot('rifle');
           this.ejectCasing(m.x, m.y, ang, a.face, false);
-          for (const o of this.enemies) if (o.hp > 0 && !o.aware && o.x > this.camX - 40 && o.x < this.camX + W + 40 && this.spaceOf(o.x) === this.spaceOf(a.x)) this.alertFoe(o, 0.3 + this.rng.next() * 0.3);
+          for (const o of this.enemies) if (o.hp > 0 && !o.aware && o.x > this.camX - 40 && o.x < this.camX + W + 40 && o.room === a.room) this.alertFoe(o, 0.3 + this.rng.next() * 0.3);
         }
       } else {
         // Alien: wander toward the nearest enemy ahead and dance in front of it.
@@ -1872,7 +1947,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   private checkKick(): void {
     if (this.state !== 'live' || this.invuln > 0) return;
     for (const e of this.enemies) {
-      if (e.hp <= 0 || e.kickCd > 0 || e.state === 'flee' || e.state === 'throw') continue;
+      if (e.hp <= 0 || e.kickCd > 0 || e.state === 'flee' || e.state === 'throw' || e.room !== this.room) continue;
       if (Math.abs(e.x - this.px) > FOE_AI.kickRange || Math.abs(e.y - this.py) > 40) continue;
       this.kick(e);
       return;
@@ -2082,13 +2157,14 @@ export class GroundAssaultScene extends Phaser.Scene {
     cg.clear();
     for (const b of this.boxes) if (b.kind !== 'slab' && b.x + b.w > cx - 20 && b.x < cx + W + 20) this.drawBox(cg, b, cx);
 
-    const a = this.actorGfx;
-    a.clear();
+    const a = this.actorGfx, rg = this.roomGfx;
+    a.clear(); rg.clear();
     const t = time / 1000;
-    for (const d of this.drops) this.drawDrop(a, d, cx);
-    for (const e of this.enemies) if (e.x > cx - 120 && e.x < cx + W + 120) this.drawEnemy(a, e, cx, t);
-    for (const al of this.allies) if (al.x > cx - 120 && al.x < cx + W + 120) this.drawAlly(a, al, cx, t);
-    this.drawPlayer(a, cx, time);
+    const layer = (room: number) => (room >= 0 ? rg : a);
+    for (const d of this.drops) this.drawDrop(layer(d.room), d, cx);
+    for (const e of this.enemies) if (e.x > cx - 120 && e.x < cx + W + 120) this.drawEnemy(layer(e.room), e, cx, t);
+    for (const al of this.allies) if (al.x > cx - 120 && al.x < cx + W + 120) this.drawAlly(layer(al.room), al, cx, t);
+    this.drawPlayer(layer(this.room), cx, time);
 
     const bg = this.bulletGfx;
     bg.clear();

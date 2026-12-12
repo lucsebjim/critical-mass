@@ -720,6 +720,12 @@ export const BUILDINGS = {
   /** How far the front wall fades when you're inside (1 = fully see-through), and fade speed 1/s. */
   fade: 0.88,
   fadeSpeed: 6,
+  /** t44: how close to the inside of a wall you can walk, px. */
+  wallPad: 20,
+  /** t44: how close to a door's middle you must stand to use it, px. */
+  doorReach: 46,
+  /** t44: seconds a door shows open after you go through. */
+  doorOpenSecs: 0.6,
 } as const;
 
 /** Side items (J). Speeds px/s, gravity px/s², radii px. */
