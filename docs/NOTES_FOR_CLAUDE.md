@@ -150,6 +150,7 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - Touch FIRE / action taps also latch through `InputRouter.press()` (quick taps were missed).
 - **t47:** background ambience (artillery, AA tracers and airbursts, birds, night searchlights)
   and in-game juice (dust, sparks, muzzle glow, camera kick, helmet pop). See DESIGN "t47".
+- t42–t47 merged to main and live (Dec 12).
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

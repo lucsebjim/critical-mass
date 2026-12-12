@@ -303,12 +303,12 @@ tests/           # Vitest unit tests
 | t39 | Timed headshots with a meter; bodies knock props over | Done |
 | t40 | Real rounds in the dogfights; close planes that whizz past and crash | Done |
 | t41 | Button animations and polish | Done |
-| t42 | Sharper rendering (supersampling) | Built |
-| t43 | Background planes: parallax, roll turns, crash behind the hills | Built |
-| t44 | Buildings: solid walls, in and out by the doors | Built |
-| t45 | Unique building outlines: roof terraces and mansards | Built |
-| t46 | Marine fire-team AI for Chinook teammates | Built |
-| t47 | Cooler background and in-game animations | Built |
+| t42 | Sharper rendering (supersampling) | Done |
+| t43 | Background planes: parallax, roll turns, crash behind the hills | Done |
+| t44 | Buildings: solid walls, in and out by the doors | Done |
+| t45 | Unique building outlines: roof terraces and mansards | Done |
+| t46 | Marine fire-team AI for Chinook teammates | Done |
+| t47 | Cooler background and in-game animations | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
