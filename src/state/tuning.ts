@@ -361,6 +361,15 @@ export const BATTLE = {
   /** t40: dogfight rounds: speed (px/s), seconds between rounds in a burst, lifetime. */
   /** t43: how much the far sky slides when the camera moves (0 = pinned to screen, 1 = world). */
   skyParallax: 0.12,
+  /** t47: horizon life: seconds between artillery flashes / anti-aircraft bursts (min..max),
+   *  AA round speed, searchlights at night, seconds between flocks of birds by day. */
+  artyMin: 1.2,
+  artyMax: 3.5,
+  aaMin: 3,
+  aaMax: 7,
+  aaSpeed: 420,
+  searchlights: 3,
+  birdsEvery: 14,
   /** t43: a shot-down far jet crashes behind the hills below this screen y; smoke lasts this long. */
   skyCrashY: 430,
   skyColumnSecs: 7,

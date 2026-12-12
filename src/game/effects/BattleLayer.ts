@@ -70,6 +70,12 @@ interface FarJet {
   down?: boolean;
 }
 
+/** t47: far-off battle life on the horizon. */
+interface Arty { x: number; y: number; t: number; r: number }
+interface AaRound { x: number; y: number; vx: number; vy: number; life: number; color: number }
+interface AaGun { x: number; ang: number; sweep: number; t: number; dur: number; fireT: number; color: number }
+interface Bird { x: number; y: number; vx: number; phase: number; dx: number; dy: number }
+
 /** t43: smoke rising from a plane that went down behind the hills. */
 interface Column { x: number; y: number; t: number; puffT: number }
 interface Pair {
@@ -93,6 +99,14 @@ export class BattleLayer {
   private pairRespawn = 0;
   private puffs: Puff[] = [];
   private columns: Column[] = [];
+  private arty: Arty[] = [];
+  private artyT = 1.5;
+  private aaGuns: AaGun[] = [];
+  private aaRounds: AaRound[] = [];
+  private aaT = 3;
+  private birds: Bird[] = [];
+  private birdT = 2;
+  private amb = { night: false, birds: false, horizonY: 430 };
   private flights: Flight[] = [];
   private flightT = 4;
   private flakT = 1;
@@ -152,6 +166,104 @@ export class BattleLayer {
     for (const r of this.rounds) r.x += k;
     for (const p of this.puffs) p.x += k;
     for (const c of this.columns) c.x += k;
+    for (const a of this.arty) a.x += k;
+    for (const gun of this.aaGuns) gun.x += k;
+    for (const r of this.aaRounds) r.x += k;
+    for (const b of this.birds) b.x += k;
+  }
+
+  /**
+   * t47: what the far battle looks like here: searchlights at night, birds by day, and where
+   * the horizon is (artillery flashes and anti-aircraft guns sit just behind it).
+   */
+  setAmbience(o: { night: boolean; birds: boolean; horizonY: number }): void { this.amb = o; }
+
+  private updateAmbience(dt: number): void {
+    const hy = this.amb.horizonY;
+    // Artillery: flashes behind the hills, sometimes a salvo of three, smoke rising after.
+    this.artyT -= dt;
+    if (this.artyT <= 0) {
+      this.artyT = BATTLE.artyMin + this.rng.next() * (BATTLE.artyMax - BATTLE.artyMin);
+      const x = 40 + this.rng.next() * (W - 80), n = this.rng.chance(0.35) ? 3 : 1;
+      for (let k = 0; k < n; k++) this.arty.push({ x: x + k * (18 + this.rng.next() * 30), y: hy - this.rng.next() * 14, t: -k * 0.22, r: 22 + this.rng.next() * 26 });
+    }
+    for (const a of this.arty) {
+      const was = a.t; a.t += dt;
+      if (was < 0.15 && a.t >= 0.15) {
+        for (let k = 0; k < 3; k++) this.puffs.push({ x: a.x + (this.rng.next() - 0.5) * 10, y: a.y - 6 - k * 9, r: 6 + k * 3, life: 3 + k, max: 3 + k, color: FLAK_SMOKE });
+      }
+    }
+    this.arty = this.arty.filter(a => a.t < 0.6);
+    // Anti-aircraft guns on the horizon hose the sky with tracer streams.
+    this.aaT -= dt;
+    if (this.aaT <= 0) {
+      this.aaT = BATTLE.aaMin + this.rng.next() * (BATTLE.aaMax - BATTLE.aaMin);
+      const x = 60 + this.rng.next() * (W - 120);
+      this.aaGuns.push({ x, ang: -Math.PI / 2 + (this.rng.next() - 0.5) * 1.1, sweep: (this.rng.chance(0.5) ? 1 : -1) * (0.3 + this.rng.next() * 0.4), t: 0, dur: 1.4 + this.rng.next() * 1.4, fireT: 0, color: this.rng.chance(0.5) ? 0xffb050 : 0x8aff7a });
+    }
+    for (const gun of this.aaGuns) {
+      gun.t += dt; gun.fireT -= dt; gun.ang += gun.sweep * dt;
+      if (gun.fireT <= 0 && gun.t < gun.dur) {
+        gun.fireT = 0.06;
+        const sp = BATTLE.aaSpeed;
+        this.aaRounds.push({ x: gun.x, y: hy, vx: Math.cos(gun.ang) * sp, vy: Math.sin(gun.ang) * sp, life: 1.3, color: gun.color });
+        this.puffs.push({ x: gun.x, y: hy, r: 3, life: 0.06, max: 0.06, color: 0xfff0c0 });
+      }
+    }
+    this.aaGuns = this.aaGuns.filter(gun => gun.t < gun.dur);
+    for (const r of this.aaRounds) {
+      r.life -= dt; r.vy += 60 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+      if (r.life <= 0 && this.rng.chance(0.25)) { this.puffs.push({ x: r.x, y: r.y, r: 7, life: 0.08, max: 0.08, color: 0xffd890 }); this.puffs.push({ x: r.x, y: r.y, r: 5, life: 1.6, max: 1.6, color: 0x55555a }); } // airburst: flash, then a lighter puff
+    }
+    this.aaRounds = this.aaRounds.filter(r => r.life > 0);
+    // Birds (daytime): a loose V that flaps across slowly.
+    if (this.amb.birds) {
+      this.birdT -= dt;
+      if (this.birdT <= 0) {
+        this.birdT = BATTLE.birdsEvery * (0.6 + this.rng.next() * 0.8);
+        const dir = this.rng.chance(0.5) ? 1 : -1, x0 = dir > 0 ? -40 : W + 40, y0 = 120 + this.rng.next() * 140, n = 4 + this.rng.nextInt(4);
+        for (let k = 0; k < n; k++) {
+          const side = k % 2 === 0 ? 1 : -1, rank = Math.ceil(k / 2);
+          this.birds.push({ x: x0, y: y0, vx: dir * (38 + this.rng.next() * 6), phase: this.rng.next() * 6, dx: -dir * rank * 16, dy: side * rank * 9 });
+        }
+      }
+      for (const b of this.birds) { b.x += b.vx * dt; b.phase += dt * 9; }
+      this.birds = this.birds.filter(b => b.x > -120 && b.x < W + 120);
+    }
+  }
+
+  private drawAmbience(g: Phaser.GameObjects.Graphics, time: number): void {
+    // Searchlights sweeping the night sky from behind the hills.
+    if (this.amb.night) {
+      for (let k = 0; k < BATTLE.searchlights; k++) {
+        const bx = W * (0.18 + k * 0.32), by = this.amb.horizonY + 10;
+        const a = -Math.PI / 2 + Math.sin(time * 0.00035 * (1 + k * 0.37) + k * 2.1) * 0.6, len = 520;
+        const w = 0.05, tip = { x: bx + Math.cos(a) * len, y: by + Math.sin(a) * len };
+        for (const [ww, al] of [[w * 1.8, 0.035], [w, 0.06], [w * 0.4, 0.07]] as const) {
+          g.fillStyle(0xdfe8ff, al);
+          g.fillTriangle(bx, by, bx + Math.cos(a - ww) * len, by + Math.sin(a - ww) * len, bx + Math.cos(a + ww) * len, by + Math.sin(a + ww) * len);
+        }
+        g.fillStyle(0xdfe8ff, 0.05); g.fillCircle(tip.x, tip.y, 26);
+      }
+    }
+    // Artillery flashes: a bright bloom that lights the cloud base, fading fast.
+    for (const a of this.arty) {
+      if (a.t < 0) continue;
+      const k = Math.max(0, 1 - a.t / 0.6), r = a.r * (1 + a.t * 1.4);
+      g.fillStyle(0xff9a40, 0.22 * k); g.fillCircle(a.x, a.y, r * 1.8);
+      g.fillStyle(0xffd08a, 0.35 * k); g.fillCircle(a.x, a.y, r);
+      if (a.t < 0.1) { g.fillStyle(0xfffbe8, 0.9 * (1 - a.t / 0.1)); g.fillCircle(a.x, a.y, r * 0.35); }
+    }
+    for (const r of this.aaRounds) {
+      const tx = r.x - r.vx * 0.03, ty = r.y - r.vy * 0.03;
+      g.lineStyle(2.6, r.color, 0.25); g.lineBetween(tx, ty, r.x, r.y);
+      g.lineStyle(1.2, r.color, 0.9); g.lineBetween(tx, ty, r.x, r.y);
+    }
+    for (const b of this.birds) {
+      const x = b.x + b.dx, y = b.y + b.dy + Math.sin(b.phase * 0.3) * 2, f = Math.sin(b.phase) * 4;
+      g.lineStyle(1.6, 0x1c2228, 0.8);
+      g.lineBetween(x - 6, y - f, x, y); g.lineBetween(x, y, x + 6, y - f);
+    }
   }
 
   // ── Simulation ───────────────────────────────────────────────────────────
@@ -192,6 +304,7 @@ export class BattleLayer {
 
   /** Sky only (dogfights, formations, flak, tracers, smoke). The ground assault uses just this. */
   updateSky(dt: number): void {
+    this.updateAmbience(dt);
     for (const c of this.columns) {
       c.t -= dt; c.puffT -= dt;
       if (c.puffT <= 0 && c.t > 0) {
@@ -229,6 +342,7 @@ export class BattleLayer {
   /** Far sky: dogfighting jets, their tracers and smoke. */
   drawSky(g: Phaser.GameObjects.Graphics, time: number): void {
     g.clear();
+    this.drawAmbience(g, time);
     for (const p of this.puffs) {
       const k = p.life / p.max;
       g.fillStyle(p.color, 0.45 * k); g.fillCircle(p.x, p.y, p.r * (1.6 - k * 0.6));

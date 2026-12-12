@@ -375,6 +375,9 @@ export class AttackRunScene extends Phaser.Scene {
       { offset: () => this.backdrop.forestOffset(this.cameraX), floorY: (sx) => this.backdrop.forestY(sx, this.cameraX) },
       { fill: this.biome.ground.fill, edge: this.biome.ground.surface },
     );
+    // t47: searchlights at night, birds by day, horizon behind the hills.
+    { const moon = missionState.level === 'moon', night = this.biome.body.kind === 'moon' || moon;
+      this.battle.setAmbience({ night: night && !moon, birds: !night, horizonY: 430 }); }
 
     // ── Graphics layers ──────────────────────────────────────────────────────
     this.terrainGfx   = this.add.graphics().setDepth(1);

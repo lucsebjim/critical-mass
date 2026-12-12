@@ -148,6 +148,8 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t46:** marine fire-team AI (see DESIGN "t46"). t42–t46 are stacked branches built in one
   go at Lucas's request ("do all of it at once").
 - Touch FIRE / action taps also latch through `InputRouter.press()` (quick taps were missed).
+- **t47:** background ambience (artillery, AA tracers and airbursts, birds, night searchlights)
+  and in-game juice (dust, sparks, muzzle glow, camera kick, helmet pop). See DESIGN "t47".
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

@@ -348,6 +348,9 @@ export class GroundAssaultScene extends Phaser.Scene {
       createRng(missionState.seed + this.launchIndex * 53 + 909), this.biome.enemyJet, this.biome.troops,
       { offset: () => 0, floorY: () => H }, { fill: this.biome.ground.fill, edge: this.biome.ground.surface },
     );
+    // t47: searchlights at night, birds by day, horizon behind the hills.
+    { const moon = missionState.level === 'moon', night = this.biome.body.kind === 'moon' || moon;
+      this.skyBattle.setAmbience({ night: night && !moon, birds: !night, horizonY: 430 }); }
     this.worldGfx  = this.add.graphics().setDepth(1);
     // t44: inside people → front walls → outside people (they pass in front of buildings) → cover.
     this.roomGfx   = this.add.graphics().setDepth(1.9);
@@ -764,7 +767,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const speed = GROUND.walkSpeed * (this.crouch ? 0.35 : 1) * (this.armor === 2 ? KIT.heavySpeed : 1);
     this.vx += (mx * speed - this.vx) * (1 - Math.exp(-GROUND.walkResponse * dt));
     if (Math.abs(mx) > 0.15) this.face = mx > 0 ? 1 : -1;
-    if (this.onGround && Math.abs(this.vx) > 20) this.phase += dt * Math.abs(this.vx) * 0.035;
+    if (this.onGround && Math.abs(this.vx) > 20) { const ph0 = this.phase; this.phase += dt * Math.abs(this.vx) * 0.035; this.footDust(this.px, this.py, ph0, this.phase, Math.abs(this.vx)); }
 
     // Horizontal move with crate sides blocking.
     let nx = this.px + this.vx * dt;
@@ -802,7 +805,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const ny = this.py + this.vy * dt;
     const sy = this.supportY(this.px, this.py, true);
     if (this.vy >= 0 && ny >= sy) {
-      if (!this.onGround && this.vy > 400) this.landT = SOLDIER_ANIM.landTime;
+      if (!this.onGround && this.vy > 400) { this.landT = SOLDIER_ANIM.landTime; this.fx.dust(this.px, sy, 8, 1.5, this.dustColor()); }
       this.py = sy; this.vy = 0; this.onGround = true;
     } else { this.py = ny; this.onGround = false; }
   }
@@ -1003,6 +1006,8 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.flash = 0.06;
     this.recoilT = SOLDIER_ANIM.recoilTime;
     this.fx.muzzleFlash(m.x, m.y, this.aim);
+    this.fx.glow(m.x, this.py, 48); // t47: the flash lights the ground
+    if (!settings.reducedFlashing) this.cameras.main.shake(45, g.id === 'shotgun' || g.id === 'rocket' || g.id === 'sniper' ? 0.003 : 0.0012);
     if (g.id !== 'rocket' && g.id !== 'laser') this.ejectCasing(m.x, m.y, this.aim, this.face, g.id === 'sniper' || g.id === 'lmg' || g.id === 'shotgun');
     playShot(g.id);
     if (g.ammo === 0) this.startReload(g);
@@ -1186,6 +1191,7 @@ export class GroundAssaultScene extends Phaser.Scene {
    *  bodies, and leaves a scorch mark. */
   private blast(x: number, y: number, r: number, enemyDmg: number, playerHits: number, room = -1): void {
     this.fx.explosion(x, y, r * 0.45, 14, true, true);
+    this.fx.glow(x, this.groundY(x), r * 0.9, 0.4);
     this.scorches.push({ x, w: r * 0.9, t: GROUND.scorchSecs });
     playExplosion(50);
     if (!settings.reducedFlashing) this.cameras.main.shake(160, 0.006);
@@ -1501,7 +1507,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (e.room >= 0) { const bl = this.buildings[e.room]; nx = Phaser.Math.Clamp(nx, bl.x + BUILDINGS.wallPad, bl.x + bl.w - BUILDINGS.wallPad); } // t44: walls
     e.x = Phaser.Math.Clamp(nx, 40, this.bunkerX - 40);
     e.y = e.upper ? e.upper.top : this.groundY(e.x);
-    e.walk += dt * Math.abs(e.vx) * 0.04;
+    { const w0 = e.walk; e.walk += dt * Math.abs(e.vx) * 0.04; this.footDust(e.x, e.y, w0, e.walk, Math.abs(e.vx)); }
     e.move += (Math.min(1, Math.abs(e.vx) / 200) - e.move) * (1 - Math.exp(-10 * dt));
     e.crouch += (crouch - e.crouch) * (1 - Math.exp(-10 * dt));
   }
@@ -1576,6 +1582,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       dmg, enemy: true, gun: null, pierce: false, splash: 0, hit: new Set(), ox: x, oy: y, room: e.room,
     });
     e.flash = 0.07;
+    this.fx.glow(x, e.y, 40);
   }
 
   /** Grenadier lob: a ballistic arc landing at the player's feet. */
@@ -1629,6 +1636,9 @@ export class GroundAssaultScene extends Phaser.Scene {
     missionState.hudCue = 'HEADSHOT';
     const h = this.foeHead(e);
     this.fx.smokePuff(h.x, h.y, 3);
+    // t47: his helmet (or cap) flies off with a spark where the round struck.
+    if (e.look.pal.headgear !== 'spacesuit') this.fx.chunk(h.x, h.y - 6, push * (140 + this.rng.next() * 80), -420 - this.rng.next() * 120, e.look.pal.helmet, 7);
+    this.fx.sparks(h.x, h.y - 4, push, 7);
   }
 
   /** t39: a body coming down knocks nearby furniture and crates over, away from the shot. */
@@ -1780,6 +1790,8 @@ export class GroundAssaultScene extends Phaser.Scene {
           if (b.head === h.e) this.headshot(h.e, hx - b.vx * 0.05);
           else this.damageEnemy(h.e, b.dmg, hx - b.vx * 0.05);
           this.fx.smokePuff(hx, hy, 4);
+          this.fx.sparks(hx, hy, Math.sign(b.vx) || 1, 3);
+          this.fx.dust(hx, hy, 2, 0.6, h.e.look.pal.uniform);
           if (b.pierce) b.hit.add(h.e); else { b.life = 0; done = true; break; }
         }
         if (done) continue;
@@ -1806,6 +1818,9 @@ export class GroundAssaultScene extends Phaser.Scene {
       if (!settings.reducedFlashing) this.cameras.main.shake(120, 0.004);
     } else {
       this.fx.smokePuff(b.x, b.y, 3);
+      // t47: dirt kicks up off the ground; anything hard throws sparks back the way it came.
+      if (b.y >= this.groundY(b.x) - 4) this.fx.dust(b.x, b.y, 4, 1.1, this.dustColor());
+      else this.fx.sparks(b.x, b.y, -Math.sign(b.vx) || 1, 5);
     }
   }
 
@@ -1862,7 +1877,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       a.x = Phaser.Math.Clamp(nx, 40, this.bunkerX - 60);
       if (a.room >= 0) { const bl = this.buildings[a.room]; a.x = Phaser.Math.Clamp(a.x, bl.x + BUILDINGS.wallPad, bl.x + bl.w - BUILDINGS.wallPad); a.y = bl.floor; }
       else a.y = this.supportY(a.x, a.y - 4, false, -1);
-      a.walk += dt * Math.abs(a.vx) * 0.035;
+      { const w0 = a.walk; a.walk += dt * Math.abs(a.vx) * 0.035; if (a.kind === 'trooper') this.footDust(a.x, a.y, w0, a.walk, Math.abs(a.vx)); }
       a.move += (Math.min(1, Math.abs(a.vx) / 200) - a.move) * (1 - Math.exp(-10 * dt));
     }
   }
@@ -1898,6 +1913,20 @@ export class GroundAssaultScene extends Phaser.Scene {
       if (d > -20 && d < bd) { bd = d; best = b; }
     }
     return best;
+  }
+
+  /** t47: colour of dust kicked off this level's ground. */
+  private dustColor(): number {
+    const c = this.biome.ground.fill;
+    const ch = (sh: number) => Math.min(255, Math.round(((c >> sh) & 255) * 0.5 + 140));
+    return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+  }
+
+  /** t47: a puff of dust when a foot comes down (walk phase crosses a step). */
+  private footDust(x: number, y: number, before: number, after: number, speed: number): void {
+    if (speed < 140 || Math.floor(before * 2 / Math.PI) === Math.floor(after * 2 / Math.PI)) return;
+    if (x < this.camX - 60 || x > this.camX + W + 60) return;
+    this.fx.dust(x, y, 2, 0.7 + Math.min(0.6, speed / 600), this.dustColor());
   }
 
   /** One marine's step; returns the speed he wants to move at. */
@@ -2010,7 +2039,7 @@ export class GroundAssaultScene extends Phaser.Scene {
             x: m.x, y: m.y, vx: Math.cos(ang) * 1500, vy: Math.sin(ang) * 1500, life: 1.1,
             dmg: RIDES.allyDamage, enemy: false, gun: 'rifle', pierce: false, splash: 0, hit: new Set(), ox: a.x, oy: m.y, room: a.room,
           });
-          a.flash = 0.06; a.recoilT = SOLDIER_ANIM.recoilTime;
+          a.flash = 0.06; a.recoilT = SOLDIER_ANIM.recoilTime; this.fx.glow(m.x, a.y, 40);
           playShot('rifle');
           this.ejectCasing(m.x, m.y, ang, a.face, false);
           for (const o of this.enemies) if (o.hp > 0 && !o.aware && o.x > this.camX - 40 && o.x < this.camX + W + 40 && o.room === a.room) this.alertFoe(o, 0.3 + this.rng.next() * 0.3);

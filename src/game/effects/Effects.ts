@@ -10,7 +10,7 @@ import { settings } from '../../state/settings';
 import { drawJet } from '../models/Vehicles';
 import type { JetPalette } from '../theme/factions';
 
-type PartKind = 'debris' | 'spark' | 'smoke' | 'fire';
+type PartKind = 'debris' | 'spark' | 'smoke' | 'fire' | 'dust' | 'streak';
 
 interface Particle {
   wx: number; y: number; vx: number; vy: number;
@@ -21,6 +21,8 @@ interface Blast { wx: number; y: number; t: number; dur: number; size: number; s
 interface Wreck { wx: number; kind: 'tank' | 'sam' | 'scorch' | 'plane'; w: number; h: number; smokeT: number; age: number; face?: 1 | -1; jet?: JetPalette }
 interface Faller { wx: number; y: number; vx: number; vy: number; rot: number; spin: number; smokeT: number }
 interface Flash { wx: number; y: number; ang: number; t: number }
+/** t47: warm light thrown on the ground by a muzzle flash or blast. */
+interface Glow { wx: number; y: number; r: number; t: number; dur: number }
 
 const GRAVITY   = 900;  // px/s² for debris
 const MAX_PARTS = 600;
@@ -31,6 +33,7 @@ export class Effects {
   private wrecks:  Wreck[]    = [];
   private fallers: Faller[]   = [];
   private flashes: Flash[]    = [];
+  private glows:   Glow[]     = [];
 
   constructor(
     private readonly gfx: Phaser.GameObjects.Graphics,
@@ -45,6 +48,35 @@ export class Effects {
   private add(p: Omit<Particle, 'rot' | 'spin' | 'maxLife'> & { rot?: number; spin?: number }): void {
     if (this.parts.length >= MAX_PARTS) this.parts.shift();
     this.parts.push({ rot: 0, spin: 0, ...p, maxLife: p.life });
+  }
+
+  // ── t47: small-scale action effects ──────────────────────────────────────
+
+  /** Dust kicked up by a footstep, a landing (bigger) or a bullet hitting the dirt. */
+  dust(wx: number, y: number, n = 3, spread = 1, color = 0xb8a888): void {
+    for (let i = 0; i < n; i++) {
+      this.add({ wx: wx + this.r(-6, 6) * spread, y: y - this.r(0, 3), kind: 'dust', vx: this.r(-40, 40) * spread, vy: -this.r(10, 40) * spread,
+        life: this.r(0.35, 0.7), size: this.r(3, 6) * spread, color });
+    }
+  }
+
+  /** Bright sparks flying off a hard surface (dir = which way they bounce, ±1). */
+  sparks(wx: number, y: number, dir: number, n = 6): void {
+    for (let i = 0; i < n; i++) {
+      this.add({ wx, y, kind: 'streak', vx: dir * this.r(120, 420), vy: -this.r(60, 360),
+        life: this.r(0.15, 0.35), size: this.r(1, 1.8), color: this.rng.chance(0.5) ? C.fireCore : 0xffe08a });
+    }
+  }
+
+  /** A loose piece (a helmet knocked off, a chunk of wall) that tumbles and bounces. */
+  chunk(wx: number, y: number, vx: number, vy: number, color: number, size: number): void {
+    this.add({ wx, y, kind: 'debris', vx, vy, life: 2.2, size, color, rot: 0, spin: this.r(-14, 14) });
+  }
+
+  /** Light from a muzzle flash or blast lighting up the ground below. */
+  glow(wx: number, y: number, r = 40, dur = 0.08): void {
+    if (this.glows.length > 40) this.glows.shift();
+    this.glows.push({ wx, y, r, t: 0, dur });
   }
 
   /** Fireball + sparks + smoke + flying debris. `shock` adds a ground shockwave ring. */
@@ -97,6 +129,10 @@ export class Effects {
         p.vy += 500 * dt; p.vx *= 0.97;
       } else if (p.kind === 'smoke') {
         p.vx *= 0.98; p.size += 14 * dt;
+      } else if (p.kind === 'dust') {
+        p.vx *= 0.9; p.vy *= 0.9; p.size += 18 * dt;
+      } else if (p.kind === 'streak') {
+        p.vy += 900 * dt; p.vx *= 0.96;
       } else {
         p.vy -= 30 * dt; p.size *= 0.97;
       }
@@ -107,6 +143,8 @@ export class Effects {
     for (const b of this.blasts) b.t += dt / b.dur;
     this.blasts = this.blasts.filter(b => b.t < 1);
     for (const f of this.flashes) f.t += dt / 0.12;
+    for (const gl of this.glows) gl.t += dt / gl.dur;
+    this.glows = this.glows.filter(gl => gl.t < 1);
     this.flashes = this.flashes.filter(f => f.t < 1);
 
     for (const w of this.wrecks) {
@@ -208,11 +246,21 @@ export class Effects {
       drawJet(g, f.wx - cameraX, f.y, this.fallerJet, { facing: -1, rot: f.rot, thrust: 0, time });
     }
 
+    // t47: light pools on the ground under flashes.
+    for (const gl of this.glows) {
+      const sx = gl.wx - cameraX, a = (1 - gl.t) * 0.35;
+      g.fillStyle(0xffc070, a * 0.5); g.fillEllipse(sx, gl.y, gl.r * 2.4, gl.r * 0.55);
+      g.fillStyle(0xffe0a0, a); g.fillEllipse(sx, gl.y, gl.r * 1.2, gl.r * 0.3);
+    }
     // Fire, sparks, debris.
     for (const p of this.parts) {
       if (p.kind === 'smoke') continue;
       const a = Math.min(1, p.life / p.maxLife);
       const sx = p.wx - cameraX;
+      if (p.kind === 'dust') { g.fillStyle(p.color, 0.38 * a); g.fillCircle(sx, p.y, p.size); continue; }
+      if (p.kind === 'streak') {
+        g.lineStyle(p.size, p.color, a); g.lineBetween(sx - p.vx * 0.025, p.y - p.vy * 0.025, sx, p.y); continue;
+      }
       if (p.kind === 'debris') {
         g.fillStyle(p.color, Math.min(1, a * 2));
         const c = Math.cos(p.rot) * p.size, s = Math.sin(p.rot) * p.size;

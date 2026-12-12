@@ -308,6 +308,7 @@ tests/           # Vitest unit tests
 | t44 | Buildings: solid walls, in and out by the doors | Built |
 | t45 | Unique building outlines: roof terraces and mansards | Built |
 | t46 | Marine fire-team AI for Chinook teammates | Built |
+| t47 | Cooler background and in-game animations | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -687,3 +688,11 @@ Drawing lives in `src/game/models/GroundBuildings.ts`; the style is the biome's 
   at you.
 - Fixed a t27 slip: a comment had swallowed the enemy shoot checks (flinch, range, you being down).
 
+## t47 — Background and in-game animations
+- Background (`BattleLayer.setAmbience`): distant artillery flashes and salvos with smoke, AA guns
+  firing tracer streams with airburst flashes, bird V flocks by day, searchlights at night (not on
+  the moon). All scroll with sky parallax. Tuning in `BATTLE` (artyMin/Max, aaMin/Max, aaSpeed,
+  searchlights, birdsEvery).
+- In game (`Effects`): footstep and landing dust in the biome colour, muzzle glow on the ground,
+  small camera kick on player shots (off with reduced flashing), dust on ground hits and sparks on
+  hard hits, enemy hit sparks plus cloth puff, helmet pop on headshots, blast glow.
