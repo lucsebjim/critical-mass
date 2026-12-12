@@ -307,6 +307,7 @@ tests/           # Vitest unit tests
 | t43 | Background planes: parallax, roll turns, crash behind the hills | Built |
 | t44 | Buildings: solid walls, in and out by the doors | Built |
 | t45 | Unique building outlines: roof terraces and mansards | Built |
+| t46 | Marine fire-team AI for Chinook teammates | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -465,6 +466,26 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
   (rectangles become strips that stop at the outline, lines are trimmed, other shapes are drawn
   only when wholly inside). Roofs are drawn unclipped.
 - Fix: upper-floor slabs now carry their own building index (they all had the wrong one).
+
+## t46 — Marine fire team
+Based on real infantry drills (bounding overwatch, controlled fire, stacking at doors):
+- **Patrol:** staggered column behind you (`RIDES.patrolGaps`), weapons at the low ready, the
+  rear man turns to check behind now and then. They sprint to catch up if left far behind and
+  top up a half-empty magazine in a lull.
+- **Contact:** the first man to see an enemy raises a fist, shows a contact bubble and the HUD
+  calls "CONTACT FRONT".
+- **Bounding overwatch:** one man kneels (fully down behind sandbags if they're within
+  `coverReach`) and covers; the other rushes `boundDist` forward for up to `boundSecs` (to the
+  next cover if there is one), then gets down and takes over, and the first goes next. A man
+  without his own line of sight still moves up to support his buddy.
+- **Fire control:** 3-round bursts (`allyBurst`), tighter when kneeling, 30-round magazines;
+  a reload takes `allyReload` s with a magazine bubble and a progress ring.
+- **Stealth:** if you crouch and no enemy in your space is alert, they crouch-walk and hold fire.
+- **Doors:** when you go in, they stack beside the door you used (crouched, `stackGap` apart),
+  go in one by one (`stackPause`), and take the corners, kneeling. When you go out, they head to
+  the nearest door and follow.
+- New pose: `signal` (raised fist). Callout bubbles are icons only (no text): contact, reload,
+  moving, covering, stack.
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game

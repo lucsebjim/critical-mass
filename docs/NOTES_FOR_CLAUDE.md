@@ -145,6 +145,8 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   that hits, sees or touches must check `room` equality; never infer "inside" from x alone.
 - **t45:** building outlines (see DESIGN "t45"). Style drawing code goes through `shaped()`: keep
   using fillRect / lineBetween for walls so the clipping works.
+- **t46:** marine fire-team AI (see DESIGN "t46"). t42–t46 are stacked branches built in one
+  go at Lucas's request ("do all of it at once").
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

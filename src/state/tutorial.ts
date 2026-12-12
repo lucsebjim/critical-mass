@@ -76,6 +76,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
     art: 'loadout', title: 'Medals and parts',
     lines: [
       'Beating a level earns its medal and unlocks a plane part. Black Bayou: a Chinook that lands with 2 teammates. Far Side: a fast UFO that beams down aliens to draw fire.',
+      'Chinook teammates fight like marines: one covers while the other rushes forward, they call reloads, crouch and hold fire when you sneak, and follow you through doors.',
       'Inventory on the main menu has your plane parts and your soldier kit: guns, 3 side-tool slots and armor.',
       '{pause} pauses the game.',
     ],

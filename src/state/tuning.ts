@@ -422,6 +422,24 @@ export const RIDES = {
   allyRange: 650,
   allySpeed: 300,
   allyGap: 80,
+  /** t46 marine fire team: magazine, reload time, burst size and gap between rounds, s. */
+  allyMag: 30,
+  allyReload: 2.1,
+  allyBurst: 3,
+  allyBurstGap: 0.09,
+  /** Seconds between bursts while kneeling in overwatch (min..max). */
+  allyBurstMin: 0.55,
+  allyBurstMax: 1.0,
+  /** Bounding overwatch: length of a rush (s), how far forward it goes (px), sprint speed. */
+  boundSecs: 1.5,
+  boundDist: 220,
+  sprintSpeed: 360,
+  /** How far apart they walk on patrol (first, second), px; how close cover must be to use it. */
+  patrolGaps: [70, 150],
+  coverReach: 140,
+  /** Door drill: gap between men stacked by a door (px) and the pause before each goes in (s). */
+  stackGap: 30,
+  stackPause: 0.7,
   /** Aliens from the UFO: count, hits, walk speed px/s, and how much enemies prefer shooting them
    *  (their distance counts × this, so < 1 = picked over you). */
   aliens: 3,

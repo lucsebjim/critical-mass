@@ -55,6 +55,8 @@ export interface SoldierPose {
   armed: boolean;
   /** What an unarmed soldier is busy with: sitting at a table, working at a console, chatting. */
   activity: 'sit' | 'work' | 'chat' | null;
+  /** t46: hand signal 0…1: the front arm comes up in a fist, the gun held low in the other hand. */
+  signal?: number;
 }
 
 export function basePose(gun: GunId, aim: number, time: number): SoldierPose {
@@ -141,6 +143,8 @@ function solve(face: 1 | -1, p: SoldierPose): Solved {
   if (p.relaxed) gunAng = 0.6;
   if (p.reload !== null) gunAng = 0.75 + Math.sin(p.reload * Math.PI) * 0.25;
   if (p.throwT !== null) gunAng = 1.1;
+  const sig = p.signal ?? 0;
+  if (sig > 0) gunAng = gunAng + (0.9 - gunAng) * sig;
   const dir = { x: Math.cos(gunAng), y: Math.sin(gunAng) };
   const kick = p.recoil * 1.3;
   // t28: the gun sways with each step and drifts a touch with breathing.
@@ -156,6 +160,10 @@ function solve(face: 1 | -1, p: SoldierPose): Solved {
     // Front hand goes down to the magazine and back.
     const r = Math.sin(p.reload * Math.PI);
     frontHand = { x: gunAt.x + dir.x * 2 - r * 0.6, y: gunAt.y + dir.y * 2 + 1.5 + r * 2.2 };
+  }
+  if (sig > 0 && p.throwT === null && p.reload === null) {
+    // t46: fist raised beside the head ("hold" / "contact" signal).
+    frontHand = { x: frontHand.x + (shoulder.x + 1.4 - frontHand.x) * sig, y: frontHand.y + (shoulder.y - 5.2 - frontHand.y) * sig };
   }
   if (p.throwT !== null) {
     // Arm winds back behind the head, then swings over and forward.

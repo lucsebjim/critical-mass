@@ -157,7 +157,16 @@ interface Ally {
   rag: Ragdoll | null; deadT: number;
   /** t44: building the teammate is in, or -1 outdoors. */
   room: number;
+  /** t46 fire-team drill: what he's doing, for how long, and where he's heading. */
+  mode: MarineMode; modeT: number; goalX: number;
+  ammo: number; reloadT: number; burstLeft: number; burstT: number;
+  /** 0 standing … 1 kneeling / crouched; raised-fist signal timer; callout icon and its timer. */
+  kneel: number; signalT: number; call: Callout | null; callT: number;
 }
+/** t46: a marine's job in the drill. */
+type MarineMode = 'patrol' | 'overwatch' | 'bound' | 'stack' | 'enter' | 'clear' | 'exit';
+/** t46: the little icon over a marine's head. */
+type Callout = 'contact' | 'reload' | 'moving' | 'covering' | 'stack';
 /** Spent shell casing (t28): flies out of the ejection port, bounces once, fades. */
 interface Casing { x: number; y: number; vx: number; vy: number; rot: number; vr: number; t: number; bounced: boolean; big: boolean }
 
@@ -195,6 +204,10 @@ export class GroundAssaultScene extends Phaser.Scene {
   private nearJets: NearJet[] = [];
   /** t43: camera x the sky was last scrolled to (parallax). */
   private skyCamX = 0;
+  /** t46: fire team: which man rushes next in a bounding overwatch, when, and whether contact was called. */
+  private boundSlot = 0;
+  private boundT = 0;
+  private teamContact = false;
   private nearT = 5;
   private nearGfx!: Phaser.GameObjects.Graphics;
   private drops: Drop[] = [];
@@ -366,6 +379,8 @@ export class GroundAssaultScene extends Phaser.Scene {
         this.allies.push({
           kind: trooper ? 'trooper' : 'alien', x, y: this.groundY(x), vx: 0, face: 1, hp, maxHp: hp, hitT: 0,
           fireT: 1 + i * 0.4, aim: 0, flash: 0, recoilT: 0, walk: i, move: 0, slot: i, t: i * 0.7, rag: null, deadT: 0, room: -1,
+          mode: 'patrol', modeT: 0, goalX: x, ammo: RIDES.allyMag, reloadT: 0, burstLeft: 0, burstT: 0,
+          kneel: 0, signalT: 0, call: null, callT: 0,
         });
       }
     }
@@ -1813,6 +1828,12 @@ export class GroundAssaultScene extends Phaser.Scene {
     const p = basePose('rifle', a.aim, time);
     p.walk = a.walk; p.move = a.move; p.recoil = a.recoilT / SOLDIER_ANIM.recoilTime;
     p.flash = a.flash > 0; p.slope = this.slopeAt(a.x); p.relaxed = false;
+    // t46: kneeling / crouched, magazine changes and hand signals.
+    if (a.kind === 'trooper') {
+      p.crouch = a.kneel;
+      if (a.reloadT > 0) p.reload = 1 - a.reloadT / RIDES.allyReload;
+      if (a.signalT > 0) p.signal = Math.min(1, a.signalT * 4);
+    }
     return p;
   }
 
@@ -1822,32 +1843,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       a.t += dt; a.hitT = Math.max(0, a.hitT - dt); a.flash = Math.max(0, a.flash - dt); a.recoilT = Math.max(0, a.recoilT - dt);
       let want = 0;
       if (a.kind === 'trooper') {
-        // Follow behind you; shoot the nearest enemy they can see.
-        let tgt: Enemy | null = null, td: number = RIDES.allyRange;
-        for (const e of this.enemies) {
-          if (e.hp <= 0 || e.room !== a.room) continue;
-          const d = Math.abs(e.x - a.x);
-          if (d < td && !this.blocked(a.x, a.y - 50, e.x, e.y - 44, a.room)) { td = d; tgt = e; }
-        }
-        const goal = this.px - this.face * RIDES.allyGap * (a.slot + 1);
-        if (Math.abs(goal - a.x) > 30 && !(tgt && td < 160)) want = Math.sign(goal - a.x) * RIDES.allySpeed;
-        a.face = tgt ? (tgt.x > a.x ? 1 : -1) : Math.abs(a.vx) > 20 ? (a.vx > 0 ? 1 : -1) : this.face;
-        const k = GROUND.soldierScale;
-        a.aim = tgt ? Math.atan2(tgt.y - 44 - (a.y - 48), tgt.x - a.x) : (a.face === 1 ? 0 : Math.PI);
-        a.fireT -= dt;
-        if (tgt && a.fireT <= 0 && this.state !== 'won') {
-          a.fireT = RIDES.allyFireMin + this.rng.next() * (RIDES.allyFireMax - RIDES.allyFireMin);
-          const m = rigMuzzle(a.x, a.y, a.face, k, this.allyPose(a, this.simT));
-          const ang = Math.atan2(tgt.y - 44 - m.y, tgt.x - m.x) + (this.rng.next() - 0.5) * 0.06;
-          this.bullets.push({
-            x: m.x, y: m.y, vx: Math.cos(ang) * 1500, vy: Math.sin(ang) * 1500, life: 1.1,
-            dmg: RIDES.allyDamage, enemy: false, gun: 'rifle', pierce: false, splash: 0, hit: new Set(), ox: a.x, oy: m.y, room: a.room,
-          });
-          a.flash = 0.06; a.recoilT = SOLDIER_ANIM.recoilTime;
-          playShot('rifle');
-          this.ejectCasing(m.x, m.y, ang, a.face, false);
-          for (const o of this.enemies) if (o.hp > 0 && !o.aware && o.x > this.camX - 40 && o.x < this.camX + W + 40 && o.room === a.room) this.alertFoe(o, 0.3 + this.rng.next() * 0.3);
-        }
+        want = this.stepMarine(a, dt);
       } else {
         // Alien: wander toward the nearest enemy ahead and dance in front of it.
         let tgt: Enemy | null = null, td = 1400;
@@ -1862,11 +1858,208 @@ export class GroundAssaultScene extends Phaser.Scene {
       }
       a.vx += (want - a.vx) * (1 - Math.exp(-8 * dt));
       let nx = a.x + a.vx * dt;
-      for (const e of this.enemies) if (e.hp > 0 && Math.abs(nx - e.x) < 40 && Math.abs(nx - e.x) < Math.abs(a.x - e.x) && Math.abs(e.y - a.y) < 50) nx = a.x;
+      for (const e of this.enemies) if (e.hp > 0 && e.room === a.room && Math.abs(nx - e.x) < 40 && Math.abs(nx - e.x) < Math.abs(a.x - e.x) && Math.abs(e.y - a.y) < 50) nx = a.x;
       a.x = Phaser.Math.Clamp(nx, 40, this.bunkerX - 60);
-      a.y = this.supportY(a.x, a.y - 4);
+      if (a.room >= 0) { const bl = this.buildings[a.room]; a.x = Phaser.Math.Clamp(a.x, bl.x + BUILDINGS.wallPad, bl.x + bl.w - BUILDINGS.wallPad); a.y = bl.floor; }
+      else a.y = this.supportY(a.x, a.y - 4, false, -1);
       a.walk += dt * Math.abs(a.vx) * 0.035;
       a.move += (Math.min(1, Math.abs(a.vx) / 200) - a.move) * (1 - Math.exp(-10 * dt));
+    }
+  }
+
+  // ── Marine fire team (t46) ────────────────────────────────────────────────
+  // Based on real infantry drills: on patrol they walk a staggered column behind you with
+  // weapons at the low ready, the last man checking behind. On contact they signal, then use
+  // bounding overwatch: one man kneels (behind cover if there is any) and fires controlled
+  // 3-round bursts while the other rushes forward a few seconds, then they swap. Reloads are
+  // called, and the other man covers. When you crouch to sneak they crouch and hold fire until
+  // the enemy knows you're there. At a building they stack beside the door you used, go in one
+  // after another, spread to the corners, and follow you back out.
+
+  private setCall(a: Ally, c: Callout, secs = 1.4): void { a.call = c; a.callT = secs; }
+
+  /** Nearest enemy this marine can see and reach, or null. */
+  private marineTarget(a: Ally): Enemy | null {
+    let tgt: Enemy | null = null, td: number = RIDES.allyRange;
+    for (const e of this.enemies) {
+      if (e.hp <= 0 || e.room !== a.room) continue;
+      const d = Math.abs(e.x - a.x);
+      if (d < td && !this.blocked(a.x, a.y - 50, e.x, e.y - 44, a.room) && !this.smokeBetween(a.x, a.y - 50, e.x, e.y - 44)) { td = d; tgt = e; }
+    }
+    return tgt;
+  }
+
+  /** Cover (sandbags) within reach on the enemy's side of x, or null. */
+  private coverNear(x: number, toward: number): Box | null {
+    let best: Box | null = null, bd: number = RIDES.coverReach;
+    for (const b of this.boxes) {
+      if (b.kind === 'slab' || b.room !== undefined) continue;
+      const edge = toward > 0 ? b.x : b.x + b.w, d = (edge - x) * toward;
+      if (d > -20 && d < bd) { bd = d; best = b; }
+    }
+    return best;
+  }
+
+  /** One marine's step; returns the speed he wants to move at. */
+  private stepMarine(a: Ally, dt: number): number {
+    a.modeT += dt; a.callT = Math.max(0, a.callT - dt); if (a.callT === 0) a.call = null;
+    a.signalT = Math.max(0, a.signalT - dt);
+    a.burstT -= dt; a.fireT -= dt;
+    let want = 0, kneel = 0;
+
+    // Reloading: magazine change, called out; nothing else until it's done.
+    if (a.reloadT > 0) {
+      a.reloadT -= dt;
+      if (a.reloadT <= 0) { a.ammo = RIDES.allyMag; playReload(); }
+    }
+
+    // ── Door drill: follow you in and out of buildings.
+    if (this.room !== a.room && this.state !== 'won') {
+      if (a.room === -1) {
+        // You went in: stack outside the door you used, then go in one after another.
+        const bi = this.room, b = this.buildings[bi];
+        const ds = doorXs(b), di = this.doorAnim && this.doorAnim.b === bi ? this.doorAnim.d : (Math.abs(ds[0] - a.x) < Math.abs(ds[1] - a.x) ? 0 : 1);
+        const dc = ds[di] + DOOR_W / 2, side = a.x < dc ? -1 : 1;
+        const spot = dc + side * (DOOR_W / 2 + 6 + RIDES.stackGap * a.slot);
+        if (a.mode !== 'stack') { a.mode = 'stack'; a.modeT = 0; this.setCall(a, 'stack', 1.2); }
+        if (Math.abs(spot - a.x) > 8) { want = Math.sign(spot - a.x) * RIDES.sprintSpeed; a.modeT = 0; } // the pause starts once he's in place
+        else {
+          kneel = 0.6; a.face = side > 0 ? -1 : 1;
+          if (a.modeT > RIDES.stackPause * (a.slot + 1.5)) {
+            // "Next man in."
+            a.room = bi; a.x = dc; a.mode = 'clear'; a.modeT = 0;
+            b.doorOpen ??= ds.map(() => 0); b.doorOpen[di] = BUILDINGS.doorOpenSecs;
+            a.goalX = a.slot % 2 === 0 ? b.x + b.w - BUILDINGS.wallPad - 70 : b.x + BUILDINGS.wallPad + 70;
+          }
+        }
+      } else {
+        // You went out: head for the nearest door and follow you out.
+        const b = this.buildings[a.room], ds = doorXs(b);
+        const di = Math.abs(ds[0] + DOOR_W / 2 - a.x) < Math.abs(ds[1] + DOOR_W / 2 - a.x) ? 0 : 1, dc = ds[di] + DOOR_W / 2;
+        a.mode = 'exit';
+        if (Math.abs(dc - a.x) > 10) want = Math.sign(dc - a.x) * RIDES.sprintSpeed;
+        else { a.room = -1; a.mode = 'patrol'; a.modeT = 0; b.doorOpen ??= ds.map(() => 0); b.doorOpen[di] = BUILDINGS.doorOpenSecs; }
+      }
+      a.kneel += (kneel - a.kneel) * (1 - Math.exp(-10 * dt));
+      a.aim = a.face === 1 ? 0.25 : Math.PI - 0.25;
+      return want;
+    }
+
+    // His own target, or (to move up and support) the one his buddy is engaging.
+    const own = this.marineTarget(a);
+    let tgt = own;
+    if (!tgt) for (const o of this.allies) if (o !== a && o.kind === 'trooper' && o.hp > 0 && o.room === a.room) { const t2 = this.marineTarget(o); if (t2) { tgt = t2; break; } }
+    const sneaking = this.crouch && !this.enemies.some(e => e.hp > 0 && e.aware && e.room === a.room);
+    const fight = tgt !== null && !sneaking;
+
+    if (a.room >= 0 && !fight) {
+      // Inside, all quiet: hold your corner, kneeling, covering the room.
+      if (a.mode !== 'clear') { a.mode = 'clear'; const b = this.buildings[a.room]; a.goalX = a.slot % 2 === 0 ? b.x + b.w - BUILDINGS.wallPad - 70 : b.x + BUILDINGS.wallPad + 70; }
+      if (Math.abs(a.goalX - a.x) > 12) want = Math.sign(a.goalX - a.x) * RIDES.allySpeed;
+      else { kneel = 0.55; a.face = a.goalX > this.buildings[a.room].x + this.buildings[a.room].w / 2 ? -1 : 1; }
+    } else if (fight && tgt) {
+      const toward = Math.sign(tgt.x - a.x) || 1;
+      if (!this.teamContact) {
+        this.teamContact = true;
+        missionState.hudCue = 'CONTACT FRONT';
+        a.signalT = 0.7; this.setCall(a, 'contact');
+        this.boundT = 0.8; this.boundSlot = a.slot === 0 ? 1 : 0;
+      }
+      // Bounding overwatch: one rushes while the other covers. Alone, he just covers.
+      const team = this.allies.filter(o => o.kind === 'trooper' && o.hp > 0 && o.room === a.room);
+      const bounder = team.length > 1 && a.slot === this.boundSlot && a.reloadT <= 0;
+      if (bounder && a.mode !== 'bound' && this.boundT <= 0) {
+        a.mode = 'bound'; a.modeT = 0;
+        const cv = this.coverNear(a.x + toward * 40, toward);
+        const ahead = Math.min(this.px + 260, Math.max(this.px - 260, a.x + toward * RIDES.boundDist));
+        a.goalX = cv ? (toward > 0 ? cv.x - 30 : cv.x + cv.w + 30) : ahead;
+        if (Math.abs(a.goalX - tgt.x) < 200) a.goalX = tgt.x - toward * 220;
+        this.setCall(a, 'moving', RIDES.boundSecs);
+      }
+      if (a.mode === 'bound') {
+        if (Math.abs(a.goalX - a.x) > 10 && a.modeT < RIDES.boundSecs) want = Math.sign(a.goalX - a.x) * RIDES.sprintSpeed;
+        else {
+          // Bound done: get down, take over the overwatch, and the other man goes next.
+          a.mode = 'overwatch'; a.modeT = 0;
+          const nxt = team.find(o => o !== a);
+          if (nxt) { this.boundSlot = nxt.slot; this.boundT = 0.6 + this.rng.next() * 0.6; }
+        }
+      } else {
+        if (a.mode !== 'overwatch') { a.mode = 'overwatch'; a.modeT = 0; this.setCall(a, 'covering', 1); }
+        // Stay roughly with you; get behind cover if it's right there.
+        const cv = this.coverNear(a.x, toward);
+        const keep = this.px - toward * (60 + a.slot * 70);
+        if (cv && Math.abs((toward > 0 ? cv.x - 26 : cv.x + cv.w + 26) - a.x) > 8) want = Math.sign((toward > 0 ? cv.x - 26 : cv.x + cv.w + 26) - a.x) * RIDES.allySpeed;
+        else if (!cv && Math.abs(keep - a.x) > 240) want = Math.sign(keep - a.x) * RIDES.allySpeed;
+        kneel = cv ? 1 : 0.55;
+      }
+      this.boundT -= dt / Math.max(1, team.length);
+      a.face = toward > 0 ? 1 : -1;
+      // Controlled bursts, only when set (not mid-rush) and not reloading.
+      const set = own !== null && (a.mode !== 'bound' || Math.abs(tgt.x - a.x) < 150);
+      const k = GROUND.soldierScale;
+      a.aim = Math.atan2(tgt.y - 44 - (a.y - 48 + a.kneel * 14), tgt.x - a.x);
+      if (set && a.reloadT <= 0 && this.state !== 'won') {
+        if (a.burstLeft <= 0 && a.fireT <= 0) { a.burstLeft = RIDES.allyBurst; a.fireT = RIDES.allyBurstMin + this.rng.next() * (RIDES.allyBurstMax - RIDES.allyBurstMin); }
+        if (a.burstLeft > 0 && a.burstT <= 0) {
+          a.burstLeft--; a.burstT = RIDES.allyBurstGap; a.ammo--;
+          const m = rigMuzzle(a.x, a.y, a.face, k, this.allyPose(a, this.simT));
+          const spread = (a.kneel > 0.5 ? 0.03 : 0.07) * (this.rng.next() - 0.5) * 2;
+          const ang = Math.atan2(tgt.y - 44 - m.y, tgt.x - m.x) + spread;
+          this.bullets.push({
+            x: m.x, y: m.y, vx: Math.cos(ang) * 1500, vy: Math.sin(ang) * 1500, life: 1.1,
+            dmg: RIDES.allyDamage, enemy: false, gun: 'rifle', pierce: false, splash: 0, hit: new Set(), ox: a.x, oy: m.y, room: a.room,
+          });
+          a.flash = 0.06; a.recoilT = SOLDIER_ANIM.recoilTime;
+          playShot('rifle');
+          this.ejectCasing(m.x, m.y, ang, a.face, false);
+          for (const o of this.enemies) if (o.hp > 0 && !o.aware && o.x > this.camX - 40 && o.x < this.camX + W + 40 && o.room === a.room) this.alertFoe(o, 0.3 + this.rng.next() * 0.3);
+          if (a.ammo <= 0) { a.burstLeft = 0; a.reloadT = RIDES.allyReload; this.setCall(a, 'reload', RIDES.allyReload); }
+        }
+      }
+    } else {
+      // Patrol: staggered column behind you, weapons at the low ready, rear man checks behind.
+      if (a.mode !== 'patrol') { a.mode = 'patrol'; a.modeT = 0; }
+      if (!this.enemies.some(e => e.hp > 0 && e.room === a.room && Math.abs(e.x - a.x) < 900)) this.teamContact = false;
+      // Top up the magazine in a lull.
+      if (a.ammo < RIDES.allyMag * 0.5 && a.reloadT <= 0) { a.reloadT = RIDES.allyReload; this.setCall(a, 'reload', RIDES.allyReload); }
+      const gap = RIDES.patrolGaps[Math.min(a.slot, RIDES.patrolGaps.length - 1)];
+      const goal = this.px - this.face * gap;
+      if (Math.abs(goal - a.x) > 26) want = Math.sign(goal - a.x) * (Math.abs(goal - a.x) > 260 ? RIDES.sprintSpeed : RIDES.allySpeed);
+      if (sneaking) { want *= 0.4; kneel = 0.7; }
+      const rear = a.slot === this.allies.length - 1 && Math.abs(want) < 20;
+      a.face = Math.abs(want) > 20 ? (want > 0 ? 1 : -1) : rear && Math.sin(a.t * 0.6) > 0.55 ? (-this.face as 1 | -1) : this.face;
+      a.aim = a.face === 1 ? 0.35 : Math.PI - 0.35; // low ready
+    }
+    a.kneel += (kneel - a.kneel) * (1 - Math.exp(-10 * dt));
+    return want;
+  }
+
+  /** t46: a small speech bubble with an icon (no text): contact, reloading, moving, covering, stacking. */
+  private drawCallout(g: Phaser.GameObjects.Graphics, x: number, y: number, a: Ally): void {
+    const al = Math.min(1, a.callT * 4);
+    g.fillStyle(0x0c1218, 0.78 * al); g.fillRoundedRect(x - 15, y - 12, 30, 22, 6);
+    g.fillTriangle(x - 4, y + 10, x + 4, y + 10, x, y + 16);
+    g.lineStyle(1.5, 0x9fd4ff, 0.8 * al); g.strokeRoundedRect(x - 15, y - 12, 30, 22, 6);
+    switch (a.call) {
+      case 'contact':
+        g.fillStyle(0xff5a4a, al); g.fillRect(x - 2, y - 8, 4, 10); g.fillCircle(x, y + 5, 2.2); break;
+      case 'reload': {
+        const k = 1 - a.reloadT / RIDES.allyReload;
+        g.fillStyle(0xd8c070, al); g.fillRoundedRect(x - 4, y - 8, 8, 15, 2);
+        g.lineStyle(2.5, 0x7dff9a, al); g.beginPath(); g.arc(x, y - 1, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, k))); g.strokePath();
+        break;
+      }
+      case 'moving': {
+        const f = a.face;
+        g.fillStyle(0x9fd4ff, al); g.fillTriangle(x + f * 9, y - 1, x - f * 3, y - 8, x - f * 3, y + 6); g.fillRect(f > 0 ? x - 9 : x + 3, y - 3, 6, 4);
+        break;
+      }
+      case 'covering':
+        g.lineStyle(2, 0x9fd4ff, al); g.strokeCircle(x, y - 1, 6);
+        g.lineBetween(x - 10, y - 1, x + 10, y - 1); g.lineBetween(x, y - 11, x, y + 9); break;
+      case 'stack':
+        g.fillStyle(0x9fd4ff, al); for (let i = 0; i < 3; i++) g.fillCircle(x - 7 + i * 7, y - 1, 2.6); break;
     }
   }
 
@@ -1899,6 +2092,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       // Small blue chevron so you can tell your team apart.
       const h = rigHead(x, a.y, a.face, GROUND.soldierScale, p);
       g.fillStyle(C.chuteStripe, 0.9); g.fillTriangle(h.x - 7, h.y - 26, h.x + 7, h.y - 26, h.x, h.y - 18);
+      if (a.call) this.drawCallout(g, h.x, h.y - 50, a);
     } else {
       // Alien (original design): thin grey-green body, big head with dark eyes, waving arms.
       const dance = a.move < 0.2, bob = Math.sin(a.t * (dance ? 7 : 10)) * (dance ? 3 : 1.5), f = a.face;
