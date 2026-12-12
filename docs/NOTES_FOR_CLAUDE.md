@@ -147,6 +147,7 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
   using fillRect / lineBetween for walls so the clipping works.
 - **t46:** marine fire-team AI (see DESIGN "t46"). t42–t46 are stacked branches built in one
   go at Lucas's request ("do all of it at once").
+- Touch FIRE / action taps also latch through `InputRouter.press()` (quick taps were missed).
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

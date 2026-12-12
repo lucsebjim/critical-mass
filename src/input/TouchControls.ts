@@ -122,6 +122,7 @@ export class TouchControls {
       dist2d((pointer.x / RENDER_SCALE), (pointer.y / RENDER_SCALE), FIRE_CENTER.x, FIRE_CENTER.y) <= FIRE_TOUCH_RADIUS
     ) {
       this.firePointerId = pointer.id;
+      InputRouter.press('fire'); // t46: a quick tap still counts
       return;
     }
 
@@ -146,6 +147,7 @@ export class TouchControls {
       dist2d((pointer.x / RENDER_SCALE), (pointer.y / RENDER_SCALE), ACTION_CENTER.x, ACTION_CENTER.y) <= ACTION_TOUCH_RADIUS
     ) {
       this.actionPointerId = pointer.id;
+      InputRouter.press('action');
       return;
     }
 
