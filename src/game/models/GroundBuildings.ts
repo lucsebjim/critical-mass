@@ -53,6 +53,11 @@ export interface GBuilding {
   stairs: Stairs | null;
   /** t44: seconds each door stays shown open after someone goes through it. */
   doorOpen?: number[];
+  /** t45: outline of a two-story building: a tall part beside a lower roof terrace ('setback'),
+   *  or a top floor under sloped roofs ('mansard'). Flat / missing = a plain block. */
+  shape?: 'flat' | 'setback' | 'mansard';
+  /** t45 setback: world x where the tall part ends and the terrace starts. */
+  split?: number;
 }
 
 /** t44: door width, px. */
@@ -107,9 +112,86 @@ function curveOf(style: BuildingKind): number {
 /** Ceiling height (screen y) at world x for this building's shell. */
 export function ceilAt(b: GBuilding, wx: number): number {
   const p = curveOf(b.style);
-  if (!p) return b.top;
+  if (!p) {
+    // t45: two-story outlines.
+    if (!b.upper || !b.shape || b.shape === 'flat') return b.top;
+    const low = b.upper.top;
+    if (b.shape === 'setback') return wx > (b.split ?? b.x + b.w) ? low : b.top;
+    const m = mansardInset(b), d = Math.min(wx - b.x, b.x + b.w - wx);
+    return low - (low - b.top) * Math.max(0, Math.min(1, d / m));
+  }
   const u = Math.min(1, Math.abs((wx - (b.x + b.w / 2)) / (b.w / 2)));
   return b.floor - (b.floor - b.top) * Math.pow(Math.max(0, 1 - Math.pow(u, p)), 1 / p);
+}
+
+/** t45: how far in the mansard roof slopes reach. */
+export function mansardInset(b: GBuilding): number { return Math.round(b.w * 0.2); }
+
+/**
+ * t45: a stand-in for the Graphics object that keeps drawing inside the building's outline
+ * (`ceilAt`), so the style code written for plain blocks also draws setbacks and mansards:
+ * rectangles are cut into strips that stop at the outline, lines are trimmed, and other shapes
+ * are only drawn when they're wholly inside. Plain buildings get the real Graphics back.
+ */
+function shaped(g: Phaser.GameObjects.Graphics, b: GBuilding, x: number): Phaser.GameObjects.Graphics {
+  if (!b.upper || !b.shape || b.shape === 'flat' || curveOf(b.style) > 0) return g;
+  const ceil = (sx: number) => ceilAt(b, sx - x + b.x);
+  const maxCeil = (x0: number, x1: number) => {
+    let m = -Infinity;
+    for (let sx = x0; sx <= x1; sx += 4) m = Math.max(m, ceil(sx));
+    return Math.max(m, ceil(x1));
+  };
+  const splitS = b.shape === 'setback' && b.split !== undefined ? b.split - b.x + x : null;
+  const inside = (x0: number, y0: number, x1: number) => y0 >= maxCeil(x0, x1) - 0.5;
+  const handlers: Record<string, (...a: number[]) => unknown> = {
+    fillRect: (rx, ry, rw, rh) => {
+      const step = 12;
+      let sx = rx;
+      while (sx < rx + rw) {
+        let ex = Math.min(rx + rw, Math.floor(sx / step) * step + step);
+        if (splitS !== null && sx < splitS && ex > splitS) ex = splitS;
+        const t = Math.max(ry, maxCeil(sx, ex - 0.01));
+        if (t < ry + rh) g.fillRect(sx, t, ex - sx, ry + rh - t);
+        sx = ex;
+      }
+      return g;
+    },
+    lineBetween: (x1, y1, x2, y2) => {
+      if (Math.abs(y1 - y2) < 1) {
+        let a = Math.min(x1, x2), c = Math.max(x1, x2);
+        while (a < c && ceil(a) > y1) a += 2;
+        while (c > a && ceil(c) > y1) c -= 2;
+        if (c > a) g.lineBetween(a, y1, c, y2);
+      } else if (Math.abs(x1 - x2) < 1) {
+        const t = Math.max(Math.min(y1, y2), ceil(x1));
+        if (t < Math.max(y1, y2)) g.lineBetween(x1, t, x2, Math.max(y1, y2));
+      } else if (inside(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2))) g.lineBetween(x1, y1, x2, y2);
+      return g;
+    },
+  };
+  const boxed = (fn: string, bbox: (a: number[]) => [number, number, number]) => (...a: number[]) => {
+    const [x0, y0, x1] = bbox(a);
+    if (inside(x0, y0, x1)) (g as unknown as Record<string, (...v: unknown[]) => unknown>)[fn](...a);
+    return g;
+  };
+  // A rounded wall that crosses the outline is drawn as clipped strips (its corners go square).
+  handlers.fillRoundedRect = (...a: number[]) => {
+    if (inside(a[0], a[1], a[0] + a[2])) g.fillRoundedRect(a[0], a[1], a[2], a[3], a[4] as unknown as number);
+    else handlers.fillRect(a[0], a[1], a[2], a[3]);
+    return g;
+  };
+  handlers.strokeRect = boxed('strokeRect', a => [a[0], a[1], a[0] + a[2]]);
+  handlers.fillEllipse = boxed('fillEllipse', a => [a[0] - a[2] / 2, a[1] - a[3] / 2, a[0] + a[2] / 2]);
+  handlers.fillCircle = boxed('fillCircle', a => [a[0] - a[2], a[1] - a[2], a[0] + a[2]]);
+  handlers.strokeCircle = boxed('strokeCircle', a => [a[0] - a[2], a[1] - a[2], a[0] + a[2]]);
+  handlers.fillTriangle = boxed('fillTriangle', a => [Math.min(a[0], a[2], a[4]), Math.min(a[1], a[3], a[5]), Math.max(a[0], a[2], a[4])]);
+  return new Proxy(g, {
+    get(target, prop, recv) {
+      if (typeof prop === 'string' && prop in handlers) return handlers[prop];
+      const v = Reflect.get(target, prop, recv);
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  });
 }
 
 /** Outline of a rounded shell in screen space (inset px from the edge). */
@@ -155,6 +237,7 @@ export function drawBuildingBack(
   rackGun: (x: number) => GunId | null, gunTint: { body: number; accent: number },
 ): void {
   const x = b.x - cx, w = b.w, top = b.top, fl = b.floor, st = b.style;
+  g = shaped(g, b, x); // t45: inside follows the building's outline
   // Back wall by style.
   const hc = hutColors(st, pal);
   const curved = curveOf(st) > 0;
@@ -373,6 +456,8 @@ function drawProp(
 
 export function drawBuildingFront(g: Phaser.GameObjects.Graphics, b: GBuilding, cx: number, pal: BuildingPalette, fadeMax: number, doorH: number): void {
   const x = b.x - cx, w = b.w, top = b.top, fl = b.floor, st = b.style;
+  const roofG = g;
+  g = shaped(g, b, x); // t45: walls follow the building's outline
   const al = 1 - b.fade * fadeMax;
   const curved = curveOf(st) > 0;
   const hc = hutColors(st, pal);
@@ -562,12 +647,62 @@ export function drawBuildingFront(g: Phaser.GameObjects.Graphics, b: GBuilding, 
     g.fillStyle(0xffffff, 0.1 * al); g.fillRect(x + 4, b.upper.top - 4, w - 8, 2);
     windows(b.upper.top + 10, st === 'dome', al);
   }
-  drawRoof(g, b, x, pal);
+  drawRoof(roofG, b, x, pal);
 }
 
 function drawRoof(g: Phaser.GameObjects.Graphics, b: GBuilding, x: number, pal: BuildingPalette): void {
   const w = b.w, top = b.top, st = b.style;
   const hc = hutColors(st, pal);
+  if (b.upper && b.shape === 'setback' && b.split !== undefined) {
+    // t45: the tall part keeps its style's roof; the lower part is a roof terrace with a
+    // parapet, railing, sandbags and some kit.
+    const tw = b.split - b.x, low = b.upper.top;
+    drawRoof(g, { ...b, w: tw, shape: 'flat' }, x, pal);
+    const tx = x + tw, rw = w - tw;
+    g.fillStyle(shade(pal.edge, 0.8), 1); g.fillRect(tx - 2, low - 14, rw + 4, 14);           // parapet
+    g.fillStyle(0xffffff, 0.12); g.fillRect(tx - 2, low - 14, rw + 4, 3);
+    g.lineStyle(3, shade(pal.edge, 0.55), 1);
+    g.lineBetween(tx + 4, low - 40, tx + rw - 4, low - 40);                                     // railing
+    for (let px = tx + 8; px < tx + rw - 4; px += 26) g.lineBetween(px, low - 40, px, low - 14);
+    for (let i = 0; i < Math.min(4, Math.floor((rw - 30) / 24)); i++) {                          // sandbag nest
+      g.fillStyle(IN.sandDark, 1); g.fillRoundedRect(tx + rw - 30 - i * 22, low - 28, 24, 14, 6);
+      g.fillStyle(IN.sand, 1); g.fillRoundedRect(tx + rw - 29 - i * 22, low - 27, 22, 10, 5);
+    }
+    const k = h01(b.seed * 13);
+    if (k > 0.5) {                                                                                // AC unit / generator
+      g.fillStyle(0x8a9098, 1); g.fillRect(tx + 16, low - 36, 34, 22);
+      g.fillStyle(0x4a5058, 1); g.fillCircle(tx + 33, low - 25, 8);
+    } else {                                                                                       // canvas sun shade
+      g.lineStyle(2, 0x5a4a3a, 1); g.lineBetween(tx + 30, low - 14, tx + 30, low - 58);
+      g.fillStyle(0xc89a5a, 1); g.fillTriangle(tx + 4, low - 50, tx + 56, low - 50, tx + 30, low - 66);
+    }
+    return;
+  }
+  if (b.upper && b.shape === 'mansard') {
+    // t45: the top floor sits under steep side roofs (a mansard), capped by the style's roof.
+    const m = mansardInset(b), low = b.upper.top;
+    const roof = st === 'logcabin' ? 0x5a3a28 : st === 'cabin' ? 0x4a4038 : shade(pal.roof, 0.85);
+    for (const side of [-1, 1] as const) {
+      const ex = side < 0 ? x : x + w, ix = side < 0 ? x + m : x + w - m;
+      g.fillStyle(shade(roof, 0.75), 1);
+      g.fillPoints(pts([{ x: ex - side * -8, y: low + 6 }, { x: ix, y: top - 4 }, { x: ix, y: low + 6 }]), true);
+      g.fillStyle(roof, 1);
+      g.fillPoints(pts([{ x: ex - side * -4, y: low + 2 }, { x: ix, y: top }, { x: ix, y: low + 2 }]), true);
+      g.lineStyle(1.5, shade(roof, 0.65), 1);                                                     // shingle rows
+      for (let r = 1; r < 6; r++) {
+        const yy = low - (low - top) * (r / 6), xx = ex + (ix - ex) * (r / 6);
+        g.lineBetween(xx, yy, ix, yy);
+      }
+      // A dormer window poking out of each slope.
+      const dx = ex + (ix - ex) * 0.5 - 18, dy = low - (low - top) * 0.55;
+      g.fillStyle(shade(pal.edge, 0.9), 1); g.fillRect(dx, dy - 6, 36, 40);
+      g.fillStyle(roof, 1); g.fillTriangle(dx - 6, dy - 4, dx + 42, dy - 4, dx + 18, dy - 22);
+      g.fillStyle(h01(b.seed + side) > 0.4 ? pal.lamp : pal.window, 0.9); g.fillRect(dx + 6, dy + 2, 24, 26);
+    }
+    g.fillStyle(shade(roof, 0.6), 1); g.fillRect(x - 10, low - 2, w + 20, 8);                    // eave line
+    drawRoof(g, { ...b, x: b.x + m, w: w - 2 * m, shape: 'flat' }, x + m, pal);
+    return;
+  }
   if (curveOf(st) > 0) {
     // Rounded shells keep a crisp outline (even while you're inside) plus their roof details.
     g.lineStyle(3, shade(st === 'pod' ? hc.trim : hc.body, 0.55), 1); g.strokePoints(pts(shellPts(b, x, 0)), false);

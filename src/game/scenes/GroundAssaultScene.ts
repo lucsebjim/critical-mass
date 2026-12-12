@@ -423,9 +423,20 @@ export class GroundAssaultScene extends Phaser.Scene {
         fade: 0, seed: this.rng.nextInt(1000), props: [], upper: null, stairs: null,
       };
       if (tall) {
-        const sx0 = x + 104, sx1 = sx0 + 250, top = level - STORY_H;
-        b.stairs = { x0: sx0, x1: sx1, y0: level, y1: top };
-        b.upper = { x: sx1, w: x + w - 16 - sx1, top, bottom: top + SLAB_T };
+        const top = level - STORY_H;
+        // t45: not a plain block. Barracks, base and adobe: a tall part with a roof terrace
+        // beside it (the stairs climb toward the tall side). Cabins: a top floor under sloped roofs.
+        b.shape = style === 'logcabin' || style === 'cabin' ? 'mansard' : 'setback';
+        if (b.shape === 'setback') {
+          b.split = x + Math.max(440, Math.round(w * 0.68));
+          const sx1 = b.split - 24, sx0 = sx1 - 250;
+          b.stairs = { x0: sx0, x1: sx1, y0: top, y1: level };      // top at the left end
+          b.upper = { x: x + 16, w: sx0 - (x + 16), top, bottom: top + SLAB_T };
+        } else {
+          const sx0 = x + 104, sx1 = sx0 + 250, inset = Math.round(w * 0.2 * 0.7);
+          b.stairs = { x0: sx0, x1: sx1, y0: level, y1: top };
+          b.upper = { x: sx1, w: x + w - inset - sx1, top, bottom: top + SLAB_T };
+        }
       }
       this.buildings.push(b);
     }
@@ -479,11 +490,15 @@ export class GroundAssaultScene extends Phaser.Scene {
     // Inside each building: the second floor (if any), soldiers busy on each floor with their guns
     // racked beside them, and military clutter (ammo, maps, radios, cots, a banner).
     const kinds: FoeKind[] = ['rifleman', 'smg', 'shotgun'];
-    for (const b of this.buildings) {
+    for (const [bi, b] of this.buildings.entries()) {
       const u = b.upper;
-      if (u) this.boxes.push({ x: u.x, w: u.w, top: u.top, bottom: u.bottom, kind: 'slab', seed: b.seed, room: this.buildings.length });
+      if (u) this.boxes.push({ x: u.x, w: u.w, top: u.top, bottom: u.bottom, kind: 'slab', seed: b.seed, room: bi });
+      const st = b.stairs;
+      // Ground floor: clear of the stairs (left of them for a setback, right of them otherwise).
+      const gx0 = st && b.shape === 'setback' ? b.x + 130 : st ? st.x1 + 50 : b.x + 130;
+      const gx1 = st && b.shape === 'setback' ? st.x0 - 30 : b.x + b.w - 130;
       const floors: { y: number; x0: number; x1: number; upper: Upper | null }[] = u
-        ? [{ y: b.floor, x0: b.stairs!.x1 + 50, x1: b.x + b.w - 130, upper: null }, { y: u.top, x0: u.x + 60, x1: u.x + u.w - 60, upper: u }]
+        ? [{ y: b.floor, x0: gx0, x1: Math.max(gx0 + 10, gx1), upper: null }, { y: u.top, x0: u.x + Math.min(60, u.w * 0.3), x1: u.x + u.w - Math.min(60, u.w * 0.3), upper: u }]
         : [{ y: b.floor, x0: b.x + 130, x1: b.x + b.w - 130, upper: null }];
       const n = BUILDINGS.troopsMin + this.rng.nextInt(BUILDINGS.troopsMax - BUILDINGS.troopsMin + 1);
       const perFloor = u ? [n - 1, 1] : [n];
@@ -514,7 +529,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         // Clutter where nobody is working.
         const decor: PropKind[] = b.style === 'adobe' && fi === 0 ? ['pots', 'ammo', 'map', 'jerry'] : ['ammo', 'map', 'cot', 'locker', 'jerry', 'banner'];
         for (let k = 0; k < 6 && decor.length; k++) {
-          const px = Math.round((fi === 0 && u ? b.stairs!.x1 + 30 : f.x0 - 70) + this.rng.next() * (f.x1 - f.x0 + 140));
+          const px = Math.round((fi === 0 && u && b.shape !== 'setback' ? b.stairs!.x1 + 30 : f.x0 - 70) + this.rng.next() * (f.x1 - f.x0 + 140));
           if (taken.some(t => Math.abs(t - px) < 80) || px < b.x + 100 || px > b.x + b.w - 100) continue;
           const kind = decor.splice(this.rng.nextInt(decor.length), 1)[0];
           b.props.push({ kind, x: px, y: f.y });

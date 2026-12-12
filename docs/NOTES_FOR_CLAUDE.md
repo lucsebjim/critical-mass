@@ -143,6 +143,8 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t43:** background plane fixes (see DESIGN "t43").
 - **t44:** door-only building entry and per-actor rooms (see DESIGN "t44"). Rule: anything new
   that hits, sees or touches must check `room` equality; never infer "inside" from x alone.
+- **t45:** building outlines (see DESIGN "t45"). Style drawing code goes through `shaped()`: keep
+  using fillRect / lineBetween for walls so the clipping works.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

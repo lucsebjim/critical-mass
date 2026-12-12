@@ -306,6 +306,7 @@ tests/           # Vitest unit tests
 | t42 | Sharper rendering (supersampling) | Built |
 | t43 | Background planes: parallax, roll turns, crash behind the hills | Built |
 | t44 | Buildings: solid walls, in and out by the doors | Built |
+| t45 | Unique building outlines: roof terraces and mansards | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -450,6 +451,20 @@ Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES
 - Inside, shots stop at that building's walls and ceiling (`leavesRoom`) and throws bounce off
   them. Outdoors, buildings never block anything (everyone outside is in front of them).
 - Stairs and upper floors only count for whoever is inside that building.
+
+## t45 — Building outlines
+- Two-story buildings aren't plain blocks any more (`GBuilding.shape`):
+  - `setback` (barracks, adobe, moon base): a tall part, and beside it a one-story part whose
+    roof is a terrace with a parapet, railing, sandbag nest and an AC unit or sun shade
+    (`split` = where the tall part ends). The stairs climb toward the tall side (top at the left
+    end) and the upper floor is in the tall part.
+  - `mansard` (log cabin, stilt cabin): the top floor sits under steep side roofs with shingle
+    rows and a dormer window on each slope, capped by the style's own roof.
+- `ceilAt()` follows the outline, so bullets, sight lines and throws inside use it too.
+- Drawing: `shaped()` wraps the Graphics so the existing style code is clipped to the outline
+  (rectangles become strips that stop at the outline, lines are trimmed, other shapes are drawn
+  only when wholly inside). Roofs are drawn unclipped.
+- Fix: upper-floor slabs now carry their own building index (they all had the wrong one).
 
 ## t19 — Ground Assault (replaces the Silo Strike)
 - When the attack run timer ends the pilot **ejects** (seat rocket, then parachute) and the game
