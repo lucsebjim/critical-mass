@@ -9,6 +9,9 @@ import { updateSettings } from '../../state/settings';
 import type { LevelId } from '../../state/levels';
 import { getBiome } from '../theme/biomes';
 import { Backdrop } from '../effects/Backdrop';
+import { BattleLayer } from '../effects/BattleLayer';
+import { MenuAirbase } from '../effects/MenuAirbase';
+import { createRng } from '../../state/rng';
 import { MusicTrack } from '../audio/MusicTrack';
 import { seasonOf, type Season } from '../../state/season';
 
@@ -45,6 +48,10 @@ export class MenuScene extends Phaser.Scene {
       getBiome(this.shownLevel),
       3,
     );
+    // t56: dogfights, flak and birds in the sky; a busy airbase in front of the hills.
+    this.skyGfx = this.add.graphics().setDepth(1.5);
+    this.baseGfx = this.add.graphics().setDepth(2.5);
+    this.buildLife();
     // Darken the bottom so the menu text stays readable over bright biomes.
     const shade = this.add.graphics().setDepth(3);
     shade.fillStyle(0x000000, 0.12);
@@ -56,6 +63,20 @@ export class MenuScene extends Phaser.Scene {
     this.music.start();
     this.shownSeason = seasonOf(this.shownLevel);
     this.events.once('shutdown', () => this.music.fadeOut(0.8));
+  }
+
+  private skyGfx!: Phaser.GameObjects.Graphics;
+  private baseGfx!: Phaser.GameObjects.Graphics;
+  private sky!: BattleLayer;
+  private base!: MenuAirbase;
+
+  /** t56: sky battle and airbase for the level being shown. */
+  private buildLife(): void {
+    const b = getBiome(this.shownLevel);
+    this.sky = new BattleLayer(createRng(77), b.enemyJet, b.troops, { offset: () => 0, floorY: () => 720 }, { fill: b.ground.fill, edge: b.ground.surface });
+    const moon = this.shownLevel === 'moon', night = b.body.kind === 'moon' || moon || this.shownLevel === 'volcano' || this.shownLevel === 'halloween';
+    this.sky.setAmbience({ night: night && !moon, birds: !night, horizonY: 430 });
+    this.base = new MenuAirbase(b, 5);
   }
 
   update(_time: number, delta: number): void {
@@ -91,8 +112,15 @@ export class MenuScene extends Phaser.Scene {
     if (gameUi.menuPreview !== this.shownLevel) {
       this.shownLevel = gameUi.menuPreview;
       this.backdrop.setBiome(getBiome(this.shownLevel), 3);
+      this.buildLife();
     }
+    const dt = Math.min(0.05, delta * 0.001);
+    this.sky.updateSky(dt);
+    this.sky.scrollSky(MENU_SCROLL * dt);
+    this.skyGfx.clear(); this.sky.drawSky(this.skyGfx, this.time.now);
+    this.base.update(dt);
     this.cameraX += MENU_SCROLL * delta * 0.001;
     this.backdrop.draw(this.cameraX, this.time.now);
+    this.base.draw(this.baseGfx, this.cameraX, this.time.now);
   }
 }

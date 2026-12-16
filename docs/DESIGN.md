@@ -317,6 +317,7 @@ tests/           # Vitest unit tests
 | t53 | Polish pass over every level and menu | Done |
 | t54 | Seasonal events: Halloween and Christmas | Done |
 | t55 | Seasonal events are their own levels | Built |
+| t56 | Detailed menu background: airbase and sky battle | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -800,3 +801,11 @@ They appear in level select (marked EVENT) during their dates (Oct 24–31, Dec 
 the code `gty6az` is typed on the title screen (the season picker is gone). When one is available and
 not selected, the title shows a "Play <level>" invite. Festive menu, HUD, hangar, music, hats, drops
 and rewards only apply on those levels (`seasonOf(level)`). No medals for event levels; not in Endless.
+
+## t56 — Menu background
+`MenuAirbase` (effects/MenuAirbase.ts) draws a busy airbase in front of the level's scenery on the
+menu: fence, control tower (lit cab, swinging radar bar, beacon), arched hangars with lit doors and a
+jet inside, radar, fuel tanks, floodlights with light cones, windsock, flag, sandbags, crates; an apron
+with parked jets (chocks, ladders, carts), a fuel truck driving and ground crew walking; a runway with
+dashes, tyre marks, edge lights and a chasing strobe; a jet takes off every 9–15 s. The menu sky also
+runs the BattleLayer (dogfights, flak, artillery, birds or searchlights). Colours come from the biome.

@@ -161,6 +161,7 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t54:** seasons (Halloween, Christmas) with festive music, looks and rewards; secret code `gty6az` on the title screen unlocks a season picker (Lucas's request). Keep the code out of the tutorial.
 - t48–t54 merged to main and live (Dec 16).
 - **t55:** seasons are now event levels (Haunted Hollow, Frost Village), not a game-wide skin. Use `seasonOf(level)`.
+- **t56:** menu background: `MenuAirbase` + a BattleLayer sky in MenuScene.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.
