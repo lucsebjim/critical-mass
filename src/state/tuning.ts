@@ -709,6 +709,8 @@ export const FOE_AI = {
   kickShotDelay: 0.35,
   knockdownTime: 1.0,
   kickCooldown: 2.5,
+  /** t58: no kicks for this long after you come through a door. */
+  doorGrace: 1.6,
 } as const;
 
 /** Stealth (t25). Enemies only see what is in front of them. While one sees you, a suspicion meter

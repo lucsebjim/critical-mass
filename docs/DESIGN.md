@@ -319,6 +319,7 @@ tests/           # Vitest unit tests
 | t55 | Seasonal events are their own levels | Done |
 | t56 | Detailed menu background: airbase and sky battle | Done |
 | t57 | More detailed hangars | Done |
+| t58 | Fixes: festive overlap, door kicks, menu overflow | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -818,3 +819,11 @@ hose reel with a hose to the fuel truck, wall extinguishers and a first-aid box,
 drip pan. `drawHangarLive` (own layer, every frame): rotating amber beacons at the door posts with
 light sweeps, the overhead crane's shadow gliding along with a swinging hook, ceiling-fan shadows,
 welding flashes and sparks, a flickering tube light and steam from a floor vent.
+
+## t58 — Fixes
+- Christmas lights only hang along the flat top of a roof (not across mansard slopes, dormers or a lower
+  terrace); wreaths sit clear of the door frames.
+- Kicks: none for `FOE_AI.doorGrace` (1.6 s) after you go through a door, and only from a soldier who is
+  aware, past his "!" reaction, armed and facing you.
+- Menus: panels scroll if they ever run long; level select is compact (Back sits in the difficulty row).
+  Every menu page checked at 1280×720 and 667×375 for anything off screen.

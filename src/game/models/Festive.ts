@@ -75,12 +75,16 @@ export function treat(g: G, x: number, y: number, season: Season, seed: number, 
  *  doors = screen x of each door's left edge (66 px wide). */
 export function buildingFestive(g: G, season: Season, x0: number, w: number, roofY: (sx: number) => number, floor: number, doors: number[], doorH: number, time: number, a = 1): void {
   if (season === 'christmas') {
-    // Light string sagging along the roof line, bulbs blinking in two groups.
+    // Light string sagging along the flat top of the roof line only (t58: never across slopes,
+    // dormers or a lower terrace), bulbs blinking in two groups.
     const n = Math.max(4, Math.floor(w / 34));
+    let top = Infinity;
+    for (let i = 0; i <= n; i++) top = Math.min(top, roofY(x0 + (w * i) / n));
     g.lineStyle(2, 0x1e3a22, a);
     for (let i = 0; i < n; i++) {
       const xa = x0 + (w * i) / n, xb = x0 + (w * (i + 1)) / n;
       const ya = roofY(xa), yb = roofY(xb), mid = (ya + yb) / 2;
+      if (ya > top + 2 || yb > top + 2) continue;
       g.lineBetween(xa, ya + 4, (xa + xb) / 2, mid + 12); g.lineBetween((xa + xb) / 2, mid + 12, xb, yb + 4);
       const on = (Math.floor(time / 600) + i) % 2 === 0, c = BULBS[i % 4], bx = (xa + xb) / 2, by = mid + 17;
       if (on) { g.fillStyle(c, 0.3 * a); g.fillCircle(bx, by, 8); }
@@ -88,7 +92,7 @@ export function buildingFestive(g: G, season: Season, x0: number, w: number, roo
     }
     // Wreath with a red bow above each door.
     for (const d of doors) {
-      const cx = d + 33, cy = floor - doorH - 26;
+      const cx = d + 33, cy = floor - doorH - 32;
       g.lineStyle(6, 0x1e7a34, a); g.strokeCircle(cx, cy, 11);
       g.fillStyle(0xe02a2a, a); g.fillCircle(cx - 6, cy - 7, 2.2); g.fillCircle(cx + 7, cy - 4, 2.2); g.fillCircle(cx + 2, cy + 9, 2.2);
       g.fillTriangle(cx, cy + 10, cx - 8, cy + 6, cx - 8, cy + 15); g.fillTriangle(cx, cy + 10, cx + 8, cy + 6, cx + 8, cy + 15);

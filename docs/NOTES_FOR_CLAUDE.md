@@ -163,6 +163,8 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t55:** seasons are now event levels (Haunted Hollow, Frost Village), not a game-wide skin. Use `seasonOf(level)`.
 - **t56:** menu background: `MenuAirbase` + a BattleLayer sky in MenuScene.
 - **t57:** hangar extra kit (`extraKit`) and a moving-details layer (`drawHangarLive`). t55–t57 merged to main and live (Dec 16).
+- **t58–t61** (Dec 16): Lucas asked for fixes, Alan Becker–style motion (keep the detailed soldiers), better AI for enemies, teammates and planes. Stacked branches.
+- **t58:** festive overlap, door-kick grace, menu overflow (script /tmp/scripts/overflow.py checks pages).
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

@@ -194,7 +194,7 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
 
       {page === 'levels' && (
         <Panel title="Select level" onBack={() => setPage('title')}>
-          <div className="cm-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 14, marginBottom: 14 }}>
+          <div className="cm-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10, marginBottom: 10 }}>
             {levels.map((l, i) => {
               const selected = l.id === browse;
               return (
@@ -216,18 +216,18 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
                   }}
                 >
                   <span className="cm-fx" aria-hidden="true" />
-                  <div style={{ height: 56, background: `linear-gradient(180deg, ${l.preview[0]} 0%, ${l.preview[0]} 55%, ${l.preview[1]} 55%, ${l.preview[1]} 100%)` }} />
-                  <div style={{ padding: '10px 14px 12px' }}>
+                  <div style={{ height: 30, background: `linear-gradient(180deg, ${l.preview[0]} 0%, ${l.preview[0]} 55%, ${l.preview[1]} 55%, ${l.preview[1]} 100%)` }} />
+                  <div style={{ padding: '6px 12px 8px' }}>
                     <div style={{ fontFamily: MONO, fontSize: 20, color: l.seasonal ? (l.id === 'halloween' ? '#ff9a2e' : '#ff6a6a') : '#6f879c', marginBottom: 2 }}>{l.seasonal ? 'EVENT' : `LEVEL ${i + 1}`}</div>
-                    <div style={{ fontSize: 28, fontWeight: 700, color: '#fff', lineHeight: 1.1 }}>{l.name}</div>
-                    {l.id === level && <div style={{ fontSize: 18, color: ACCENT, marginTop: 4 }}>CURRENT</div>}
+                    <div style={{ fontSize: 24, fontWeight: 700, color: '#fff', lineHeight: 1.1 }}>{l.name}</div>
+                    {l.id === level && <div style={{ fontSize: 15, color: ACCENT, marginTop: 2 }}>CURRENT</div>}
                   </div>
                 </button>
               );
             })}
           </div>
           <button data-nav onClick={playEndless} style={{
-            ...resetBtn, width: '100%', textAlign: 'left', borderRadius: 8, padding: '8px 18px', marginBottom: 12,
+            ...resetBtn, width: '100%', textAlign: 'left', borderRadius: 8, padding: '6px 18px', marginBottom: 10,
             display: 'flex', alignItems: 'center', gap: 18,
             border: '2px solid rgba(255,215,106,0.55)',
             background: 'linear-gradient(90deg, rgba(255,215,106,0.16), rgba(8,14,22,0.92) 60%)',
@@ -235,13 +235,13 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
             <span style={{ fontSize: 44, fontWeight: 700, color: '#ffd76a', lineHeight: 1 }}>∞</span>
             <span style={{ flex: 1 }}>
               <span style={{ display: 'block', fontSize: 28, fontWeight: 700, color: '#fff' }}>Endless</span>
-              <span style={{ display: 'block', fontSize: 19, color: '#c9b98a' }}>Random biomes back to back. More health, no missile clock. Reach the hangar to fly again. Every enemy is 100 points; each 1000 points earns 5 store credits.</span>
+              <span style={{ display: 'block', fontSize: 16, color: '#c9b98a' }}>Random biomes back to back. More health, no missile clock. Reach the hangar to fly again. Every enemy is 100 points; each 1000 points earns 5 store credits.</span>
             </span>
             <span style={{ fontSize: 22, color: '#ffd76a', letterSpacing: 2 }}>PLAY ›</span>
           </button>
-          <div style={{ fontSize: 22, color: '#b9cad8', minHeight: 30, marginBottom: 12 }}>{levelInfo(browse).premise} <span style={{ color: '#6f879c' }}>· Tap a level to choose it</span></div>
+          <div style={{ fontSize: 20, color: '#b9cad8', minHeight: 26, marginBottom: 8 }}>{levelInfo(browse).premise} <span style={{ color: '#6f879c' }}>· Tap a level to choose it</span></div>
           <div style={{ fontSize: 20, letterSpacing: 3, color: '#7f97ad', marginBottom: 10 }}>DIFFICULTY</div>
-          <div style={{ display: 'flex', gap: 12, marginBottom: 18 }}>
+          <div style={{ display: 'flex', gap: 12, marginBottom: 4 }}>
             {DIFFICULTIES.map(d => (
               <button key={d.id} data-nav className="cm-btn" onClick={() => { setDiff(d.id); updateSettings({ lastDifficulty: d.id }); }} style={{
                 ...resetBtn, flex: 1, padding: '10px 16px', borderRadius: 6, textAlign: 'left',
@@ -253,9 +253,7 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
                 <div style={{ fontSize: 20, color: '#9fb2c3' }}>{d.note}</div>
               </button>
             ))}
-          </div>
-          <div style={{ display: 'flex', gap: 14, justifyContent: 'flex-end' }}>
-            <MenuButton onClick={() => setPage('title')} style={{ width: 240 }}>Back</MenuButton>
+            <MenuButton onClick={() => setPage('title')} style={{ width: 170, alignSelf: 'stretch' }}>Back</MenuButton>
           </div>
         </Panel>
       )}

@@ -303,6 +303,8 @@ export class GroundAssaultScene extends Phaser.Scene {
   private cause: 'gun' | 'blast' | 'mine' | 'strike' | 'fire' | 'crossbow' | 'drone' = 'gun';
   private blastKills = 0;
   private tookHit = false;
+  /** t58: seconds since you last went through a door (kick grace). */
+  private roomT = 99;
   /** t54: festive season for this assault, and the treats lying around. */
   private season: Season | null = null;
   private treats: Treat[] = [];
@@ -796,6 +798,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   private useDoor(bi: number, d: number): void {
     const b = this.buildings[bi];
     this.room = this.room === bi ? -1 : bi;
+    this.roomT = 0;
     this.px = doorXs(b)[d] + DOOR_W / 2; this.vx = 0;
     b.doorOpen ??= doorXs(b).map(() => 0);
     b.doorOpen[d] = BUILDINGS.doorOpenSecs;
@@ -804,6 +807,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 
   private stepPlayer(dt: number, mx: number, my: number, jump: boolean): void {
+    this.roomT += dt;
     this.crouch = this.onGround && my > 0.6;
     this.climbWant = my < -0.5;
     this.dropWant = my > 0.6;
@@ -2429,8 +2433,12 @@ export class GroundAssaultScene extends Phaser.Scene {
   /** Walk up to a soldier and he kicks you down. */
   private checkKick(): void {
     if (this.state !== 'live' || this.invuln > 0) return;
+    // t58: never the moment you come through a door; only a soldier who has already seen you,
+    // got over the surprise, has his gun and is facing you can kick.
+    if (this.roomT < FOE_AI.doorGrace) return;
     for (const e of this.enemies) {
       if (e.hp <= 0 || e.kickCd > 0 || e.state === 'flee' || e.state === 'throw' || e.room !== this.room) continue;
+      if (!e.aware || e.alertT > 0 || !e.armed || e.st.melee || e.face !== (this.px >= e.x ? 1 : -1)) continue;
       if (Math.abs(e.x - this.px) > FOE_AI.kickRange || Math.abs(e.y - this.py) > 40) continue;
       this.kick(e);
       return;
