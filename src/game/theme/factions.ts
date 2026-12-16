@@ -15,6 +15,8 @@ export interface JetPalette {
   ufo?: boolean;
   /** Draw as a tandem-rotor transport helicopter (the Chinook reward, t29). */
   heli?: boolean;
+  /** t64: draw as Santa's sleigh pulled by two reindeer (the Christmas reward). */
+  sleigh?: boolean;
 }
 
 export interface VehiclePalette {

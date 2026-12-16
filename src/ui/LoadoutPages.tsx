@@ -486,9 +486,35 @@ function JetShape({ pal }: { pal: JetPalette }) {
 function JetIcon({ pal, big }: { pal: JetPalette; big?: boolean }) {
   return (
     <svg viewBox="-44 -26 92 40" width={big ? 250 : 180} height={big ? 108 : 78} aria-hidden="true">
-      {pal.heli ? <ChinookShape pal={pal} /> : pal.ufo ? <UfoShape pal={pal} /> : <JetShape pal={pal} />}
+      {pal.heli ? <ChinookShape pal={pal} /> : pal.ufo ? <UfoShape pal={pal} /> : pal.sleigh ? <SleighShape pal={pal} /> : <JetShape pal={pal} />}
     </svg>
   );
+}
+
+/** t64: Santa's sleigh with two reindeer (matches the in-game model, scaled to fit the icon). */
+function SleighShape({ pal }: { pal: JetPalette }) {
+  const red = hex(pal.body), dark = hex(pal.dark), gold = hex(pal.marking);
+  const deer = (cx: number, cy: number, nose: boolean) => <g>
+    <path d={`M${cx + 5} ${cy + 2} l3 7 M${cx - 5} ${cy + 2} l-3 7`} stroke="#5a3a1e" strokeWidth="1.5" />
+    <ellipse cx={cx} cy={cy} rx="8.5" ry="4.2" fill="#8a5a30" />
+    <path d={`M${cx + 6} ${cy - 1} L${cx + 10} ${cy - 7}`} stroke="#8a5a30" strokeWidth="3.2" />
+    <ellipse cx={cx + 11.5} cy={cy - 8} rx="3.6" ry="2.6" fill="#8a5a30" />
+    <ellipse cx={cx + 14.5} cy={cy - 7} rx="2.4" ry="1.6" fill="#8a5a30" />
+    <path d={`M${cx + 10} ${cy - 10} L${cx + 8} ${cy - 16} M${cx + 11.5} ${cy - 10.5} L${cx + 12.5} ${cy - 16}`} stroke="#6a4424" strokeWidth="1" />
+    {nose && <circle cx={cx + 16.8} cy={cy - 7} r="1.6" fill="#ff3020" />}
+  </g>;
+  return <g transform="translate(-6 2) scale(0.8)">
+    <path d="M4 -4 L24 -2 M4 -4 L46 -3" stroke="#5a3a1e" strokeWidth="0.8" />
+    {deer(26, 0, false)}{deer(48, -2, true)}
+    <path d="M-36 12 H6 L11 9 L10 5" stroke={gold} strokeWidth="1.6" fill="none" />
+    <polygon points="-40,-14 -34,-16 -30,-8 2,-8 8,-10 6,4 0,8 -34,8 -40,2" fill={dark} />
+    <polygon points="-39,-13 -34,-15 -30,-7 1,-7 7,-9 5,3 -1,7 -33,7 -39,1" fill={red} />
+    <path d="M-30 -7 H1 L7 -9" stroke={gold} strokeWidth="1.4" fill="none" />
+    <ellipse cx="-25" cy="-10" rx="9" ry="7" fill="#8a5a30" />
+    <rect x="-31" y="-19" width="6" height="5" fill="#2a8a3a" /><rect x="-24" y="-20" width="5" height="6" fill="#2a6ad8" />
+    <ellipse cx="-9" cy="-10" rx="4.5" ry="4" fill={red} /><circle cx="-8" cy="-16" r="2.6" fill="#f0c8a0" />
+    <polygon points="-11,-17 -5,-17 -9,-23" fill={red} />
+  </g>;
 }
 
 /** Tandem-rotor transport helicopter (matches the in-game model). */

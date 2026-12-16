@@ -26,6 +26,7 @@ export interface JetOpts {
 export function drawJet(g: Phaser.GameObjects.Graphics, x: number, y: number, pal: JetPalette, o: JetOpts): void {
   if (pal.ufo) { drawUfo(g, x, y, pal, o); return; }
   if (pal.heli) { drawChinook(g, x, y, pal, o); return; }
+  if (pal.sleigh) { drawSleigh(g, x, y, pal, o); return; }
   const t = new Xform(g, x, y, o.rot ?? 0, o.facing, o.scale ?? 1, o.squash ?? 1);
   const time = o.time ?? 0;
   const thrust = o.thrust ?? 0;
@@ -405,6 +406,7 @@ export function drawJetTopDown(
   const t = new Xform(g, x, y, o.rot ?? 0, 1, o.scale ?? 1);
   const thrust = o.thrust ?? 0, time = o.time ?? 0;
   if (pal.heli) { drawChinookTopDown(t, pal, time); return; }
+  if (pal.sleigh) { drawSleighTopDown(t, pal, time); return; }
   if (pal.ufo) { drawUfoTopDown(t, pal, time); return; }
 
   // Twin afterburners.
@@ -451,4 +453,94 @@ export function drawJetTopDown(
   // Nozzles.
   t.circle(0x2a2e33, -37.5, -3, 2.4);
   t.circle(0x2a2e33, -37.5, 3, 2.4);
+}
+
+
+// ── t64: Santa's sleigh (the Christmas reward "Sleigh") ─────────────────────
+
+/** One reindeer, side view, galloping through the air (origin = body centre, facing +x). */
+function reindeer(t: Xform, cx: number, cy: number, time: number, ph: number, nose: boolean): void {
+  const fur = 0x8a5a30, dark = 0x5a3a1e, belly = 0xc89a68;
+  const g = Math.sin(time * 0.014 + ph);
+  // Legs: front pair reaches forward while the back pair kicks back, then they swap.
+  for (const [lx, side] of [[5, 1], [-5, -1]] as [number, number][]) {
+    const a = g * 0.7 * side;
+    t.line(dark, 1.6, cx + lx, cy + 2, cx + lx + Math.sin(a) * 6, cy + 2 + Math.cos(a) * 6);
+    t.line(dark, 1.4, cx + lx + Math.sin(a) * 6, cy + 2 + Math.cos(a) * 6, cx + lx + Math.sin(a) * 6 + side * 2, cy + 10);
+  }
+  t.ellipse(fur, cx, cy, 8.5, 4.2);
+  t.ellipse(belly, cx + 1, cy + 2, 6, 1.8);
+  t.circle(0xffffff, cx - 8, cy - 2, 1.6);                         // tail
+  t.line(fur, 3.2, cx + 6, cy - 1, cx + 10, cy - 7);                 // neck
+  t.ellipse(fur, cx + 11.5, cy - 8, 3.6, 2.6);                       // head
+  t.ellipse(fur, cx + 14.5, cy - 7, 2.4, 1.6);                       // muzzle
+  t.circle(0x1a1008, cx + 12, cy - 9, 0.6);                          // eye
+  // Antlers.
+  t.line(0x6a4424, 1, cx + 10, cy - 10, cx + 8, cy - 16);
+  t.line(0x6a4424, 1, cx + 8.6, cy - 13.5, cx + 6, cy - 15);
+  t.line(0x6a4424, 1, cx + 11.5, cy - 10.5, cx + 12.5, cy - 16);
+  t.line(0x6a4424, 1, cx + 12.2, cy - 14, cx + 14.5, cy - 15.5);
+  if (nose) { t.circle(0xff3020, cx + 16.8, cy - 7, 3.2, 0.35); t.circle(0xff3020, cx + 16.8, cy - 7, 1.4); }
+  else t.circle(0x2a1a10, cx + 16.6, cy - 7, 0.9);
+  // Harness strap and a little bell.
+  t.line(0xc8262a, 1.2, cx - 3, cy - 3.5, cx - 3, cy + 3.8);
+  t.circle(0xffd040, cx - 3, cy + 4.6, 1);
+}
+
+/** Santa's sleigh pulled by two reindeer (lead one with a glowing red nose), with a sack of
+ *  presents, curled runners and a trail of golden sparkles; ~110 units long, centred like a jet. */
+export function drawSleigh(g: Phaser.GameObjects.Graphics, x: number, y: number, pal: JetPalette, o: JetOpts): void {
+  const t = new Xform(g, x, y, o.rot ?? 0, o.facing, o.scale ?? 1, o.squash ?? 1);
+  const time = o.time ?? 0, thrust = o.thrust ?? 0;
+  const gold = pal.marking, red = pal.body, dark = pal.dark;
+  // Magic sparkle trail (brighter with thrust).
+  for (let i = 0; i < 9; i++) {
+    const k = ((time * 0.0015 + i / 9) % 1), sx = -42 - k * (40 + thrust * 50), sy = 6 + Math.sin(i * 2.3 + time * 0.004) * 6 * k;
+    t.circle(0xffe080, sx, sy, (1 - k) * 2.6, (1 - k) * (0.5 + thrust * 0.5));
+  }
+  // Reins from the sleigh front to both reindeer.
+  t.line(0x5a3a1e, 0.8, 4, -4, 24, -2); t.line(0x5a3a1e, 0.8, 4, -4, 46, -3);
+  reindeer(t, 26, 0, time, 0, false);
+  reindeer(t, 48, -2, time, 1.4, true);
+  // Runners: curled at the front, on struts.
+  t.line(gold, 1.6, -36, 12, 6, 12);
+  t.line(gold, 1.6, 6, 12, 11, 9); t.line(gold, 1.6, 11, 9, 10, 5); t.circle(gold, 9, 5, 1.4);
+  t.line(gold, 1.2, -28, 12, -26, 7); t.line(gold, 1.2, -6, 12, -6, 7);
+  // Body: curved red shell with a high scrolled back and gold trim.
+  t.poly(dark, [[-40, -14], [-34, -16], [-30, -8], [2, -8], [8, -10], [6, 4], [0, 8], [-34, 8], [-40, 2]]);
+  t.poly(red, [[-39, -13], [-34, -15], [-30, -7], [1, -7], [7, -9], [5, 3], [-1, 7], [-33, 7], [-39, 1]]);
+  t.line(gold, 1.4, -39, -13, -34, -15); t.line(gold, 1.4, -30, -7, 1, -7); t.line(gold, 1.4, 1, -7, 7, -9);
+  t.line(gold, 1.2, -33, 7, -1, 7);
+  t.circle(gold, -36, -11, 2.2); t.circle(red, -36, -11, 1.1);     // scroll
+  for (let i = 0; i < 3; i++) t.circle(gold, -24 + i * 9, 0, 1.2);  // studs
+  // Sack of presents in the back.
+  t.ellipse(0x8a5a30, -25, -10, 9, 7);
+  t.rect(0x2a8a3a, -31, -19, 6, 5); t.rect(0xffd040, -28.6, -19, 1.2, 5);
+  t.rect(0x2a6ad8, -24, -20, 5, 6); t.rect(0xffffff, -21.9, -20, 1, 6);
+  t.line(0x6a4424, 1, -25, -16, -25, -14);
+  // Pilot in a red suit and white-trimmed hat.
+  t.ellipse(red, -9, -10, 4.5, 4);
+  t.circle(0xf0c8a0, -8, -16, 2.6);
+  t.ellipse(0xf4f4f4, -8.4, -14.6, 2.2, 1.6);                        // beard
+  t.poly(red, [[-11, -17], [-5, -17], [-9, -23]]); t.circle(0xf4f4f4, -9.4, -23, 1.1);
+  t.rect(0xf4f4f4, -11, -18, 6, 1.2);
+}
+
+/** Top-down sleigh for the hangar: red tub with gold trim and presents, two reindeer ahead. */
+function drawSleighTopDown(t: Xform, pal: JetPalette, time: number): void {
+  const bob = Math.sin(time * 0.01) * 0.6;
+  for (const [rx, ry] of [[24, -6], [24, 6], [44, -6], [44, 6]] as [number, number][]) {
+    t.ellipse(0x8a5a30, rx, ry + bob, 7, 3.2);
+    t.circle(0x6a4424, rx + 6, ry + bob, 2.2);
+    t.line(0x6a4424, 1, rx + 6, ry + bob, rx + 9, ry + bob - 3); t.line(0x6a4424, 1, rx + 6, ry + bob, rx + 9, ry + bob + 3);
+  }
+  t.circle(0xff3020, 51, -6 + bob, 1.4); t.circle(0xff3020, 51, -6 + bob, 3, 0.35);
+  t.line(0x5a3a1e, 0.8, 8, -4, 20, -6); t.line(0x5a3a1e, 0.8, 8, 4, 20, 6);
+  t.line(pal.marking, 1.6, -38, -11, 10, -11); t.line(pal.marking, 1.6, -38, 11, 10, 11);
+  t.rect(pal.dark, -36, -10, 44, 20);
+  t.rect(pal.body, -35, -9, 42, 18);
+  t.rect(pal.marking, -35, -9, 42, 1.4); t.rect(pal.marking, -35, 7.6, 42, 1.4);
+  t.circle(0x8a5a30, -24, 0, 7);
+  t.rect(0x2a8a3a, -28, -6, 5, 5); t.rect(0x2a6ad8, -22, 1, 5, 5);
+  t.circle(pal.body, -6, 0, 4.5); t.circle(0xf4f4f4, -4.5, 0, 2.2);
 }

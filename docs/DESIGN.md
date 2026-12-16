@@ -325,6 +325,7 @@ tests/           # Vitest unit tests
 | t61 | Air combat: real dogfighting | Done |
 | t62 | Part picker wraps (no cards off screen) | Done |
 | t63 | Easier: softer enemies and fighters | Built |
+| t64 | The Sleigh is a real sleigh | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -881,3 +882,11 @@ Lucas: "a little too hard". You take 6 hits on foot (was 5). Enemy fire rate per
 pilot 0.8, suicidal 1.15. Enemies react slower (0.6–1.1 s), only riflemen/grenadiers fire suppression,
 camping takes 4 s to provoke them, and sprinting never makes you easier to hit. Heavies 12 HP, dogs
 bite every 1.25 s. Fighters: 35 % loop chance, tighter fire cone (0.16), 1.9 s between bursts, dodge less.
+
+## t64 — The Sleigh
+The Christmas reward jet (`sleigh` skin, `JetPalette.sleigh`) is drawn as Santa's sleigh everywhere:
+side view (`drawSleigh`: red scrolled sleigh with gold trim and runners, a sack of presents, a pilot in
+a red hat, two galloping reindeer on reins, the lead one with a glowing red nose, golden sparkle trail
+instead of an afterburner), top-down in the hangar, and the Inventory icon. The Night Witch skin now
+has its own purple-and-orange paint (it was missing). Same hitbox as a jet. Also: the moon/sun now
+glows through the lower cloud layer too (no more "bitten" moon).

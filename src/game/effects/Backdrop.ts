@@ -118,6 +118,7 @@ export class Backdrop {
     this.drawRidge(g, cameraX * 0.05, 330, 150, 380, b.far, 1);
     this.haze(g, 180, 0.22);
     this.drawClouds(g, cameraX * 0.06 + time * 0.012, 1);
+    this.bodyThroughClouds(g);
     this.drawRidge(g, cameraX * 0.12, 400, 120, 260, b.mid, 2);
     this.haze(g, 280, 0.12);
 
