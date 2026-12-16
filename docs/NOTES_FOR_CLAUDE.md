@@ -162,7 +162,7 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - t48–t54 merged to main and live (Dec 16).
 - **t55:** seasons are now event levels (Haunted Hollow, Frost Village), not a game-wide skin. Use `seasonOf(level)`.
 - **t56:** menu background: `MenuAirbase` + a BattleLayer sky in MenuScene.
-- **t57:** hangar extra kit (`extraKit`) and a moving-details layer (`drawHangarLive`). t55–t57 stacked, not pushed until Lucas says so.
+- **t57:** hangar extra kit (`extraKit`) and a moving-details layer (`drawHangarLive`). t55–t57 merged to main and live (Dec 16).
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

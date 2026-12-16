@@ -316,9 +316,9 @@ tests/           # Vitest unit tests
 | t52 | Achievements: challenges with credit rewards, pop-ups | Done |
 | t53 | Polish pass over every level and menu | Done |
 | t54 | Seasonal events: Halloween and Christmas | Done |
-| t55 | Seasonal events are their own levels | Built |
-| t56 | Detailed menu background: airbase and sky battle | Built |
-| t57 | More detailed hangars | Built |
+| t55 | Seasonal events are their own levels | Done |
+| t56 | Detailed menu background: airbase and sky battle | Done |
+| t57 | More detailed hangars | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
