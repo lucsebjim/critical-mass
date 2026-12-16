@@ -6,6 +6,7 @@ import {
   armory, buy, gunDef, gunPrice, gunStats, gunTier, GUNS, msUntilRefresh, ownsAtLeast, RARITIES, rarityChance, setSlot,
   SLOT_COUNT, todaysOffers, type BuyResult, type GunId, type Offer, type Rarity,
 } from '../state/armory';
+import { record as recordStat, setAtLeast } from '../state/achievements';
 
 import { RARITY_COLOR } from '../game/theme/groundAssault';
 import { ACCENT, MONO, MenuButton, Panel, resetBtn } from './menuKit';
@@ -51,7 +52,16 @@ export function StorePage({ onBack }: { onBack: () => void }) {
     return () => clearInterval(t);
   }, [left]);
 
-  const onBuy = (o: Offer) => { setMsg({ id: o.id, r: buy(o) }); bump(n => n + 1); };
+  const onBuy = (o: Offer) => {
+    const price = gunPrice(o.id, o.tier), r = buy(o);
+    if (r === 'ok' || r === 'upgraded') {
+      // t52: store achievements.
+      recordStat('creditsSpent', price);
+      setAtLeast('gunsOwned', armory.owned.length);
+      if (o.tier === 'mythic') setAtLeast('mythic', 1);
+    }
+    setMsg({ id: o.id, r }); bump(n => n + 1);
+  };
 
   return (
     <Panel title="Daily store" onBack={onBack}>

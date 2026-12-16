@@ -47,6 +47,7 @@ import { kit, toolLoadout, toolDef } from '../../state/soldierKit';
 import type { SoldierPalette } from '../theme/factions';
 import { MusicTrack } from '../audio/MusicTrack';
 import { playExplosion } from '../audio/ExplosionSound';
+import { playedMap, record as recordStat, setAtLeast } from '../../state/achievements';
 import { playBark, playReload, playRicochet, playShot } from '../audio/GunSound';
 import { captureFrame, fadeFromCapture } from '../crossfade';
 
@@ -126,6 +127,8 @@ interface Bullet {
   ox: number; oy: number;
   /** t39: a timed headshot: kills this enemy outright if it hits him. */
   head?: Enemy;
+  /** t52: fired by the attack drone. */
+  drone?: boolean;
   /** t48: falls at this many px/s² (bolts, grenades). */
   grav?: number;
   /** t48: flame (burns, sets the ground alight). */
@@ -287,6 +290,10 @@ export class GroundAssaultScene extends Phaser.Scene {
   private burstLeft = 0;
   /** t48: minigun barrel spin (0..1). */
   private spin = 0;
+  /** t52: what is doing the damage right now (for achievement stats), kills in the current blast, hit taken this assault. */
+  private cause: 'gun' | 'blast' | 'mine' | 'strike' | 'fire' | 'crossbow' | 'drone' = 'gun';
+  private blastKills = 0;
+  private tookHit = false;
   private beams: Beam[] = [];
   private burstT = 0;
   private wheelHi = -1;
@@ -334,7 +341,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.invuln = 0;
     this.prevInteract = true;
     this.vx = 0; this.vy = 0; this.face = 1; this.crouch = false; this.crouchV = 0; this.peekT = 0; this.cover = null;
-    this.fireT = 0; this.burstLeft = 0; this.spin = 0; this.beams = []; this.wheelHi = -1; this.endT = 0;
+    this.fireT = 0; this.burstLeft = 0; this.spin = 0; this.beams = []; this.cause = 'gun'; this.tookHit = false; this.wheelHi = -1; this.endT = 0;
     this.landT = 0; this.recoilT = 0; this.flinchT = 0; this.throwT = null;
     this.items = { frag: 0, molotov: 0, medkit: 0, smoke: 0, mine: 0, drone: 0, airstrike: 0 };
     this.drones = []; this.strikes = []; this.bombs = [];
@@ -353,6 +360,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 
   create(): void {
+    playedMap(missionState.level);
     this.biome = getBiome(missionState.level);
     // The player wears the region's kit (only the starter character for now).
     this.pal = this.biome.troops.blue;
@@ -1212,7 +1220,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       if (tick) f.tick = ITEMS.burnTick;
       for (const e of this.enemies) {
         if (e.hp <= 0 || e.room !== f.room || Math.abs(e.x - f.x) > f.w / 2) continue;
-        if (tick) this.damageEnemy(e, ITEMS.burnDamage, f.x, false);
+        if (tick) { this.cause = 'fire'; this.damageEnemy(e, ITEMS.burnDamage, f.x, false); this.cause = 'gun'; }
         if (e.hp > 0 && e.state !== 'flee') this.flee(e, f.x);
       }
       if (tick && this.rng.chance(0.5)) this.fx.smokePuff(f.x + (this.rng.next() - 0.5) * f.w, this.groundY(f.x) - 30, 10);
@@ -1232,7 +1240,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const e = this.enemies.find(o => o.hp > 0 && o.room === t.room && Math.abs(o.x - t.x) < ITEMS.mineReach && Math.abs(o.y - t.y) < 40);
     if (!e) return;
     t.fuse = -99;
-    this.blast(t.x, t.y - 10, ITEMS.mineRadius, ITEMS.mineDamage, 0, t.room);
+    this.blast(t.x, t.y - 10, ITEMS.mineRadius, ITEMS.mineDamage, 0, t.room, 'mine');
   }
 
   /** t50: drones climb, then hover off the shoulder of the nearest enemy outdoors and shoot down at him. */
@@ -1257,7 +1265,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         d.fireT = ITEMS.droneFire;
         const tyy = target.y - this.foeH(target) * 0.5, a = Math.atan2(tyy - d.y, target.x - d.x), sp = 1400;
         this.bullets.push({ x: d.x, y: d.y + 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.6, dmg: ITEMS.droneDamage, enemy: false, gun: 'smg',
-          pierce: false, splash: 0, hit: new Set(), ox: d.x, oy: d.y + 8, room: -1 });
+          pierce: false, splash: 0, hit: new Set(), ox: d.x, oy: d.y + 8, room: -1, drone: true });
         this.fx.muzzleFlash(d.x, d.y + 8, a);
         playShot('smg');
       }
@@ -1287,7 +1295,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       b.vy += 900 * dt; b.vx *= Math.exp(-0.5 * dt);
       b.x += b.vx * dt; b.y += b.vy * dt;
       const gy = this.groundY(b.x);
-      if (b.y >= gy) { b.y = 9999; this.blast(b.x, gy - 10, ITEMS.strikeRadius, ITEMS.strikeDamage, 0, -1); }
+      if (b.y >= gy) { b.y = 9999; this.blast(b.x, gy - 10, ITEMS.strikeRadius, ITEMS.strikeDamage, 0, -1, 'strike'); }
     }
     this.bombs = this.bombs.filter(b => b.y < 9000);
   }
@@ -1315,7 +1323,14 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   /** Grenade blast: damages enemies (player grenades only) and the player inside it, throws
    *  bodies, and leaves a scorch mark. */
-  private blast(x: number, y: number, r: number, enemyDmg: number, playerHits: number, room = -1): void {
+  private blast(x: number, y: number, r: number, enemyDmg: number, playerHits: number, room = -1, cause: 'blast' | 'mine' | 'strike' = 'blast'): void {
+    const was = this.cause; this.cause = cause; this.blastKills = 0;
+    this.blastBody(x, y, r, enemyDmg, playerHits, room);
+    setAtLeast('blastMulti', this.blastKills);
+    this.cause = was;
+  }
+
+  private blastBody(x: number, y: number, r: number, enemyDmg: number, playerHits: number, room: number): void {
     this.fx.explosion(x, y, r * 0.45, 14, true, true);
     this.fx.glow(x, this.groundY(x), r * 0.9, 0.4);
     this.scorches.push({ x, w: r * 0.9, t: GROUND.scorchSecs });
@@ -1745,6 +1760,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (e.st.melee) {
       // t49: a dog drops where it is (no ragdoll, no gun).
       e.state = 'dead'; e.deadT = 0; e.vx = 0; e.deadDir = push === e.face ? 1 : -1;
+      this.killStats(e);
       const pts = missionState.addKill(GROUND.scoreKill);
       missionState.hudCue = `+${pts}`;
       return;
@@ -1759,6 +1775,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     e.deadT = 0;
     e.vx = 0;
     e.deadDir = push === e.face ? 1 : -1; // falls away from the shot
+    this.killStats(e);
     this.knockProps(e.x, e.y, push);
     const pts = missionState.addKill(e.post ? GROUND.scoreNest : GROUND.scoreKill);
     missionState.hudCue = `+${pts}`;
@@ -1771,6 +1788,22 @@ export class GroundAssaultScene extends Phaser.Scene {
     for (const o of this.enemies) if (o !== e && Math.abs(o.x - e.x) < 350 && o.room === e.room) this.alertFoe(o, 0.3);
   }
 
+  /** t52: achievement stats for a kill, by enemy type and by what did it. */
+  private killStats(e: Enemy): void {
+    if (missionState.started === false) return;
+    recordStat('kills');
+    if (e.kind === 'dog') recordStat('dogs');
+    else if (e.kind === 'shield') recordStat('shields');
+    else if (e.kind === 'heavy') recordStat('heavies');
+    const c = this.cause;
+    if (c === 'blast' || c === 'mine' || c === 'strike') { recordStat('blastKills'); this.blastKills++; }
+    if (c === 'mine') recordStat('mineKills');
+    else if (c === 'strike') recordStat('strikeKills');
+    else if (c === 'fire') recordStat('fireKills');
+    else if (c === 'crossbow') recordStat('crossbowKills');
+    else if (c === 'drone') recordStat('droneKills');
+  }
+
   /** t39: a timed headshot drops him on the spot: limp, barely pushed, knocking things over. */
   private headshot(e: Enemy, fromX: number): void {
     if (e.hp <= 0) return;
@@ -1778,6 +1811,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.damageEnemy(e, e.hp, fromX, false, { vx: push * HEADSHOT.throw, vy: -HEADSHOT.throw * 0.2 });
     missionState.addScore(missionState.endless ? 0 : HEADSHOT.bonus);
     missionState.hudCue = 'HEADSHOT';
+    recordStat('headshots');
     const h = this.foeHead(e);
     this.fx.smokePuff(h.x, h.y, 3);
     // t47: his helmet (or cap) flies off with a spark where the round struck.
@@ -1933,6 +1967,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         let done = false;
         for (const h of hits) {
           const hx = x0 + (b.x - x0) * h.t, hy = y0 + (b.y - y0) * h.t;
+          this.cause = b.flame ? 'fire' : b.gun === 'crossbow' ? 'crossbow' : b.drone ? 'drone' : 'gun';
           if (b.splash > 0) { b.x = hx; b.y = hy; this.impact(b); done = true; break; }
           // t49: a riot shield stops shots from the front (not fire, beams or a timed headshot).
           if (h.e.st.shield && b.head !== h.e && !b.flame && !b.beam && Math.sign(b.vx) === -h.e.face) {
@@ -1947,6 +1982,8 @@ export class GroundAssaultScene extends Phaser.Scene {
           this.fx.dust(hx, hy, 2, 0.6, h.e.look.pal.uniform);
           if (b.pierce) b.hit.add(h.e); else { b.life = 0; done = true; break; }
         }
+        this.cause = 'gun';
+        if (b.beam) { let n = 0; for (const e of b.hit) if (e.hp <= 0) n++; setAtLeast('railMulti', n); }
         if (done) continue;
       }
       if (stop <= 1) this.impactAt(b, x0, y0, stop);
@@ -1970,9 +2007,11 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (b.splash > 0) {
       this.fx.explosion(b.x, b.y, 60, 10, false, true);
       playExplosion(50);
+      this.cause = 'blast'; this.blastKills = 0;
       for (const e of this.enemies) {
         if (e.hp > 0 && e.room === b.room && Math.hypot(e.x - b.x, e.y - 30 - b.y) < b.splash) this.damageEnemy(e, b.dmg, b.x);
       }
+      setAtLeast('blastMulti', this.blastKills); this.cause = 'gun';
       if (!settings.reducedFlashing) this.cameras.main.shake(120, 0.004);
     } else if (b.flame) {
       // t48: flame that reaches the ground can start a small fire.
@@ -2333,6 +2372,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   /** Takes hits off the player's health; false if that put the soldier down. */
   private loseHits(n: number, cue: string): boolean {
     this.hits -= n;
+    if (n > 0) this.tookHit = true;
     gameUi.hull = Math.max(0, this.hits);
     this.flinchT = FOE_AI.flinchTime;
     haptic(90);
@@ -2448,12 +2488,15 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.vx = 0;
     gameUi.interactPrompt = null;
     missionState.addScore(GROUND.scoreButton);
+    recordStat('buttons');
+    if (!this.tookHit) recordStat('flawless');
     if (missionState.endless) { this.boardPlane(); return; }
     missionState.siteDestroyed();
     missionState.hudCue = '';
     haptic(150);
     // Beating the level earns its medal the first time (guns only come from the store, t26).
     const earned = earnLevelAchievement(missionState.level);
+    setAtLeast('medals', progress.achieved.length);
     if (earned) {
       gameUi.callout = `ACHIEVEMENT UNLOCKED: ${earned.name.toUpperCase()}`;
       gameUi.calloutExpiry = Date.now() + 4000;
@@ -2464,6 +2507,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   /** Endless: stage cleared at the hangar. Credits, then on to the next random biome's hangar. */
   private boardPlane(): void {
     const cleared = missionState.endlessStage + 1;
+    setAtLeast('endlessStage', cleared);
     missionState.hudCue = '';
     gameUi.callout = `STAGE ${cleared} CLEARED`;
     gameUi.calloutExpiry = Date.now() + 1800;

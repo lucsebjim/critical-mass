@@ -9,6 +9,7 @@ import { ACCENT, GLOW, MONO, MenuButton, Panel, resetBtn } from './menuKit';
 import { armory, gunDef, SLOT_COUNT, type GunId } from '../state/armory';
 import { ArmorIcon, kitSummary } from './KitPages';
 import { ItemIcon } from './WeaponHud';
+import { ACH, isEarned, stat, type AchTier } from '../state/achievements';
 
 const SLOTS: { slot: PartSlot; label: string }[] = [
   { slot: 'jet',  label: 'Jet' },
@@ -160,7 +161,73 @@ export function PartsPage({ slot, onBack }: { slot: PartSlot; onBack: () => void
 
 // ── Achievements: 3D coins with a diorama of each level ────────────────────
 
+const TIER_COLOR: Record<AchTier, string> = { bronze: '#d08a4a', silver: '#c8d2dc', gold: '#f2c94c' };
+
+/** t52: the challenge list: every lifetime goal with a progress bar and its credit reward. */
+function ChallengeList() {
+  const done = ACH.filter(d => isEarned(d.id)).length;
+  return (
+    <>
+      <div style={{ fontFamily: MONO, fontSize: 20, color: '#7f97ad', marginBottom: 12 }}>
+        {done}/{ACH.length} DONE · Each pays store credits once
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, maxHeight: 420, overflowY: 'auto', paddingRight: 6, marginBottom: 18 }}>
+        {ACH.map(d => {
+          const earned = isEarned(d.id), v = Math.min(d.goal, stat(d.stat)), f = v / d.goal;
+          return (
+            <div key={d.id} className="cm-card" tabIndex={0} data-nav style={{
+              padding: '10px 12px', borderRadius: 8, display: 'flex', gap: 12, alignItems: 'center',
+              background: earned ? 'rgba(242,201,76,0.08)' : 'rgba(136,204,255,0.04)',
+              border: `1px solid ${earned ? TIER_COLOR[d.tier] : 'rgba(136,204,255,0.14)'}`, opacity: earned ? 1 : 0.92,
+            }}>
+              <div style={{
+                width: 40, height: 40, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: earned ? `radial-gradient(circle at 35% 30%, #fff8, ${TIER_COLOR[d.tier]} 45%, #0006)` : 'rgba(255,255,255,0.06)',
+                border: `2px solid ${TIER_COLOR[d.tier]}`, fontFamily: MONO, fontSize: 16, color: earned ? '#1a1406' : TIER_COLOR[d.tier],
+              }}>{earned ? '✓' : d.tier[0].toUpperCase()}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                  <span style={{ fontSize: 19, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.name}</span>
+                  <span style={{ fontFamily: MONO, fontSize: 14, color: ACCENT, whiteSpace: 'nowrap' }}>+{d.reward}</span>
+                </div>
+                <div style={{ fontSize: 14, color: '#9fb2c4', margin: '2px 0 6px' }}>{d.desc}</div>
+                <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+                  <div style={{ width: `${f * 100}%`, height: '100%', background: earned ? TIER_COLOR[d.tier] : ACCENT, transition: 'width 400ms' }} />
+                </div>
+                <div style={{ fontFamily: MONO, fontSize: 12, color: '#7f97ad', marginTop: 3 }}>{v} / {d.goal}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 export function AchievementsPage({ onBack }: { onBack: () => void }) {
+  const [tab, setTab] = useState<'medals' | 'challenges'>('medals');
+  if (tab === 'challenges') return (
+    <Panel title="Achievements" onBack={onBack}>
+      <style>{COIN_CSS}</style>
+      <AchTabs tab={tab} setTab={setTab} />
+      <ChallengeList />
+      <MenuButton autoFocus onClick={onBack} style={{ width: 240 }}>Back</MenuButton>
+    </Panel>
+  );
+  return <MedalsPage onBack={onBack} tab={tab} setTab={setTab} />;
+}
+
+function AchTabs({ tab, setTab }: { tab: 'medals' | 'challenges'; setTab: (t: 'medals' | 'challenges') => void }) {
+  const b = (t: 'medals' | 'challenges', label: string) => (
+    <button data-nav onClick={() => setTab(t)} style={{
+      ...resetBtn, padding: '8px 18px', borderRadius: 6, fontSize: 18, letterSpacing: 2, cursor: 'pointer',
+      background: tab === t ? ACCENT : 'transparent', color: tab === t ? '#06121e' : ACCENT, border: `1px solid ${ACCENT}`,
+    }}>{label}</button>
+  );
+  return <div style={{ display: 'flex', gap: 10, marginBottom: 14, marginTop: -8 }}>{b('medals', 'LEVEL MEDALS')}{b('challenges', 'CHALLENGES')}</div>;
+}
+
+function MedalsPage({ onBack, tab, setTab }: { onBack: () => void; tab: 'medals' | 'challenges'; setTab: (t: 'medals' | 'challenges') => void }) {
   const [active, setActive] = useState<LevelId | null>(null);
   const earnedCount = ACHIEVEMENTS.filter(a => progress.achieved.includes(a.level)).length;
   const shown = ACHIEVEMENTS.find(a => a.level === active) ?? null;
@@ -168,10 +235,11 @@ export function AchievementsPage({ onBack }: { onBack: () => void }) {
   return (
     <Panel title="Achievements" onBack={onBack}>
       <style>{COIN_CSS}</style>
+      <AchTabs tab={tab} setTab={setTab} />
       <div style={{ fontFamily: MONO, fontSize: 20, color: '#7f97ad', marginBottom: 14 }}>
         {earnedCount}/{ACHIEVEMENTS.length} EARNED · Beat a level to earn its medal
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 14, justifyItems: 'center' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px 10px', marginBottom: 14, justifyItems: 'center' }}>
         {ACHIEVEMENTS.map(a => {
           const earned = progress.achieved.includes(a.level);
           const on = active === a.level;
@@ -195,7 +263,7 @@ export function AchievementsPage({ onBack }: { onBack: () => void }) {
       </div>
       {/* Tooltip for the hovered / focused / tapped coin. */}
       <div style={{
-        minHeight: 128, padding: '14px 20px', borderRadius: 8, marginBottom: 20,
+        minHeight: 110, padding: '12px 20px', borderRadius: 8, marginBottom: 16,
         background: 'rgba(136,204,255,0.06)', borderLeft: `4px solid ${shown ? (progress.achieved.includes(shown.level) ? '#f2c94c' : '#55677a') : 'transparent'}`,
       }}>
         {shown ? (() => {
@@ -237,7 +305,7 @@ const RIM_LAYERS = [-7, -5.5, -4, -2.5, -1, 0.5, 2, 3.5, 5, 6.5];
 const COIN_CSS = `
 .cm-card { transition: transform 120ms, box-shadow 120ms, border-color 120ms; }
 .cm-card:hover, .cm-card:focus-visible { transform: translateY(-4px); }
-.cm-coin { position: relative; width: 150px; height: 150px; perspective: 900px; outline-offset: 6px; border-radius: 50%; }
+.cm-coin { position: relative; width: 118px; height: 118px; perspective: 900px; outline-offset: 6px; border-radius: 50%; }
 .cm-coin-body { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(0deg); }
 .cm-coin.spin .cm-coin-body { animation: cm-spin 2.4s linear infinite; }
 @keyframes cm-spin { from { transform: rotateX(8deg) rotateY(0deg); } to { transform: rotateX(8deg) rotateY(360deg); } }

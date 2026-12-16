@@ -313,6 +313,7 @@ tests/           # Vitest unit tests
 | t49 | New enemies: shield trooper, attack dog, heavy | Built |
 | t50 | Gadgets: landmine, attack drone, airstrike radio | Built |
 | t51 | Three new maps: Green Hell, Dead City, Ash Peak | Built |
+| t52 | Achievements: challenges with credit rewards, pop-ups | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -744,3 +745,14 @@ and hover effects) and a medal diorama.
   lava streams and an ash plume (one at a time), rising embers, night searchlights. Medal "Firewalker"
   unlocks the Inferno skin.
 Medal grid is now 4 × 2.
+
+## t52 — Achievements (challenges)
+`src/state/achievements.ts` (plain TS, unit-tested): 25 lifetime challenges (`ACH`) over stats
+(`record` adds, `setAtLeast` keeps a best value, `playedMap` for World Tour). Each pays store credits
+once when earned and queues a pop-up (`toasts`). Bronze / silver / gold tiers.
+- Ground assault records kills (by enemy type and by cause: gun, blast, mine, airstrike, fire,
+  crossbow, drone), headshots, most kills in one blast or railgun shot, button presses, flawless
+  assaults (no hit taken), medals and Endless stages. The store records credits spent, guns owned
+  and mythic guns.
+- `AchievementToast` (top right, any screen) slides in with a spinning medal and a chime.
+- Achievements page has two tabs: Level Medals (the 8 coins) and Challenges (progress bars).

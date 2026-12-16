@@ -12,6 +12,7 @@ import { StageIntroCard } from './StageIntroCard';
 import { EventCallout } from './EventCallout';
 import { ContextualHint } from './ContextualHint';
 import { StageResultCard } from './StageResultCard';
+import { AchievementToast } from './AchievementToast';
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from '../game/config';
 
 export function GameOverlay() {
@@ -80,6 +81,7 @@ export function GameOverlay() {
           <StageIntroCard intro={s.stageIntro} device={s.device} />
         </div>
         <MainMenu show={inMenu} device={s.device} />
+        <AchievementToast />
       </div>
     </div>
   );
