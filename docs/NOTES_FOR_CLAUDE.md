@@ -159,6 +159,7 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t52:** challenges in `achievements.ts` (separate from the level medals in `progress.ts`). New challenges: add to `ACH` and record the stat where it happens.
 - **t53:** polish pass (see DESIGN "t53"). t48–t53 are stacked branches, not pushed until Lucas says so.
 - **t54:** seasons (Halloween, Christmas) with festive music, looks and rewards; secret code `gty6az` on the title screen unlocks a season picker (Lucas's request). Keep the code out of the tutorial.
+- t48–t54 merged to main and live (Dec 16).
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

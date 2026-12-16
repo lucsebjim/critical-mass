@@ -309,13 +309,13 @@ tests/           # Vitest unit tests
 | t45 | Unique building outlines: roof terraces and mansards | Done |
 | t46 | Marine fire-team AI for Chinook teammates | Done |
 | t47 | Cooler background and in-game animations | Done |
-| t48 | Six new guns | Built |
-| t49 | New enemies: shield trooper, attack dog, heavy | Built |
-| t50 | Gadgets: landmine, attack drone, airstrike radio | Built |
-| t51 | Three new maps: Green Hell, Dead City, Ash Peak | Built |
-| t52 | Achievements: challenges with credit rewards, pop-ups | Built |
-| t53 | Polish pass over every level and menu | Built |
-| t54 | Seasonal events: Halloween and Christmas | Built |
+| t48 | Six new guns | Done |
+| t49 | New enemies: shield trooper, attack dog, heavy | Done |
+| t50 | Gadgets: landmine, attack drone, airstrike radio | Done |
+| t51 | Three new maps: Green Hell, Dead City, Ash Peak | Done |
+| t52 | Achievements: challenges with credit rewards, pop-ups | Done |
+| t53 | Polish pass over every level and menu | Done |
+| t54 | Seasonal events: Halloween and Christmas | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
