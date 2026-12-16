@@ -167,7 +167,7 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t58:** festive overlap, door-kick grace, menu overflow (script /tmp/scripts/overflow.py checks pages).
 - **t59:** `Motion` springs per soldier (call `step` each tick, `apply` in the pose builder); `walkAdvance` for foot-locked walk cycles.
 - **t60:** enemy reaction/shout/suppress/push/retreat; teammates take your target and unstick. Test scripts: /tmp/scripts/ai60.py, team.py.
-- **t61:** interceptors are heading-based dogfighters (`stepDogfighter`). Test: /tmp/scripts/dogfight.py. t58–t61 stacked, not pushed until Lucas says so.
+- **t61:** interceptors are heading-based dogfighters (`stepDogfighter`). Test: /tmp/scripts/dogfight.py. t58–t62 merged to main and live (Dec 16).
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

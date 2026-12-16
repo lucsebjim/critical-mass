@@ -319,11 +319,11 @@ tests/           # Vitest unit tests
 | t55 | Seasonal events are their own levels | Done |
 | t56 | Detailed menu background: airbase and sky battle | Done |
 | t57 | More detailed hangars | Done |
-| t58 | Fixes: festive overlap, door kicks, menu overflow | Built |
-| t59 | Smoother, livelier soldier motion | Built |
-| t60 | Smarter enemies and teammates | Built |
-| t61 | Air combat: real dogfighting | Built |
-| t62 | Part picker wraps (no cards off screen) | Built |
+| t58 | Fixes: festive overlap, door kicks, menu overflow | Done |
+| t59 | Smoother, livelier soldier motion | Done |
+| t60 | Smarter enemies and teammates | Done |
+| t61 | Air combat: real dogfighting | Done |
+| t62 | Part picker wraps (no cards off screen) | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
