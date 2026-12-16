@@ -711,6 +711,11 @@ export const FOE_AI = {
   kickCooldown: 2.5,
   /** t58: no kicks for this long after you come through a door. */
   doorGrace: 1.6,
+  /** t60: seconds before the first shot after spotting you, how far a shout carries (px),
+   *  and how long you can sit behind one cover before they adapt. */
+  reactMin: 0.35, reactMax: 0.75,
+  shoutRange: 700,
+  campTime: 2.5,
 } as const;
 
 /** Stealth (t25). Enemies only see what is in front of them. While one sees you, a suspicion meter

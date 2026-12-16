@@ -321,6 +321,7 @@ tests/           # Vitest unit tests
 | t57 | More detailed hangars | Done |
 | t58 | Fixes: festive overlap, door kicks, menu overflow | Built |
 | t59 | Smoother, livelier soldier motion | Built |
+| t60 | Smarter enemies and teammates | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -840,3 +841,18 @@ Rig (`SoldierRig.solve`): two body bobs per stride (low at foot plant, high at p
 foot moves in an arc with a heel kick at a run, jumps go stretch → tuck at the top → reach down to land,
 run lean grows with speed. Walk-cycle speed is now tied to ground speed (`walkAdvance`), so planted
 feet don't slide.
+
+## t60 — Ground AI
+Enemies (`stepFoe`, tuning in `FOE_AI`):
+- Reaction time: first shot 0.35–0.75 s after spotting you.
+- A soldier who spots you shouts: troops in the same space within 700 px react, farther ones later.
+- Suppressing fire: if you're behind cover they can see, cover/hold-style soldiers fire at its top
+  edge (sparks, keeps you down) instead of going quiet.
+- Camping: after 2.5 s behind the same cover, chargers (SMG, shotgun, shield) push up to it and
+  grenadiers throw sooner.
+- Badly hurt (under 40 % HP) non-chargers often fall back to cover.
+- Harder to hit you while you sprint, a little easier while you stand still.
+Teammates (`stepMarine`):
+- They engage the enemy you're locked onto first (if they can see him), then their own.
+- Never stuck: trying to move but going nowhere, or 900 px behind, they catch up out of sight right
+  behind you (same building or outside).

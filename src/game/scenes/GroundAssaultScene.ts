@@ -179,6 +179,8 @@ interface GunState { id: GunId; ammo: number; reloadT: number }
 interface Ally {
   /** t59: springy secondary motion. */
   motion?: Motion;
+  /** t60: stuck detection (trying to move but not getting anywhere). */
+  stuckT?: number;
   kind: 'trooper' | 'alien';
   x: number; y: number; vx: number; face: 1 | -1;
   hp: number; maxHp: number; hitT: number;
@@ -312,6 +314,8 @@ export class GroundAssaultScene extends Phaser.Scene {
   private roomT = 99;
   /** t59: springy secondary motion for the player. */
   private motion = new Motion();
+  /** t60: seconds you've been sitting behind the same cover (enemies adapt: suppress, push, grenades). */
+  private coverT = 0;
   /** t54: festive season for this assault, and the treats lying around. */
   private season: Season | null = null;
   private treats: Treat[] = [];
@@ -747,7 +751,7 @@ export class GroundAssaultScene extends Phaser.Scene {
 
     // Cover: crouched right beside a crate, sandbags or a barrel you face. Holding fire pops
     // you up over it for a moment.
-    this.cover = this.findPlayerCover();
+    { const was = this.cover; this.cover = this.findPlayerCover(); this.coverT = this.cover && this.cover === was ? this.coverT + dt : 0; }
     if (this.cover && fire) this.peekT = SOLDIER_ANIM.peekHold;
     else this.peekT = Math.max(0, this.peekT - dt);
     const low = this.crouch && !(this.cover && this.peekT > 0);
@@ -1479,6 +1483,8 @@ export class GroundAssaultScene extends Phaser.Scene {
     e.alertT = delay;
     e.state = 'alert';
     e.vx = 0;
+    // t60: a human reaction: the first shot comes a moment after he spots you, not instantly.
+    e.fireT = Math.max(e.fireT, FOE_AI.reactMin + this.rng.next() * (FOE_AI.reactMax - FOE_AI.reactMin));
   }
 
   private flee(e: Enemy, fromX: number): void {
@@ -1545,8 +1551,10 @@ export class GroundAssaultScene extends Phaser.Scene {
       else e.sus = Math.max(0, e.sus - dt * STEALTH.forget);
       if (e.sus >= 1 || (this.playerOk() && same && adx < STEALTH.feelRange && Math.abs(this.py - e.y) < 60)) {
         this.alertFoe(e);
+        // t60: he shouts; nearby troops react fast, farther ones a little later.
         for (const o of this.enemies) {
-          if (o !== e && Math.abs(o.x - e.x) < 320 && o.room === e.room) this.alertFoe(o, FOE_AI.alertTime + 0.25);
+          const d = Math.abs(o.x - e.x);
+          if (o !== e && d < FOE_AI.shoutRange && o.room === e.room) this.alertFoe(o, FOE_AI.alertTime + 0.25 + d / 900);
         }
       }
     }
@@ -1606,6 +1614,14 @@ export class GroundAssaultScene extends Phaser.Scene {
         case 'fight':
           e.face = face;
           crouch = e.kneel ? 1 : 0;
+          // t60: you've been behind the same cover a while: rushers push up to it, grenadiers get ready.
+          if (this.coverT > FOE_AI.campTime && tg.ally === null && this.cover && this.cover.room === undefined && e.room < 0) {
+            if (st.style === 'rush' && !st.melee) {
+              const c = this.cover, edge = e.x > c.x + c.w / 2 ? c.x + c.w + FOE_HALF_W + 10 : c.x - FOE_HALF_W - 10;
+              if (Math.abs(edge - e.x) > 20) { e.goal = edge; e.state = 'move'; e.coverBox = null; }
+            }
+            if (st.throwInterval > 0) e.throwCd = Math.min(e.throwCd, 0.4);
+          }
           e.stateT -= dt;
           if (e.stateT <= 0) { e.kneel = st.style !== 'rush' && this.rng.chance(0.5); e.stateT = 1.5 + this.rng.next() * 2; }
           if (st.style === 'rush' && tadx > (st.melee ? GROUND.playerHalfW + FOE_HALF_W + 4 : FOE_AI.rushStop + 30)) want = face * st.moveSpeed;
@@ -1647,13 +1663,14 @@ export class GroundAssaultScene extends Phaser.Scene {
       const canShoot = !st.melee && e.armed && (e.state === 'peek' || e.state === 'fight') &&
         e.flinchT <= 0 && (tg.ally !== null || this.playerOk()) && tadx < st.range &&
         (tg.ally ? tg.ally.room : this.room) === e.room && // t44: only in the same space
-        !this.blocked(e.x, e.y - 50, tg.x, tg.y, e.room) && // not through a floor or wall
+        (!this.blocked(e.x, e.y - 50, tg.x, tg.y, e.room) || this.suppressing(e, tg.ally)) && // not through a floor or wall
         !this.smokeBetween(e.x, e.y - 50, tg.x, tg.y);
       if (canShoot) {
         if (e.burstLeft > 0) {
           e.burstT -= dt;
           if (e.burstT <= 0) {
-            this.foeShoot(e, tg.x, tg.y);
+            if (this.suppressing(e, tg.ally) && this.cover) this.foeShoot(e, this.cover.x + this.cover.w / 2, this.cover.top - 6 - this.rng.next() * 10);
+            else this.foeShoot(e, tg.x, tg.y);
             e.burstLeft--; e.burstT = st.burstGap;
             if (e.burstLeft === 0 && ++e.bursts >= FOE_AI.burstsPerReload) { e.state = 'reload'; e.stateT = FOE_AI.reloadTime; playReload(); }
           }
@@ -1764,6 +1781,14 @@ export class GroundAssaultScene extends Phaser.Scene {
     return p;
   }
 
+  /** t60: pinning you down: you're hiding behind cover he can see, so he fires at its top edge
+   *  (sandbags spark, you're kept down) instead of holding fire. */
+  private suppressing(e: Enemy, ally: Ally | null): boolean {
+    if (ally !== null || !this.cover || this.room !== e.room || e.st.style === 'rush') return false;
+    const c = this.cover;
+    return Math.abs(e.x - c.x) < e.st.range && !this.blocked(e.x, e.y - 50, c.x + c.w / 2, c.top - 8, e.room);
+  }
+
   private foeShoot(e: Enemy, tx = this.px, ty = this.playerCenterY()): void {
     const st = e.st, k = GROUND.soldierScale * e.look.scale;
     const pose = this.foePose(e, this.simT);
@@ -1779,6 +1804,9 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 
   private foeBullet(e: Enemy, x: number, y: number, spread: number, speed: number, dmg: number): void {
+    // t60: harder to hit you while you're sprinting, a little easier while you stand still.
+    const run = Math.min(1, Math.abs(this.vx) / GROUND.walkSpeed);
+    spread *= 0.85 + run * 0.9;
     const a = e.aim + (this.rng.next() - 0.5) * 2 * spread;
     this.bullets.push({
       x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: 2.2,
@@ -1804,6 +1832,8 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (e.hp <= 0) return;
     e.hp -= dmg; e.hitT = 0.12;
     e.motion?.hitKick(Math.min(2, 0.8 + dmg * 0.15));
+    // t60: badly hurt, a soldier who isn't a charger breaks off and falls back to cover.
+    if (e.hp > 0 && e.hp < e.maxHp * 0.4 && e.aware && e.armed && e.st.style !== 'rush' && !e.coverBox && !e.post && e.state === 'fight' && this.rng.chance(0.6)) this.decide(e);
     e.flinchT = FOE_AI.flinchTime;
     const push = e.x >= fromX ? 1 : -1;
     if (knock) e.vx += push * FOE_AI.knockback;
@@ -2132,11 +2162,23 @@ export class GroundAssaultScene extends Phaser.Scene {
         if (tgt) a.face = tgt.x > a.x ? 1 : -1;
       }
       a.vx += (want - a.vx) * (1 - Math.exp(-8 * dt));
+      const x0 = a.x;
       let nx = a.x + a.vx * dt;
       for (const e of this.enemies) if (e.hp > 0 && e.room === a.room && Math.abs(nx - e.x) < 40 && Math.abs(nx - e.x) < Math.abs(a.x - e.x) && Math.abs(e.y - a.y) < 50) nx = a.x;
       a.x = Phaser.Math.Clamp(nx, 40, this.bunkerX - 60);
       if (a.room >= 0) { const bl = this.buildings[a.room]; a.x = Phaser.Math.Clamp(a.x, bl.x + BUILDINGS.wallPad, bl.x + bl.w - BUILDINGS.wallPad); a.y = bl.floor; }
       else a.y = this.supportY(a.x, a.y - 4, false, -1);
+      // t60: never stuck: if he's been trying to move and going nowhere, or fell far behind, he
+      // catches up out of sight right behind you (same space as you).
+      a.stuckT = Math.abs(want) > 30 && Math.abs(a.x - x0) < 0.3 ? (a.stuckT ?? 0) + dt : 0;
+      const far = Math.abs(a.x - this.px) > 900 && a.room === this.room;
+      const off = a.x < this.camX - 60 || a.x > this.camX + W + 60;
+      if (a.kind === 'trooper' && this.state === 'live' && ((a.stuckT > 1.5 && off) || (far && off) || a.stuckT > 3)) {
+        const gap = RIDES.patrolGaps[Math.min(a.slot, RIDES.patrolGaps.length - 1)];
+        a.room = this.room; a.x = this.px - this.face * gap; a.vx = 0; a.stuckT = 0;
+        if (a.room >= 0) { const bl = this.buildings[a.room]; a.x = Phaser.Math.Clamp(a.x, bl.x + BUILDINGS.wallPad, bl.x + bl.w - BUILDINGS.wallPad); a.y = bl.floor; }
+        else a.y = this.supportY(a.x, this.py - 4, false, -1);
+      }
       a.motion ??= new Motion();
       a.motion.step(dt, a.vx, a.face, a.aim, true);
       { const w0 = a.walk; a.walk += walkAdvance(Math.abs(a.vx), dt, GROUND.soldierScale, a.move, a.kind === 'trooper' ? a.kneel : 0); if (a.kind === 'trooper') this.footDust(a.x, a.y, w0, a.walk, Math.abs(a.vx)); }
@@ -2157,6 +2199,10 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   /** Nearest enemy this marine can see and reach, or null. */
   private marineTarget(a: Ally): Enemy | null {
+    // t60: your target first: whoever you're locked onto, if he can see him.
+    const yours = this.aimTarget;
+    if (yours && yours.hp > 0 && yours.room === a.room && Math.abs(yours.x - a.x) < RIDES.allyRange * 1.2 &&
+      !this.blocked(a.x, a.y - 50, yours.x, yours.y - 44, a.room) && !this.smokeBetween(a.x, a.y - 50, yours.x, yours.y - 44)) return yours;
     let tgt: Enemy | null = null, td: number = RIDES.allyRange;
     for (const e of this.enemies) {
       if (e.hp <= 0 || e.room !== a.room) continue;
