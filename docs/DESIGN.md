@@ -320,6 +320,7 @@ tests/           # Vitest unit tests
 | t56 | Detailed menu background: airbase and sky battle | Done |
 | t57 | More detailed hangars | Done |
 | t58 | Fixes: festive overlap, door kicks, menu overflow | Built |
+| t59 | Smoother, livelier soldier motion | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -827,3 +828,15 @@ welding flashes and sparks, a flickering tube light and steam from a floor vent.
   aware, past his "!" reaction, armed and facing you.
 - Menus: panels scroll if they ever run long; level select is compact (Back sits in the difficulty row).
   Every menu page checked at 1280×720 and 667×375 for anything off screen.
+
+## t59 — Soldier motion (Alan Becker / 12 principles)
+Same detailed soldiers, better motion. `models/Motion.ts` gives every soldier (player, enemies,
+teammates) a few damped springs that feed the rig:
+- Lean into acceleration and back when braking, with the head and gun trailing behind (follow-through).
+- Hits rock the body back on a spring that overshoots forward and settles.
+- Landing squash scaled by fall speed, springing back past neutral; a stretch on take-off.
+- Aim eases onto a new target (slow-in / slow-out) instead of snapping.
+Rig (`SoldierRig.solve`): two body bobs per stride (low at foot plant, high at passing), the swinging
+foot moves in an arc with a heel kick at a run, jumps go stretch → tuck at the top → reach down to land,
+run lean grows with speed. Walk-cycle speed is now tied to ground speed (`walkAdvance`), so planted
+feet don't slide.

@@ -57,6 +57,17 @@ export interface SoldierPose {
   activity: 'sit' | 'work' | 'chat' | null;
   /** t46: hand signal 0…1: the front arm comes up in a fist, the gun held low in the other hand. */
   signal?: number;
+  /** t59 (Motion springs): lean into acceleration (-1…1, + = forward), head/gear lag behind it,
+   *  springy hit rock-back (+ = backward, overshoots forward), take-off stretch 0…1. */
+  accLean?: number;
+  headLag?: number;
+  hitBack?: number;
+  stretch?: number;
+}
+
+/** t59: stride length in rig units for this pace and crouch (the walk cycle moves a foot ±this). */
+export function strideUnits(move: number, crouch: number): number {
+  return (2.4 + 0.9 * move) * (1 - crouch * 0.35);
 }
 
 export function basePose(gun: GunId, aim: number, time: number): SoldierPose {
@@ -98,24 +109,29 @@ interface Solved {
 function solve(face: 1 | -1, p: SoldierPose): Solved {
   const c = p.crouch;
   const breathe = Math.sin(p.time * 2.3) * 0.18;
-  const runBob = -Math.abs(Math.sin(p.walk)) * 0.7 * p.move;
+  // t59: the body is lowest when a foot plants and highest as the legs pass (two bobs a cycle).
+  const runBob = -Math.abs(Math.sin(p.walk)) * 0.9 * p.move + (1 - Math.abs(Math.sin(p.walk))) * 0.25 * p.move;
   let hipH = 7 - c * 2.6 - p.land * 1.6 + (p.move > 0.05 ? runBob : breathe * 0.4);
-  if (p.air !== null) hipH = 7.3;
+  if (p.air !== null) hipH = 7.3 + (p.stretch ?? 0) * 0.6;
   // Feet first (stride / crouch stance / tucked in the air); on a slope each foot drops or
   // rises to the ground under it, and the hips sink so the lower leg still reaches.
   const air = p.air;
   const feet = [0, Math.PI].map((off, i) => {
     if (air !== null) {
-      const tuck = Math.max(0, -air);
+      // t59: stretch out of the take-off (rear leg trailing), tuck up at the top of the jump,
+      // then reach down with the front foot ready to land.
+      const rise = Math.max(0, -air), fall = Math.max(0, air), tuck = 1 - Math.min(1, Math.abs(air) * 1.4), st = p.stretch ?? 0;
       return i === 0
-        ? { x: 1.6 + tuck * 0.8, y: -hipH + 6.2 - tuck * 2.6 }
-        : { x: -1.4, y: -hipH + 6.8 - tuck * 1.8 };
+        ? { x: 1.4 + tuck * 1.0 + fall * 0.8, y: -hipH + 6.6 - tuck * 2.8 + fall * 0.5 - rise * 0.4 }
+        : { x: -1.2 - rise * 1.2 - st * 0.8, y: -hipH + 6.9 - tuck * 2.0 - rise * 0.2 + st * 0.3 };
     }
     let foot: P;
     if (p.move > 0.05) {
       const ph = p.walk + off;
-      const stride = (2.4 + 0.9 * p.move) * (1 - c * 0.35);
-      foot = { x: Math.sin(ph) * stride, y: -Math.max(0, Math.cos(ph)) * 2.1 * p.move }; // t28: higher step
+      const stride = strideUnits(p.move, c);
+      // t59: the swinging foot travels in an arc, and at a run the heel kicks up behind.
+      const swing = Math.max(0, Math.cos(ph)), heel = Math.max(0, -Math.sin(ph)) * swing; // early swing, foot still behind
+      foot = { x: Math.sin(ph) * stride, y: -swing * 2.1 * p.move - heel * 1.6 * p.move * p.move };
     } else {
       foot = { x: i === 0 ? 1.2 + c * 1.4 : -1.0 - c * 1.3, y: 0 };
     }
@@ -130,13 +146,17 @@ function solve(face: 1 | -1, p: SoldierPose): Solved {
   const legs = feet.map(foot => ({ knee: ik(hip, foot, THIGH, SHIN, -1), foot })); // knees bend forward
 
   // Torso lean: forward when running or crouched, back on recoil/flinch.
-  let lean = p.move * 0.16 + c * 0.22 - p.recoil * 0.08 - p.flinch * 0.35 - kickE * 0.3;
-  if (p.air !== null) lean = 0.05;
+  // t59: plus a lean into speeding up / back when braking, and a springy rock from hits.
+  let lean = p.move * p.move * 0.2 + c * 0.22 - p.recoil * 0.08 - p.flinch * 0.35 - kickE * 0.3
+    + (p.accLean ?? 0) * 0.3 - (p.hitBack ?? 0) * 0.32;
+  if (p.air !== null) lean = 0.05 + (p.stretch ?? 0) * 0.1 + Math.max(0, p.air) * -0.08;
   const up = (len: number): P => ({ x: hip.x + Math.sin(lean) * len, y: hip.y - Math.cos(lean) * len });
   const shoulder = up(6.6);
   const head = up(9.0);
-  // t28: the head bobs a little with the stride.
+  // t28: the head bobs a little with the stride. t59: it trails the body's lean (follow-through)
+  // and nods back on a hit.
   head.y += Math.sin(p.walk * 2) * 0.12 * p.move;
+  head.x -= (p.headLag ?? 0) * 0.9 + (p.hitBack ?? 0) * 0.35;
 
   // Gun: along the aim, held low while relaxed, tipped down while reloading or throwing.
   let gunAng = localAim(face, p.aim);
@@ -148,7 +168,7 @@ function solve(face: 1 | -1, p: SoldierPose): Solved {
   const dir = { x: Math.cos(gunAng), y: Math.sin(gunAng) };
   const kick = p.recoil * 1.3;
   // t28: the gun sways with each step and drifts a touch with breathing.
-  const sway = Math.sin(p.walk * 2 + 0.6) * 0.28 * p.move + Math.sin(p.time * 1.7) * 0.06;
+  const sway = Math.sin(p.walk * 2 + 0.6) * 0.28 * p.move + Math.sin(p.time * 1.7) * 0.06 + (p.headLag ?? 0) * 0.7;
   const gunAt: P = {
     x: shoulder.x + 1.1 + Math.cos(gunAng) * 0.6 - dir.x * kick,
     y: shoulder.y + 2.1 + Math.sin(gunAng) * 0.6 - dir.y * kick + sway,
