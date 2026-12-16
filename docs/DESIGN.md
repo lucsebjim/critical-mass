@@ -318,6 +318,7 @@ tests/           # Vitest unit tests
 | t54 | Seasonal events: Halloween and Christmas | Done |
 | t55 | Seasonal events are their own levels | Built |
 | t56 | Detailed menu background: airbase and sky battle | Built |
+| t57 | More detailed hangars | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -809,3 +810,11 @@ jet inside, radar, fuel tanks, floodlights with light cones, windsock, flag, san
 with parked jets (chocks, ladders, carts), a fuel truck driving and ground crew walking; a runway with
 dashes, tyre marks, edge lights and a chasing strobe; a jet takes off every 9–15 s. The menu sky also
 runs the BattleLayer (dogfights, flak, artillery, birds or searchlights). Colours come from the biome.
+
+## t57 — Hangar detail
+`HangarDecor.extraKit` adds a ground power unit with a cable to the spare jet, a maintenance stand,
+a jet engine out on its stand, a bomb trolley, two workbenches (vice, tools, lamp, welding mask), a
+hose reel with a hose to the fuel truck, wall extinguishers and a first-aid box, floor drains and a
+drip pan. `drawHangarLive` (own layer, every frame): rotating amber beacons at the door posts with
+light sweeps, the overhead crane's shadow gliding along with a swinging hook, ceiling-fan shadows,
+welding flashes and sparks, a flickering tube light and steam from a floor vent.

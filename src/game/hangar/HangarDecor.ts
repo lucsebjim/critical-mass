@@ -119,6 +119,7 @@ export function drawHangarStatic(g: Phaser.GameObjects.Graphics, b: Biome, L: La
   toolChest(g, 1100, 100); toolChest(g, 1050, 100);
 
   localProps(g, loc, M, D, seed);
+  extraKit(g, loc, M, D);
 
   // Overhead lamp pools.
   for (let y = D + 140; y < H - M; y += 220) {
@@ -131,6 +132,145 @@ export function drawHangarStatic(g: Phaser.GameObjects.Graphics, b: Biome, L: La
 }
 
 const SPARE_JET: JetPalette = { ...PLAYER_JET, body: 0x5a7a9a, dark: 0x3a5470 };
+
+// ── t57: more kit and moving details ───────────────────────────────────────
+
+/** Maintenance gear around the spare jet, a bomb trolley, workbenches, hoses, wall fixtures. */
+function extraKit(g: Phaser.GameObjects.Graphics, loc: HangarLocal, M: number, D: number): void {
+  const k = loc.kit;
+  // Ground power unit with a cable snaking to the spare jet's nose.
+  g.fillStyle(0x000000, 0.25); g.fillRoundedRect(312, 182, 44, 30, 4);
+  g.fillStyle(COMMON.hazard, 1); g.fillRoundedRect(308, 178, 44, 30, 4);
+  g.fillStyle(0x2a2a2a, 1); g.fillRect(314, 184, 18, 18);
+  for (let i = 0; i < 4; i++) { g.fillStyle(0x4a4a4a, 1); g.fillRect(316 + i * 4, 186, 2, 14); }
+  g.fillStyle(0x7dff9a, 1); g.fillCircle(344, 186, 2);
+  cable(g, 330, 208, 235, 238, 0x1a1c1e, 3);
+  // Maintenance stand beside the jet (steps and a platform with rails).
+  g.fillStyle(0x000000, 0.2); g.fillRect(318, 302, 40, 64);
+  g.fillStyle(COMMON.steel, 1); g.fillRect(314, 298, 40, 64);
+  g.lineStyle(2, COMMON.steelDark, 1);
+  for (let y = 306; y < 360; y += 8) g.lineBetween(316, y, 352, y);
+  g.lineStyle(3, COMMON.hazard, 1); g.strokeRect(314, 298, 40, 22);
+  // Jet engine out on its transport stand, with an open inspection panel.
+  g.fillStyle(0x000000, 0.25); g.fillRoundedRect(428, 338, 96, 44, 8);
+  g.fillStyle(COMMON.steelDark, 1); g.fillRect(420, 330, 96, 6); g.fillRect(420, 368, 96, 6);
+  for (const x of [428, 508]) { g.fillStyle(COMMON.rubber, 1); g.fillCircle(x, 333, 5); g.fillCircle(x, 371, 5); }
+  g.fillStyle(0x6a7078, 1); g.fillRoundedRect(426, 338, 84, 28, 12);
+  g.fillStyle(0x8a929a, 1); g.fillRect(434, 340, 60, 6);
+  g.fillStyle(0x3a3e44, 1); g.fillEllipse(510, 352, 14, 28);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.lineStyle(1.5, 0x9aa2aa, 1); g.lineBetween(510, 352, 510 + Math.cos(a) * 5, 352 + Math.sin(a) * 12); }
+  g.fillStyle(0xc87a2a, 1); g.fillRect(456, 346, 20, 12);
+  // Bomb trolley with a row of bombs.
+  g.fillStyle(0x000000, 0.22); g.fillRect(426, 196, 96, 52);
+  g.fillStyle(COMMON.steelDark, 1); g.fillRect(420, 190, 96, 52);
+  g.lineStyle(2, COMMON.hazard, 1); g.lineBetween(516, 216, 540, 216);
+  for (let i = 0; i < 3; i++) {
+    const y = 198 + i * 16;
+    g.fillStyle(0x4a5236, 1); g.fillRoundedRect(426, y, 74, 11, 5);
+    g.fillStyle(0x6a7250, 1); g.fillRect(430, y + 2, 58, 2);
+    g.fillStyle(COMMON.hazard, 1); g.fillRect(488, y, 4, 11);
+    g.fillStyle(0x3a4028, 1); g.fillTriangle(426, y + 5.5, 418, y, 418, y + 11);
+  }
+  // Workbenches along the back wall: vice, tools, a lamp, and a welding mask.
+  for (const x0 of [170, 790]) {
+    const y0 = H - M - 34;
+    g.fillStyle(0x000000, 0.22); g.fillRect(x0 + 4, y0 + 4, 150, 30);
+    g.fillStyle(k.table, 1); g.fillRect(x0, y0, 150, 30);
+    g.fillStyle(shade(k.table, 1.25), 1); g.fillRect(x0, y0, 150, 4);
+    g.fillStyle(COMMON.steelDark, 1); g.fillRect(x0 + 8, y0 + 8, 18, 12);
+    g.fillStyle(COMMON.steel, 1); g.fillRect(x0 + 12, y0 + 4, 10, 6);
+    g.lineStyle(2, COMMON.steel, 1); g.lineBetween(x0 + 40, y0 + 10, x0 + 60, y0 + 14); g.lineBetween(x0 + 44, y0 + 20, x0 + 66, y0 + 18);
+    g.fillStyle(COMMON.paintRed, 1); g.fillRect(x0 + 72, y0 + 8, 10, 14);
+    g.fillStyle(0x3a3e44, 1); g.fillCircle(x0 + 104, y0 + 15, 8);
+    g.fillStyle(0xfff2c8, 0.9); g.fillCircle(x0 + 104, y0 + 15, 3);
+    g.fillStyle(0x2a2e30, 1); g.fillRoundedRect(x0 + 122, y0 + 7, 18, 16, 5);
+    g.fillStyle(0x3a6a8a, 1); g.fillRect(x0 + 125, y0 + 12, 12, 4);
+  }
+  // Hose reel on the right wall, hose running to the fuel truck.
+  g.fillStyle(COMMON.paintRed, 1); g.fillCircle(W - M - 16, 330, 14);
+  g.fillStyle(0x1a1a1a, 1); g.fillCircle(W - M - 16, 330, 6);
+  cable(g, W - M - 26, 334, 1060, 270, 0x2a2a2a, 4);
+  // Fire extinguishers and first-aid boxes on the wall ribs.
+  for (let y = D + 70; y < H - M - 30; y += 140) {
+    g.fillStyle(COMMON.paintRed, 1); g.fillRoundedRect(M + 2, y + 44, 9, 18, 3); g.fillRoundedRect(W - M - 11, y + 44, 9, 18, 3);
+    g.fillStyle(0x1a1a1a, 1); g.fillRect(M + 4, y + 42, 5, 3); g.fillRect(W - M - 9, y + 42, 5, 3);
+  }
+  g.fillStyle(0xf4f4f4, 1); g.fillRect(M + 2, H - M - 120, 14, 12); g.fillStyle(0x2aa04a, 1); g.fillRect(M + 7, H - M - 118, 4, 8); g.fillRect(M + 5, H - M - 116, 8, 4);
+  // Floor drains and oil drip pans.
+  for (const [x, y] of [[470, 560], [820, 300], [300, 470]] as [number, number][]) {
+    g.fillStyle(0x1a1c1e, 0.8); g.fillRect(x - 14, y - 6, 28, 12);
+    g.lineStyle(1, 0x4a4e52, 1); for (let i = -10; i <= 10; i += 5) g.lineBetween(x + i, y - 6, x + i, y + 6);
+  }
+  g.fillStyle(0x3a3e44, 1); g.fillRect(222, 352, 26, 16); g.fillStyle(0x0a0c0e, 0.8); g.fillRect(225, 355, 20, 10);
+}
+
+/** A slack cable or hose from (x0, y0) to (x1, y1), drawn as a sagging curve with a shadow. */
+function cable(g: Phaser.GameObjects.Graphics, x0: number, y0: number, x1: number, y1: number, c: number, w: number): void {
+  const mx = (x0 + x1) / 2 + (y1 - y0) * 0.25, my = (y0 + y1) / 2 + (x0 - x1) * 0.12 + 20;
+  const pt = (t: number) => ({ x: (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * mx + t * t * x1, y: (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * my + t * t * y1 });
+  for (const [dx, col, a] of [[2, 0x000000, 0.25], [0, c, 1]] as [number, number, number][]) {
+    g.lineStyle(w, col, a);
+    let p = pt(0);
+    for (let i = 1; i <= 16; i++) { const q = pt(i / 16); g.lineBetween(p.x + dx, p.y + dx, q.x + dx, q.y + dx); p = q; }
+  }
+}
+
+function shade(c: number, f: number): number {
+  const ch = (s: number): number => Math.max(0, Math.min(255, Math.round(((c >> s) & 255) * f))) << s;
+  return ch(16) | ch(8) | ch(0);
+}
+
+/** t57: things that move, drawn every frame on their own layer: rotating warning beacons by the
+ *  doors, ceiling-fan shadows, the overhead crane's shadow gliding along its rails with a swinging
+ *  hook, welding sparks at a workbench, a fluorescent tube that flickers, and steam from a vent. */
+export function drawHangarLive(g: Phaser.GameObjects.Graphics, loc: HangarLocal, L: Layout, time: number): void {
+  g.clear();
+  const M = L.wallMargin, D = L.doorH, t = time * 0.001;
+  // Rotating beacons at both door posts with sweeping light.
+  for (const bx of [M + 18, W - M - 18]) {
+    const a = t * 5 + (bx > W / 2 ? Math.PI : 0);
+    g.fillStyle(0xffb020, 0.12); g.slice(bx, D + 18, 120, a - 0.35, a + 0.35, false); g.fillPath();
+    g.fillStyle(0xffb020, 0.06); g.slice(bx, D + 18, 200, a - 0.2, a + 0.2, false); g.fillPath();
+    g.fillStyle(0x3a2a10, 1); g.fillCircle(bx, D + 18, 8);
+    g.fillStyle(0xffc030, 1); g.fillCircle(bx, D + 18, 5);
+  }
+  // Overhead crane: its bridge and trolley shadow drift up and down the hangar; hook block swings.
+  const cy = D + 140 + (Math.sin(t * 0.18) * 0.5 + 0.5) * (H - D - M - 260);
+  g.fillStyle(0x000000, 0.1); g.fillRect(M, cy - 10, W - 2 * M, 20);
+  g.fillStyle(COMMON.hazard, 0.5); g.fillRect(M, cy - 10, 18, 20); g.fillRect(W - M - 18, cy - 10, 18, 20);
+  const tx = W / 2 + Math.sin(t * 0.27) * 380, sw = Math.sin(t * 1.3) * 6;
+  g.fillStyle(0x000000, 0.14); g.fillRect(tx - 22, cy - 16, 44, 32);
+  g.fillStyle(0x000000, 0.18); g.fillCircle(tx + sw, cy + 26, 9);
+  g.lineStyle(2, 0x000000, 0.14); g.lineBetween(tx, cy, tx + sw, cy + 26);
+  // Ceiling fan shadows turning slowly.
+  for (const [fx, fy] of [[230, H - M - 170], [1050, H - M - 190]] as [number, number][]) {
+    for (let i = 0; i < 4; i++) {
+      const a = t * 2.4 + (i * Math.PI) / 2;
+      g.fillStyle(0x000000, 0.08); g.fillEllipse(fx + Math.cos(a) * 28, fy + Math.sin(a) * 28, 48, 14);
+    }
+    g.fillStyle(0x000000, 0.12); g.fillCircle(fx, fy, 7);
+  }
+  // Welding at the right-hand workbench: a blue-white flash and sparks.
+  const weld = Math.sin(t * 2.2) > 0.1;
+  if (weld) {
+    const wx = 900, wy = H - M - 24, fl = 0.6 + 0.4 * Math.sin(t * 60);
+    g.fillStyle(0x9ad8ff, 0.12 * fl); g.fillCircle(wx, wy, 70);
+    g.fillStyle(0xe8f6ff, 0.9 * fl); g.fillCircle(wx, wy, 3.5);
+    for (let i = 0; i < 7; i++) {
+      const ph = (t * 3 + i / 7) % 1, a = -Math.PI / 2 + (hash01(i * 3.3 + Math.floor(t * 3)) - 0.5) * 2.4;
+      g.fillStyle(0xffd060, 1 - ph); g.fillCircle(wx + Math.cos(a) * ph * 40, wy + Math.sin(a) * ph * 40 + ph * ph * 30, 1.5);
+    }
+  }
+  // A flickering tube light pool near the left wall.
+  const flick = Math.sin(t * 13) * Math.sin(t * 3.1) > 0.55 ? 0 : 1;
+  g.fillStyle(0xe8f4ff, 0.06 * flick); g.fillRect(M + 30, D + 150, 160, 70);
+  // Steam puffing from a floor vent.
+  for (let i = 0; i < 5; i++) {
+    const ph = (t * 0.6 + i / 5) % 1;
+    g.fillStyle(0xe8ecf0, 0.18 * (1 - ph)); g.fillCircle(470 + Math.sin(i * 2 + t) * 6 * ph, 560 - ph * 40, 6 + ph * 16);
+  }
+  void loc;
+}
 
 function pts4(x: number, y: number, s: number): Phaser.Math.Vector2[] {
   return [{ x, y: y + s }, { x: x + s, y }, { x: x + s * 2, y }, { x: x + s, y: y + s }] as unknown as Phaser.Math.Vector2[];

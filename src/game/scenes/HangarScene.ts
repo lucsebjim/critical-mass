@@ -15,7 +15,7 @@ import { createRng, type Rng } from '../../state/rng';
 import { getBiome } from '../theme/biomes';
 import { playerJet } from '../theme/loadoutTheme';
 import { drawJetTopDown } from '../models/Vehicles';
-import { drawHangarStatic, HangarCrew } from '../hangar/HangarDecor';
+import { drawHangarLive, drawHangarStatic, HangarCrew } from '../hangar/HangarDecor';
 import { HangarChatter } from '../hangar/HangarChatter';
 import { TakeoffCutscene } from '../hangar/TakeoffCutscene';
 import { captureFrame, fadeFromCapture, setJetHandoff } from '../crossfade';
@@ -137,6 +137,8 @@ export class HangarScene extends Phaser.Scene {
 
   /** t54: festive decorations layer (only during a season). */
   private festGfx: Phaser.GameObjects.Graphics | null = null;
+  /** t57: moving hangar details. */
+  private liveGfx!: Phaser.GameObjects.Graphics;
   private season = seasonOf(missionState.level);
 
   create(): void {
@@ -163,6 +165,7 @@ export class HangarScene extends Phaser.Scene {
     this.ambience = new HangarAmbience(biome.hangar.local.voice === 'radio');
     this.chatter = new HangarChatter(biome.hangar.local, createRng(seed + 11), this.crew, this.ambience);
     this.crewGfx = this.add.graphics().setDepth(1);
+    this.liveGfx = this.add.graphics().setDepth(0.4);
     this.festGfx = this.season ? this.add.graphics().setDepth(0.5) : null;
     this.doorColor = { panel: biome.hangar.wall, rib: biome.hangar.wallRib, lamp: biome.hangar.lamp };
 
@@ -210,6 +213,7 @@ export class HangarScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number): void {
+    drawHangarLive(this.liveGfx, this.biome.hangar.local, { wallMargin: WALL_MARGIN, doorH: DOOR_H }, time);
     if (this.festGfx && this.season) hangarFestive(this.festGfx, this.season, time, W, H, WALL_MARGIN);
     this.touchControls.update();
 
