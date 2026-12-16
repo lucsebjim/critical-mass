@@ -316,6 +316,7 @@ tests/           # Vitest unit tests
 | t52 | Achievements: challenges with credit rewards, pop-ups | Done |
 | t53 | Polish pass over every level and menu | Done |
 | t54 | Seasonal events: Halloween and Christmas | Done |
+| t55 | Seasonal events are their own levels | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -787,3 +788,15 @@ While a season is active:
   and "Secret Santa" (25 each) give the Pumpkin Launcher (lobbed exploding pumpkins) and Night Witch
   jet, or the Snowball Cannon (snowballs freeze enemies: they move and shoot at 30 % for 1.6 s) and
   Sleigh jet. Seasonal guns are never in the store.
+
+## t55 — Seasonal events as levels
+Lucas: "make the seasonal events a level, not the whole game". The festive look is no longer
+game-wide. Two event levels (`LevelInfo.seasonal`):
+- **Haunted Hollow** (`halloween`): Black Bayou dressed for Halloween (purple sky, giant orange moon,
+  bats, pumpkin-headed enemies, cobwebs and jack-o-lanterns, spooky music, candy drops).
+- **Frost Village** (`christmas`): White Out dressed for Christmas (snow, Santa hats, light strings
+  and wreaths on houses, Jingle Bells, present drops).
+They appear in level select (marked EVENT) during their dates (Oct 24–31, Dec 1–25), or always after
+the code `gty6az` is typed on the title screen (the season picker is gone). When one is available and
+not selected, the title shows a "Play <level>" invite. Festive menu, HUD, hangar, music, hats, drops
+and rewards only apply on those levels (`seasonOf(level)`). No medals for event levels; not in Endless.

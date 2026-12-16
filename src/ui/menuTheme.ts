@@ -14,6 +14,17 @@ interface MenuTheme {
 }
 
 const THEMES: Record<LevelId, MenuTheme> = {
+  // t55 seasonal levels (their buttons are decorated by seasonTheme.tsx).
+  halloween: {
+    accent: '#ff9a2e', glow: 'rgba(255,140,40,0.5)', ink: '#1a0800',
+    btnBg: 'rgba(30,10,40,0.9)', btnBorder: 'rgba(255,150,50,0.5)',
+    panelBg: 'rgba(20,6,28,0.9)', panelBorder: 'rgba(255,150,50,0.38)',
+  },
+  christmas: {
+    accent: '#ff5a5a', glow: 'rgba(255,80,80,0.45)', ink: '#1a0404',
+    btnBg: 'rgba(12,40,22,0.9)', btnBorder: 'rgba(255,220,140,0.55)',
+    panelBg: 'rgba(8,28,16,0.9)', panelBorder: 'rgba(255,220,140,0.4)',
+  },
   coldfront: {
     accent: '#88ccff', glow: 'rgba(136,204,255,0.4)', ink: '#06121e',
     btnBg: 'rgba(8,14,24,0.86)', btnBorder: 'rgba(136,204,255,0.38)',

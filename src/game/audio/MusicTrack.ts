@@ -8,7 +8,9 @@
 //            all in a reverb hall. Epic-but-playful battle-menu feel. Original composition.
 
 import { getAudioCtx, getBus } from './audioCtx';
-import { activeSeason } from '../../state/season';
+import { seasonOf } from '../../state/season';
+import { gameUi } from '../../state/gameUi';
+import { missionState } from '../../state/MissionState';
 
 const LOOKAHEAD = 0.20;
 const INTERVAL  = 25;
@@ -208,9 +210,9 @@ function christmas(drums: boolean): Song {
 
 export type SongName = 'battle' | 'menu';
 const SONGS: Record<SongName, Song> = { battle: BATTLE, menu: MENU };
-/** t54: during a season every scene plays its festive version. */
+/** t54/t55: the seasonal levels play festive music (in the menu while that level is shown). */
 function pickSong(name: SongName): Song {
-  const season = activeSeason();
+  const season = seasonOf(name === 'menu' ? gameUi.menuPreview : missionState.level);
   if (season === 'halloween') return halloween(name === 'battle');
   if (season === 'christmas') return christmas(name === 'battle');
   return SONGS[name];

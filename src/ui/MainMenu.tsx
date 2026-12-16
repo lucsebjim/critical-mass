@@ -3,7 +3,7 @@
 // MenuScene picks the request up and starts the mission.
 import { useEffect, useRef, useState } from 'react';
 import { gameUi } from '../state/gameUi';
-import { LEVELS, levelInfo, type LevelId } from '../state/levels';
+import { availableLevels, levelInfo, type LevelId } from '../state/levels';
 import { settings, updateSettings, type Settings } from '../state/settings';
 import type { Difficulty } from '../state/tuning';
 import type { PartSlot } from '../state/progress';
@@ -14,7 +14,7 @@ import { MENU_CSS, menuVars } from './menuTheme';
 import { GunsPage, StorePage } from './ArmoryPages';
 import { ArmorPage, ToolsPage } from './KitPages';
 import { isTutorialDone, markTutorialDone } from '../state/tutorial';
-import { activeSeason, seasonState, setSeasonPick, SEASONS, typeSeasonKey, type SeasonPick } from '../state/season';
+import { seasonAvailable, seasonOf, SEASONS, typeSeasonKey } from '../state/season';
 import { stat } from '../state/achievements';
 import { SEASON_CSS, SeasonArt, seasonVars } from './seasonTheme';
 
@@ -31,18 +31,22 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
   const [page, setPage]   = useState<Page>('title');
   /** Where Back from the Guns page goes (the title, or the Inventory it was opened from). */
   const [gunsBack, setGunsBack] = useState<Page>('title');
-  const [level, setLevel] = useState<LevelId>(settings.lastLevel);
+  // t55: a seasonal level picked last time is only kept while its season is on.
+  const canPlay = (id: LevelId): boolean => { const sz = seasonOf(id); return !sz || seasonAvailable(sz); };
+  const [level, setLevel] = useState<LevelId>(canPlay(settings.lastLevel) ? settings.lastLevel : 'coldfront');
   /** Level highlighted while browsing the level page (not chosen until clicked). */
-  const [browse, setBrowse] = useState<LevelId>(settings.lastLevel);
+  const [browse, setBrowse] = useState<LevelId>(canPlay(settings.lastLevel) ? settings.lastLevel : 'coldfront');
   const [diff, setDiff]   = useState<Difficulty>(settings.lastDifficulty);
   const [prefs, setPrefs] = useState<Settings>({ ...settings });
   const [slot, setSlot]   = useState<PartSlot>('jet');
   /** Tutorial opened again from Settings (no game starts afterwards). */
   const [replay, setReplay] = useState(false);
-  // t54: festive season (by date, or picked after the secret code).
+  // t54/t55: seasonal levels (Haunted Hollow, Frost Village): festive menu while one is shown.
   const [, setSeasonTick] = useState(0);
   const [codeFlash, setCodeFlash] = useState(0);
-  const season = activeSeason();
+  const season = seasonOf(page === 'levels' ? browse : level);
+  const levels = availableLevels(canPlay);
+  const eventLevel = levels.find(l => l.seasonal && l.id !== level);
   useEffect(() => { if (!codeFlash) return; const id = window.setTimeout(() => setSeasonTick(n => n + 1), 2600); return () => window.clearTimeout(id); }, [codeFlash]);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -116,7 +120,7 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
   };
   const openLevels = () => { setBrowse(level); setPage('levels'); };
   const info = levelInfo(level);
-  const levelNo = LEVELS.findIndex(l => l.id === level) + 1;
+  const levelNo = levels.findIndex(l => l.id === level) + 1;
 
   return (
     <div ref={rootRef} data-menu={page === 'levels' ? browse : level} data-season={season ?? undefined} style={{
@@ -163,20 +167,18 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
                 </div>
               </div>
             )}
-            {seasonState.unlocked && (
-              <div style={{ display: 'flex', gap: 8, marginTop: 14, alignItems: 'center' }}>
-                <span style={{ fontFamily: MONO, fontSize: 16, color: '#9fb2c4', letterSpacing: 2, marginRight: 4 }}>SEASON</span>
-                {(['auto', 'halloween', 'christmas', 'off'] as SeasonPick[]).map(p => (
-                  <button key={p} data-nav onClick={() => { setSeasonPick(p); setSeasonTick(n => n + 1); }} style={{
-                    ...resetBtn, padding: '6px 14px', borderRadius: 6, fontSize: 17, cursor: 'pointer', letterSpacing: 1,
-                    border: `1px solid ${ACCENT}`, background: seasonState.pick === p ? ACCENT : 'rgba(0,0,0,0.35)',
-                    color: seasonState.pick === p ? '#120a04' : '#fff',
-                  }}>{p === 'auto' ? 'By date' : p === 'off' ? 'Off' : SEASONS[p].name}</button>
-                ))}
-              </div>
+            {!season && eventLevel && (
+              <button data-nav className="cm-season-banner" onClick={() => chooseLevel(eventLevel.id)} style={{
+                ...resetBtn, display: 'block', marginTop: 16, maxWidth: 560, textAlign: 'left', cursor: 'pointer', color: '#fff',
+              }}>
+                <div style={{ fontFamily: MONO, fontSize: 16, letterSpacing: 3, color: eventLevel.id === 'halloween' ? '#ff9a2e' : '#ff6a6a' }}>
+                  {SEASONS[seasonOf(eventLevel.id)!].banner} · NEW LEVEL
+                </div>
+                <div style={{ fontSize: 22, fontWeight: 700 }}>Play {eventLevel.name} ›</div>
+              </button>
             )}
             {Date.now() - codeFlash < 2500 && (
-              <div className="cm-code-flash" style={{ marginTop: 12, fontFamily: MONO, fontSize: 20, letterSpacing: 3, color: ACCENT }}>SEASONS UNLOCKED</div>
+              <div className="cm-code-flash" style={{ marginTop: 12, fontFamily: MONO, fontSize: 20, letterSpacing: 3, color: ACCENT }}>SEASONAL LEVELS UNLOCKED</div>
             )}
           </div>
           <div className="cm-stagger" style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 400, flexShrink: 0 }}>
@@ -193,7 +195,7 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
       {page === 'levels' && (
         <Panel title="Select level" onBack={() => setPage('title')}>
           <div className="cm-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 14, marginBottom: 14 }}>
-            {LEVELS.map((l, i) => {
+            {levels.map((l, i) => {
               const selected = l.id === browse;
               return (
                 <button
@@ -216,7 +218,7 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
                   <span className="cm-fx" aria-hidden="true" />
                   <div style={{ height: 56, background: `linear-gradient(180deg, ${l.preview[0]} 0%, ${l.preview[0]} 55%, ${l.preview[1]} 55%, ${l.preview[1]} 100%)` }} />
                   <div style={{ padding: '10px 14px 12px' }}>
-                    <div style={{ fontFamily: MONO, fontSize: 20, color: '#6f879c', marginBottom: 2 }}>LEVEL {i + 1}</div>
+                    <div style={{ fontFamily: MONO, fontSize: 20, color: l.seasonal ? (l.id === 'halloween' ? '#ff9a2e' : '#ff6a6a') : '#6f879c', marginBottom: 2 }}>{l.seasonal ? 'EVENT' : `LEVEL ${i + 1}`}</div>
                     <div style={{ fontSize: 28, fontWeight: 700, color: '#fff', lineHeight: 1.1 }}>{l.name}</div>
                     {l.id === level && <div style={{ fontSize: 18, color: ACCENT, marginTop: 4 }}>CURRENT</div>}
                   </div>

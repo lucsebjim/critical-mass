@@ -92,7 +92,7 @@ export class MissionState {
 
   /** Endless: biome for stage `n`: seeded by the mission seed, never the same one twice in a row. */
   endlessLevel(n: number, previous: LevelId | null): LevelId {
-    const pool = LEVELS.map(l => l.id).filter(id => id !== previous);
+    const pool = LEVELS.filter(l => !l.seasonal).map(l => l.id).filter(id => id !== previous); // t55: no event levels in Endless
     return createRng(this.seed + n * 7919).pick(pool);
   }
 

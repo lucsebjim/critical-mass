@@ -12,7 +12,7 @@ describe('progress', () => {
   });
 
   it('has one achievement per level, each unlocking a real part', () => {
-    expect(ACHIEVEMENTS).toHaveLength(LEVELS.length);
+    expect(ACHIEVEMENTS).toHaveLength(LEVELS.filter(l => !l.seasonal).length);
     for (const a of ACHIEVEMENTS) expect(PARTS.some(p => p.id === a.unlocks && p.unlock === a.level)).toBe(true);
   });
 

@@ -42,6 +42,15 @@ export const TROOPS: Record<LevelId, Troops> = {
     blue: kit(0xeef0f4, 0xb8bcc4, null, 0xe8b83c, 'spacesuit', 0xc8ccd4, BLUE_PATCH),
     red:  kit(0x9aa0aa, 0x6a707a, null, 0x3a2a2a, 'spacesuit', 0x7a808a, RED),
   },
+  // t55 seasonal levels: the bayou and arctic kits.
+  halloween: {
+    blue: kit(0x4a5a32, 0x323e22, 0x6b7a44, 0x5a6a3a, 'helmet', 0x3a3424, BLUE_PATCH, SKIN[1]),
+    red:  kit(0x4a3a54, 0x2e2238, 0x6a4a3a, 0x3a2a44, 'helmet', 0x2a1e30, RED),
+  },
+  christmas: {
+    blue: kit(0xe4ebf1, 0xb4c0cc, null, 0xe4ebf1, 'hood', 0x8a96a2, BLUE_PATCH, SKIN[3]),
+    red:  kit(0xc8cdd2, 0x969ea8, 0x8c96a0, 0xdfe4e8, 'helmet', 0x5a6068, RED),
+  },
   // t51 Jungle: tiger-stripe and boonies vs. dark olive with helmets.
   jungle: {
     blue: kit(0x4e6236, 0x344222, 0x2a3018, 0x4e6236, 'boonie', 0x3a3424, BLUE_PATCH, SKIN[1]),

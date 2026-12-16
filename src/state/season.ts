@@ -1,11 +1,11 @@
-// Seasons (t54) — festive events by date: Halloween (Oct 24–31) and Christmas (Dec 1–25).
-// While one is on, the menus, HUD, scenery, soldiers and music take its look, enemies drop
-// candy or presents, and seasonal challenges unlock special rewards.
-// A secret code typed on the main menu unlocks a picker so either season can be played any time.
+// Seasons (t54, t55) — festive event levels by date: Halloween (Oct 24–31) and Christmas
+// (Dec 1–25). Each season is its own level ("Haunted Hollow", "Frost Village") that shows up in
+// level select during its dates; on it the menus, HUD, scenery, soldiers and music are festive,
+// enemies drop candy or presents, and seasonal challenges unlock special rewards.
+// A secret code typed on the main menu makes both levels available all year.
 // Plain TypeScript (no Phaser or React): saved to localStorage, every access guarded.
 
 export type Season = 'halloween' | 'christmas';
-export type SeasonPick = 'auto' | 'off' | Season;
 
 /** Typed on the main menu (letters and digits, any case). */
 export const SEASON_CODE = 'gty6az';
@@ -24,19 +24,15 @@ export function seasonByDate(d: Date = new Date()): Season | null {
   return null;
 }
 
-interface SeasonSave { unlocked: boolean; pick: SeasonPick }
+interface SeasonSave { unlocked: boolean }
 const KEY = 'cm_season_v1';
 
 function load(): SeasonSave {
-  const s: SeasonSave = { unlocked: false, pick: 'auto' };
+  const s: SeasonSave = { unlocked: false };
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null;
-    if (!raw) return s;
-    const p = JSON.parse(raw) as Partial<SeasonSave>;
-    if (p.unlocked === true) s.unlocked = true;
-    if (p.pick === 'auto' || p.pick === 'off' || p.pick === 'halloween' || p.pick === 'christmas') s.pick = p.pick;
+    if (raw && (JSON.parse(raw) as Partial<SeasonSave>).unlocked === true) s.unlocked = true;
   } catch { /* storage unavailable: defaults */ }
-  if (!s.unlocked) s.pick = 'auto';
   return s;
 }
 
@@ -46,18 +42,17 @@ function save(): void {
   try { localStorage.setItem(KEY, JSON.stringify(seasonState)); } catch { /* ignore */ }
 }
 
-/** The season being played right now: by date, or the one picked after the code was entered. */
-export function activeSeason(d: Date = new Date()): Season | null {
-  const p = seasonState.pick;
-  if (p === 'auto') return seasonByDate(d);
-  if (p === 'off') return null;
-  return p;
+/** t55: the seasonal level for each season (they are levels, not a game-wide skin). */
+export const SEASON_LEVEL: Record<Season, 'halloween' | 'christmas'> = { halloween: 'halloween', christmas: 'christmas' };
+
+/** The season a level belongs to (null for every normal level). */
+export function seasonOf(level: string): Season | null {
+  return level === 'halloween' ? 'halloween' : level === 'christmas' ? 'christmas' : null;
 }
 
-export function setSeasonPick(p: SeasonPick): void {
-  if (!seasonState.unlocked && p !== 'auto') return;
-  seasonState.pick = p;
-  save();
+/** Can this season's level be played: during its dates, or always once the code was typed. */
+export function seasonAvailable(s: Season, d: Date = new Date()): boolean {
+  return seasonState.unlocked || seasonByDate(d) === s;
 }
 
 /** Feeds one typed key into the code matcher. Returns true when the code was just completed. */
@@ -68,14 +63,12 @@ export function typeSeasonKey(key: string): boolean {
   if (typed !== SEASON_CODE) return false;
   typed = '';
   seasonState.unlocked = true;
-  // First time: jump straight into a season so the code visibly does something.
-  if (seasonState.pick === 'auto' && seasonByDate() === null) seasonState.pick = 'halloween';
   save();
   return true;
 }
 
 /** Test helper. */
 export function resetSeason(): void {
-  seasonState.unlocked = false; seasonState.pick = 'auto'; typed = '';
+  seasonState.unlocked = false; typed = '';
   save();
 }

@@ -49,7 +49,7 @@ import type { SoldierPalette } from '../theme/factions';
 import { MusicTrack } from '../audio/MusicTrack';
 import { playExplosion } from '../audio/ExplosionSound';
 import { playedMap, record as recordStat, setAtLeast } from '../../state/achievements';
-import { activeSeason, type Season } from '../../state/season';
+import { seasonOf, type Season } from '../../state/season';
 import { playBark, playReload, playRicochet, playShot } from '../audio/GunSound';
 import { playUiChime } from '../audio/UiSound';
 import { captureFrame, fadeFromCapture } from '../crossfade';
@@ -353,7 +353,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.invuln = 0;
     this.prevInteract = true;
     this.vx = 0; this.vy = 0; this.face = 1; this.crouch = false; this.crouchV = 0; this.peekT = 0; this.cover = null;
-    this.fireT = 0; this.burstLeft = 0; this.spin = 0; this.beams = []; this.cause = 'gun'; this.tookHit = false; this.season = activeSeason(); this.treats = []; this.wheelHi = -1; this.endT = 0;
+    this.fireT = 0; this.burstLeft = 0; this.spin = 0; this.beams = []; this.cause = 'gun'; this.tookHit = false; this.season = seasonOf(missionState.level); this.treats = []; this.wheelHi = -1; this.endT = 0;
     this.landT = 0; this.recoilT = 0; this.flinchT = 0; this.throwT = null;
     this.items = { frag: 0, molotov: 0, medkit: 0, smoke: 0, mine: 0, drone: 0, airstrike: 0 };
     this.drones = []; this.strikes = []; this.bombs = [];

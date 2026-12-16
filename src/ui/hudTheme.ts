@@ -6,7 +6,7 @@
 // mean the same thing; the theme changes the frame, texture and accent around them.
 import type { CSSProperties } from 'react';
 import type { LevelId } from '../state/levels';
-import { activeSeason } from '../state/season';
+import { seasonOf } from '../state/season';
 
 interface Theme {
   /** Panel fill (top → bottom). */
@@ -36,7 +36,7 @@ function brackets(c: string, len = 12, w = 2): string {
   ].join(', ');
 }
 
-const THEMES: Record<LevelId, Theme> = {
+const THEMES: Record<Exclude<LevelId, 'halloween' | 'christmas'>, Theme> = {
   // Night forest op: dark steel-navy, cool blue brackets, faint scan lines like a night scope.
   coldfront: {
     top: 'rgba(14,24,38,0.86)', bottom: 'rgba(7,13,22,0.78)',
@@ -105,9 +105,9 @@ const THEMES: Record<LevelId, Theme> = {
 
 /** CSS custom properties for the HUD wrapper of the given level. */
 export function hudVars(level: LevelId): CSSProperties {
-  const base = THEMES[level] ?? THEMES.coldfront;
-  // t54: festive accent colours during a season.
-  const season = activeSeason();
+  const base = (level === 'halloween' ? THEMES.swamp : level === 'christmas' ? THEMES.snow : THEMES[level]) ?? THEMES.coldfront;
+  // t54/t55: festive accent colours on the seasonal levels.
+  const season = seasonOf(level);
   const t: Theme = season === 'halloween'
     ? { ...base, bracket: 'rgba(255,150,50,0.9)', accent: '#ff9a2e', accentGlow: 'rgba(255,130,40,0.55)', border: 'rgba(170,90,220,0.45)', top: 'rgba(32,12,44,0.88)', bottom: 'rgba(16,6,24,0.82)' }
     : season === 'christmas'

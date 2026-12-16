@@ -49,8 +49,8 @@ export const ACH: readonly AchDef[] = [
   { id: 'medals',    name: 'Medal Case',      desc: 'Earn all 8 level medals.',                         stat: 'medals',       goal: 8,    reward: 300, tier: 'gold' },
   { id: 'endless',   name: 'No End In Sight', desc: 'Clear 10 stages in one Endless run.',              stat: 'endlessStage', goal: 10,   reward: 150, tier: 'gold' },
   // t54: seasonal. Rewards: a gun and a jet skin each (see SEASON_REWARDS).
-  { id: 'treats',    name: 'Trick or Treat',  desc: 'Halloween: collect 25 candies dropped by enemies. Wins the Pumpkin Launcher and the Night Witch jet.', stat: 'treats', goal: 25, reward: 100, tier: 'gold' },
-  { id: 'gifts',     name: 'Secret Santa',    desc: 'Christmas: collect 25 presents dropped by enemies. Wins the Snowball Cannon and the Sleigh jet.',      stat: 'gifts',  goal: 25, reward: 100, tier: 'gold' },
+  { id: 'treats',    name: 'Trick or Treat',  desc: 'Haunted Hollow (Halloween event): collect 25 candies dropped by enemies. Wins the Pumpkin Launcher and the Night Witch jet.', stat: 'treats', goal: 25, reward: 100, tier: 'gold' },
+  { id: 'gifts',     name: 'Secret Santa',    desc: 'Frost Village (Christmas event): collect 25 presents dropped by enemies. Wins the Snowball Cannon and the Sleigh jet.',      stat: 'gifts',  goal: 25, reward: 100, tier: 'gold' },
 ];
 
 /** t54: guns given when a seasonal challenge is done (jet skins unlock from progress.ts). */

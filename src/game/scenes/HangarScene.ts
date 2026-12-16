@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { activeSeason } from '../../state/season';
+import { seasonOf } from '../../state/season';
 import { hangarFestive } from '../models/Festive';
 import { settings, haptic } from '../../state/settings';
 import { InputRouter } from '../../input/InputRouter';
@@ -137,10 +137,10 @@ export class HangarScene extends Phaser.Scene {
 
   /** t54: festive decorations layer (only during a season). */
   private festGfx: Phaser.GameObjects.Graphics | null = null;
-  private season = activeSeason();
+  private season = seasonOf(missionState.level);
 
   create(): void {
-    this.season = activeSeason();
+    this.season = seasonOf(missionState.level);
     this.scene.bringToTop('HudScene');
     gameUi.mapActive = false;
 

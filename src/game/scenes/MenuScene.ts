@@ -10,7 +10,7 @@ import type { LevelId } from '../../state/levels';
 import { getBiome } from '../theme/biomes';
 import { Backdrop } from '../effects/Backdrop';
 import { MusicTrack } from '../audio/MusicTrack';
-import { activeSeason, type Season } from '../../state/season';
+import { seasonOf, type Season } from '../../state/season';
 
 /** Menu backdrop scroll speed, px/s. */
 const MENU_SCROLL = 60;
@@ -24,7 +24,7 @@ export class MenuScene extends Phaser.Scene {
 
   private music = new MusicTrack('menu');
   /** t54: season the menu is dressed for (switches look and music live when the code is entered). */
-  private shownSeason: Season | null = activeSeason();
+  private shownSeason: Season | null = null;
 
   create(): void {
     gameUi.screen       = 'menu';
@@ -50,9 +50,11 @@ export class MenuScene extends Phaser.Scene {
     shade.fillStyle(0x000000, 0.12);
     shade.fillRect(0, 0, 1280, 720);
 
-    // Menu theme (waits silently until the first tap/click unlocks audio).
+    // Menu theme (waits silently until the first tap/click unlocks audio). Rebuilt here so it
+    // matches the level shown (t55: the event levels have festive music).
+    this.music = new MusicTrack('menu');
     this.music.start();
-    this.shownSeason = activeSeason();
+    this.shownSeason = seasonOf(this.shownLevel);
     this.events.once('shutdown', () => this.music.fadeOut(0.8));
   }
 
@@ -79,10 +81,9 @@ export class MenuScene extends Phaser.Scene {
       this.scene.start('MapScene', { launchIndex: 0 });
       return;
     }
-    const season = activeSeason();
+    const season = seasonOf(gameUi.menuPreview);
     if (season !== this.shownSeason) {
       this.shownSeason = season;
-      this.backdrop.setBiome(getBiome(this.shownLevel), 3);
       this.music.stop();
       this.music = new MusicTrack('menu');
       this.music.start();

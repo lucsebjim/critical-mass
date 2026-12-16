@@ -121,6 +121,43 @@ export const HANGAR_LOCAL: Record<LevelId, HangarLocal> = {
       ['Ever think about going home?', 'Every day. After this one.'],
     ],
   },
+  // t55 seasonal levels
+  halloween: {
+    style: 'swamp',
+    crew: { uniform: 0x4a5a32, uniformDark: 0x323e22, camo: 0x6b7a44, headgear: 'boonie', hat: 0x5a6a3a, hatTrim: 0x3a4626,
+      skin: 0xb98a62, vest: 0xff8a1e, vestStripe: 0xfff2a0, pack: 0x3a3424, patch: PATCH },
+    kit: { crate: 0x5a4a2e, crateDark: 0x3c301c, strap: 0x2a2214, barrel: 0x4a3a54, barrelRed: 0xff7a20, barrelTop: 0x6a4a7a,
+      truck: 0x3e4a2a, truckTank: 0x6a6e5a, sandbag: 0x7a6e4a, sandbagDark: 0x5a5034, table: 0x4a3c26, map: 0xc8c0a0,
+      accent: 0x2a1a34, accent2: 0xff8a20 },
+    voice: 'room',
+    chatter: [
+      ['Who carved a pumpkin on the bomb rack?', "Nobody. It was there when I got here."],
+      ['Heard howling past the tree line.', 'Wolves. Probably.', "Probably again?"],
+      ['The moon is huge tonight.', 'Good. Pilot can see the targets.'],
+      ['Somebody put candy in my toolbox.', 'Trick or treat, Miller.'],
+      ['Fog is rolling in off the bayou.', 'Then she launches before it gets thick.'],
+      ['Did that scarecrow just move?', "Stop it. Check the fuel."],
+      ["Enemy's dressed up in pumpkins out there.", 'Then aim for the pumpkins.'],
+    ],
+  },
+  christmas: {
+    style: 'arctic',
+    crew: { uniform: 0xe4ebf1, uniformDark: 0xb4c0cc, camo: null, headgear: 'hood', hat: 0xd8262a, hatTrim: 0xf4f4f4,
+      skin: 0xe0b090, vest: 0xff8a1e, vestStripe: 0xfff2a0, pack: 0x8a96a2, patch: PATCH },
+    kit: { crate: 0xb8262a, crateDark: 0x8a1a1e, strap: 0xffd040, barrel: 0x2a8a3a, barrelRed: 0xd8262a, barrelTop: 0x3aa04a,
+      truck: 0xd8dee4, truckTank: 0x9aa6b2, sandbag: 0xdfe8f0, sandbagDark: 0xb8c4d0, table: 0x5a4a34, map: 0xe8e4d8,
+      accent: 0xffd040, accent2: 0xd8262a },
+    voice: 'room',
+    chatter: [
+      ['Who wrapped the ammo crates?', "Morale officer. Don't ask."],
+      ['Snow on the runway again.', 'Plough is out. Keep the engines warm.'],
+      ['Got you something.', 'Is it socks?', "...It's socks."],
+      ['Village lights are on tonight.', "Let's keep it that way."],
+      ['Hot cocoa in the mess tent.', 'After the launch. Promise.'],
+      ['Radar shows something fast up north.', 'Eight tiny contacts and one red light?', 'Funny.'],
+      ['Happy holidays, pilot.', 'Bring her home in one piece.'],
+    ],
+  },
   // t51
   jungle: {
     style: 'swamp',

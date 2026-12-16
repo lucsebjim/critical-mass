@@ -1,7 +1,7 @@
 // Biomes — scenery look for each level: sky, background layers, front ground, buildings.
 // Stage code never names colours; it reads the active biome from here (CLAUDE.md theme rule).
 import type { LevelId } from '../../state/levels';
-import { activeSeason } from '../../state/season';
+import type { Season } from '../../state/season';
 import { RED, type JetPalette, type VehiclePalette } from './factions';
 import { HANGAR_LOCAL, type HangarLocal } from './hangarLocal';
 import { TROOPS, type Troops } from './troops';
@@ -72,7 +72,7 @@ export interface Biome {
   };
 }
 
-const BIOMES: Record<LevelId, Biome> = {
+const BIOMES: Record<Exclude<LevelId, 'halloween' | 'christmas'>, Biome> = {
   coldfront: {
     sky:  { top: 0x07111f, bottom: 0x16304a, stars: 0xc8d8ff, starAlpha: 0.85, horizonGlow: null },
     body: { kind: 'moon', color: 0xe8eef8, glow: 0xe8eef8, x: 1030, y: 110, r: 30 },
@@ -233,11 +233,9 @@ function mixC(a: number, b: number, t: number): number {
   return ch(16) | ch(8) | ch(0);
 }
 
-/** t54: the level's look dressed for the active season (Halloween: dusk-purple sky, a huge orange
- *  moon, bats and jack-o-lantern windows; Christmas: snowfall and warm windows). Space stays space. */
-function seasonal(b: Biome, level: LevelId): Biome {
-  const s = activeSeason();
-  if (!s || level === 'moon') return b;
+/** t54/t55: a base level dressed for a season (Halloween: dusk-purple sky, a huge orange moon, bats
+ *  and jack-o-lantern windows; Christmas: snowfall and warm windows). Used for the seasonal levels. */
+function seasonal(b: Biome, s: Season): Biome {
   if (s === 'halloween') return {
     ...b,
     sky: { top: mixC(b.sky.top, 0x1a0828, 0.65), bottom: mixC(b.sky.bottom, 0x7a3418, 0.55), stars: 0xffd8a0, starAlpha: Math.max(0.45, b.sky.starAlpha), horizonGlow: 0xff7a20 },
@@ -255,6 +253,15 @@ function seasonal(b: Biome, level: LevelId): Biome {
   };
 }
 
+/** t55: Haunted Hollow = the bayou at Halloween; Frost Village = White Out at Christmas. */
+const SEASONAL: Record<'halloween' | 'christmas', Biome> = {
+  halloween: seasonal({ ...BIOMES.swamp, troops: TROOPS.halloween, hangar: { ...BIOMES.swamp.hangar, local: HANGAR_LOCAL.halloween },
+    building: { ...BIOMES.swamp.building, variants: ['cabin', 'house', 'thatch'] } }, 'halloween'),
+  christmas: seasonal({ ...BIOMES.snow, troops: TROOPS.christmas, hangar: { ...BIOMES.snow.hangar, local: HANGAR_LOCAL.christmas },
+    building: { ...BIOMES.snow.building, variants: ['house', 'logcabin', 'house'], roof: 0xf4f8fc } }, 'christmas'),
+};
+
 export function getBiome(level: LevelId): Biome {
-  return seasonal(BIOMES[level] ?? BIOMES.coldfront, level);
+  if (level === 'halloween' || level === 'christmas') return SEASONAL[level];
+  return BIOMES[level] ?? BIOMES.coldfront;
 }
