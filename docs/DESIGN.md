@@ -310,6 +310,7 @@ tests/           # Vitest unit tests
 | t46 | Marine fire-team AI for Chinook teammates | Done |
 | t47 | Cooler background and in-game animations | Done |
 | t48 | Six new guns | Built |
+| t49 | New enemies: shield trooper, attack dog, heavy | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -709,3 +710,13 @@ All from the daily store like the others (`GUNS` in `armory.ts`, stats in `GUN_S
 | Minigun | epic | `spinUp` 0.45 s before firing, `carrySpeed` 0.8 |
 | Railgun | legendary | `beam`: pierces, drawn as a fading beam |
 Timed headshots don't apply to flame or falling shots.
+
+## t49 — New enemies
+- **Shield trooper** (`shield`): pistol, rushes slowly behind a riot shield. Shots from the front
+  spark off it; fire, railgun beams, blasts and timed headshots get through, as do shots from behind.
+- **Attack dog** (`dog`, `melee`): no gun, sprints in and bites (1 hit, every 0.9 s). Low hitbox,
+  passes between other troops, drops where it dies (no ragdoll).
+- **Heavy** (`heavy`, `armor` 0.6, `bulk` 1.16): LMG, 16 HP, plate carrier and visor, advances slowly,
+  no knockback. Headshots still kill.
+- Weights per tier in `FOE_WEIGHTS`: dogs from the first launch, shields from launch 2, heavies from 3.
+- No enemy sniper: owner rule "no snipers or rockets for enemies".

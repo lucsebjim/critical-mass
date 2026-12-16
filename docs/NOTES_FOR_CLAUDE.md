@@ -153,6 +153,7 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - t42–t47 merged to main and live (Dec 12).
 - **t48–t53** (Dec 15, "big update"): Lucas asked for more weapons, maps, enemies, gadgets, achievements and polish on all levels. Built as stacked branches.
 - **t48:** six new guns with new optional `GunStats` fields (gravity, silent, spinUp, carrySpeed, flame, beam).
+- **t49:** shield trooper, attack dog, heavy. A sniper enemy was planned but dropped because of the "no enemy snipers" rule.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

@@ -51,6 +51,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
       'Hold H (Y on a pad, GUNS on touch) to pick from the 4 guns you carry.',
       'Crouch next to sandbags to take cover; hold fire to pop up and shoot over them.',
       'Headshots: when you lock on, a needle sweeps a meter over his head. Fire in the green for a one-hit headshot.',
+      'New enemies: shield troopers block shots from the front (flank them, use grenades, fire or a headshot), attack dogs charge and bite, and armored heavies soak up bullets.',
     ],
   },
   {

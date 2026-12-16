@@ -47,7 +47,7 @@ import { kit, toolLoadout, toolDef } from '../../state/soldierKit';
 import type { SoldierPalette } from '../theme/factions';
 import { MusicTrack } from '../audio/MusicTrack';
 import { playExplosion } from '../audio/ExplosionSound';
-import { playReload, playShot } from '../audio/GunSound';
+import { playBark, playReload, playRicochet, playShot } from '../audio/GunSound';
 import { captureFrame, fadeFromCapture } from '../crossfade';
 
 const W = 1280, H = 720;
@@ -590,8 +590,11 @@ export class GroundAssaultScene extends Phaser.Scene {
       if (b.x >= x) hi = Math.min(hi, b.x - FOE_HALF_W - 8);
     }
     if (post) { lo = x; hi = x; } // a posted gunner stays at his post
+    const look = soldierLook(this.biome.troops.red, Math.floor(x * 7.31) + this.launchIndex * 101);
+    if (st.bulk) look.scale *= st.bulk;
+    if (st.armor) look.pal = { ...look.pal, headgear: look.pal.headgear === 'spacesuit' ? 'spacesuit' : 'helmet', gear: 0x2a2c2e };
     return {
-      kind, post, kickCd: 0, kickT: 0, sus: 0, armed: true, activity: null, rackX: x, pickT: 0, upper: null, room: this.spaceOf(x), st, look: soldierLook(this.biome.troops.red, Math.floor(x * 7.31) + this.launchIndex * 101),
+      kind, post, kickCd: 0, kickT: 0, sus: 0, armed: true, activity: null, rackX: x, pickT: 0, upper: null, room: this.spaceOf(x), st, look,
       x, y: this.groundY(x), vx: 0, home: x, lo, hi,
       hp, maxHp: hp, face: -1, aware: false, state: 'idle', stateT: 0.5 + this.rng.next() * 2, alertT: 0,
       goal: x, coverBox: null,
@@ -922,9 +925,9 @@ export class GroundAssaultScene extends Phaser.Scene {
       const dx = e.x - m.x;
       if (Math.sign(dx) !== this.face || Math.abs(dx) > GROUND.enemySight) continue;
       // Aim at the chest; if cover is in the way, aim over it at the head instead.
-      let ty = e.y - (44 - e.crouch * 14);
+      let ty = e.st.melee ? e.y - 20 : e.y - (44 - e.crouch * 14);
       if (this.blocked(m.x, m.y, e.x, ty, this.room)) {
-        const head = e.y - (74 * e.look.scale - 10) * (1 - e.crouch * 0.33);
+        const head = e.y - (this.foeH(e) - 10) * (1 - e.crouch * 0.33);
         if (this.blocked(m.x, m.y, e.x, head, this.room)) continue;
         ty = head;
       }
@@ -947,7 +950,11 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 
   /** Head centre of an enemy in world space. */
+  /** t49: hitbox height (dogs are low). */
+  private foeH(e: Enemy): number { return e.st.melee ? 40 : 74 * e.look.scale; }
+
   private foeHead(e: Enemy): { x: number; y: number } {
+    if (e.st.melee) return { x: e.x + e.face * 26, y: e.y - 30 };
     return rigHead(e.x, e.y, e.face, GROUND.soldierScale * e.look.scale, this.foePose(e, this.simT));
   }
 
@@ -1436,7 +1443,7 @@ export class GroundAssaultScene extends Phaser.Scene {
           crouch = e.kneel ? 1 : 0;
           e.stateT -= dt;
           if (e.stateT <= 0) { e.kneel = st.style !== 'rush' && this.rng.chance(0.5); e.stateT = 1.5 + this.rng.next() * 2; }
-          if (st.style === 'rush' && tadx > FOE_AI.rushStop + 30) want = face * st.moveSpeed;
+          if (st.style === 'rush' && tadx > (st.melee ? GROUND.playerHalfW + FOE_HALF_W + 4 : FOE_AI.rushStop + 30)) want = face * st.moveSpeed;
           break;
         case 'reload':
           e.face = face;
@@ -1460,8 +1467,19 @@ export class GroundAssaultScene extends Phaser.Scene {
           this.decide(e);
       }
 
+      // t49: dogs bite whoever they reach.
+      if (st.melee) {
+        e.fireT -= dt * rate;
+        e.recoilT = Math.max(0, e.recoilT - dt);
+        const reach = GROUND.playerHalfW + FOE_HALF_W + 22;
+        if (e.state === 'fight' && e.fireT <= 0 && tadx < reach && Math.abs(tg.y - e.y) < 60 && (tg.ally ? tg.ally.room : this.room) === e.room && (tg.ally !== null || this.playerOk())) {
+          e.fireT = st.fireInterval; e.recoilT = 0.25;
+          if (tg.ally) this.damageAlly(tg.ally, st.damage, e.x); else this.hitPlayer(st.damage);
+          playBark();
+        }
+      }
       // Shooting: only standing up out of cover, or in the open.
-      const canShoot = e.armed && (e.state === 'peek' || e.state === 'fight') &&
+      const canShoot = !st.melee && e.armed && (e.state === 'peek' || e.state === 'fight') &&
         e.flinchT <= 0 && (tg.ally !== null || this.playerOk()) && tadx < st.range &&
         (tg.ally ? tg.ally.room : this.room) === e.room && // t44: only in the same space
         !this.blocked(e.x, e.y - 50, tg.x, tg.y, e.room) && // not through a floor or wall
@@ -1505,7 +1523,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     // Never overlap: keep at least personalSpace from other troops and from the player. Moving
     // toward someone stops at that distance; if already too close, step apart.
     for (const o of this.enemies) {
-      if (o === e || o.hp <= 0 || o.room !== e.room) continue;
+      if (o === e || o.hp <= 0 || o.room !== e.room || e.st.melee || o.st.melee) continue; // t49: dogs run between legs
       const space = FOE_AI.personalSpace;
       const d = nx - o.x;
       if (Math.abs(d) >= space) continue;
@@ -1622,6 +1640,13 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (knock) e.vx += push * FOE_AI.knockback;
     if (!e.aware) this.alertFoe(e, 0.2);
     if (e.hp > 0) return;
+    if (e.st.melee) {
+      // t49: a dog drops where it is (no ragdoll, no gun).
+      e.state = 'dead'; e.deadT = 0; e.vx = 0; e.deadDir = push === e.face ? 1 : -1;
+      const pts = missionState.addKill(GROUND.scoreKill);
+      missionState.hudCue = `+${pts}`;
+      return;
+    }
     // Goes limp: a ragdoll from the last live pose, thrown by the shot or the blast.
     const k = GROUND.soldierScale * e.look.scale;
     const live = this.foePose(e, this.simT);
@@ -1798,7 +1823,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         const hits: { e: Enemy; t: number }[] = [];
         for (const e of this.enemies) {
           if (e.hp <= 0 || b.hit.has(e) || e.room !== b.room) continue;
-          const hw = FOE_HALF_W, hh = 74 * e.look.scale * (1 - e.crouch * 0.33);
+          const hw = e.st.melee ? 28 : FOE_HALF_W, hh = this.foeH(e) * (1 - e.crouch * 0.33);
           const t = segRect(x0, y0, b.x, b.y, e.x - hw, e.y - hh, e.x + hw, e.y);
           if (t !== null && t <= stop) hits.push({ e, t });
         }
@@ -1807,8 +1832,13 @@ export class GroundAssaultScene extends Phaser.Scene {
         for (const h of hits) {
           const hx = x0 + (b.x - x0) * h.t, hy = y0 + (b.y - y0) * h.t;
           if (b.splash > 0) { b.x = hx; b.y = hy; this.impact(b); done = true; break; }
+          // t49: a riot shield stops shots from the front (not fire, beams or a timed headshot).
+          if (h.e.st.shield && b.head !== h.e && !b.flame && !b.beam && Math.sign(b.vx) === -h.e.face) {
+            this.fx.sparks(hx, hy, -Math.sign(b.vx) || 1, 6); playRicochet();
+            b.life = 0; done = true; break;
+          }
           if (b.head === h.e) this.headshot(h.e, hx - b.vx * 0.05);
-          else this.damageEnemy(h.e, b.dmg, hx - b.vx * 0.05, !b.flame);
+          else this.damageEnemy(h.e, b.dmg * (h.e.st.armor ?? 1), hx - b.vx * 0.05, !b.flame && !h.e.st.armor);
           if (b.flame) { b.hit.add(h.e); continue; }
           this.fx.smokePuff(hx, hy, 4);
           this.fx.sparks(hx, hy, Math.sign(b.vx) || 1, 3);
@@ -2571,6 +2601,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       if (fade > 0) e.rag.draw(a, cx, fade);
       return;
     }
+    if (e.st.melee) { this.drawDog(a, e, x, t); return; }
     const pose = this.foePose(e, t);
     if (pose.alpha <= 0) return;
     const k = GROUND.soldierScale * e.look.scale;
@@ -2579,10 +2610,82 @@ export class GroundAssaultScene extends Phaser.Scene {
     drawSoldierRig(a, x, e.y, e.face, k, e.look.pal, pose);
     if (e.hp <= 0) return;
     const head = rigHead(x, e.y, e.face, k, pose);
+    if (e.st.armor) this.drawHeavyArmor(a, head.x, head.y, e.face, k, pose.alpha);
+    if (e.st.shield) this.drawShield(a, x, e.y, e.face, e.crouch, pose.alpha);
     if (e.alertT > 0) this.alertMark(a, head.x, head.y - 34, e.alertT);
     else if (!e.aware && e.sus > 0.04) this.suspicionMark(a, head.x, head.y - 34, e.sus);
     if (e.hp < e.maxHp) this.hpBar(a, x, head.y - 26, e.hp / e.maxHp);
     if (e === this.aimTarget && this.state === 'live' && this.gun().reloadT <= 0) this.headshotMeter(a, head.x, head.y - (e.alertT > 0 || (!e.aware && e.sus > 0.04) ? 74 : 44));
+  }
+
+  /** t49: riot shield carried in front: dark panel, lit edge, a viewing slit and a scuffed logo. */
+  private drawShield(a: Phaser.GameObjects.Graphics, x: number, y: number, face: 1 | -1, crouch: number, alpha: number): void {
+    const sx = x + face * 20, top = y - 70 + crouch * 22, bot = y - 4;
+    const x0 = face === 1 ? sx - 4 : sx - 8;
+    a.fillStyle(0x1e2328, 0.95 * alpha); a.fillRoundedRect(x0, top, 12, bot - top, 4);
+    a.fillStyle(0x4a5560, 0.9 * alpha); a.fillRect(face === 1 ? x0 + 9 : x0, top + 3, 3, bot - top - 6);
+    a.fillStyle(0x9ab8cc, 0.55 * alpha); a.fillRect(x0 + 3, top + 8, 6, 5);
+    a.lineStyle(1.5, 0xd0d4d8, 0.35 * alpha); a.strokeRect(x0 + 3, top + 24, 6, 10);
+  }
+
+  /** t49: heavy's plate carrier and face visor over the normal soldier. */
+  private drawHeavyArmor(a: Phaser.GameObjects.Graphics, hx: number, hy: number, face: 1 | -1, k: number, alpha: number): void {
+    const s = k / GROUND.soldierScale;
+    a.fillStyle(0x2a2c2e, 0.95 * alpha); a.fillRoundedRect(hx - 13 * s + face * 2, hy + 12 * s, 26 * s, 30 * s, 5 * s);
+    a.fillStyle(0x4a4e52, alpha); a.fillRect(hx - 11 * s + face * 2, hy + 14 * s, 22 * s, 3 * s);
+    for (let i = 0; i < 3; i++) { a.fillStyle(0x3c3f42, alpha); a.fillRect(hx - 10 * s + face * 2 + i * 7 * s, hy + 24 * s, 5 * s, 8 * s); }
+    a.fillStyle(0x15181a, alpha); a.fillRoundedRect(hx + (face === 1 ? -2 : -9) * s, hy - 4 * s, 11 * s, 8 * s, 2 * s);
+    a.fillStyle(0xff5040, 0.8 * alpha); a.fillRect(hx + (face === 1 ? 4 : -7) * s, hy - 1 * s, 3 * s, 2 * s);
+  }
+
+  /** t49: attack dog, side view: running gait, open jaw when biting, lies down when killed. */
+  private drawDog(a: Phaser.GameObjects.Graphics, e: Enemy, x: number, t: number): void {
+    const f = e.face, y = e.y, fur = 0x5a4430, dark = 0x2a2018, belly = 0x8a6a48;
+    if (e.hp <= 0) {
+      const fade = e.deadT > GROUND.bodyFadeAt ? Math.max(0, 1 - (e.deadT - GROUND.bodyFadeAt)) : 1;
+      if (fade <= 0) return;
+      a.fillStyle(fur, fade); a.fillEllipse(x, y - 9, 54, 16);
+      a.fillStyle(fur, fade); a.fillEllipse(x + f * 30, y - 8, 18, 12);
+      a.lineStyle(4, dark, fade);
+      for (const lx of [-14, -6, 10, 18]) a.lineBetween(x + f * lx, y - 4, x + f * (lx + 8), y - 1);
+      a.lineBetween(x - f * 26, y - 10, x - f * 40, y - 4);
+      return;
+    }
+    this.shadow(a, x, e.x, y, 26);
+    const al = e.hitT > 0 ? 0.6 : 1;
+    const run = e.move, ph = e.walk * 2.4, bob = Math.sin(ph * 2) * 2.5 * run;
+    const by = y - 28 + bob, lunge = e.recoilT > 0 ? Math.sin((0.25 - e.recoilT) / 0.25 * Math.PI) * 10 : 0;
+    // Legs: gallop (front and back pairs swing opposite) or stand.
+    const leg = (hx: number, ph0: number, col: number) => {
+      const sw = Math.sin(ph + ph0) * 14 * run;
+      const kx = x + f * (hx + sw * 0.4), ky = by + 14;
+      a.lineStyle(4.5, col, al); a.lineBetween(x + f * hx, by + 4, kx, ky);
+      a.lineBetween(kx, ky, x + f * (hx + sw), y - 1);
+    };
+    leg(-16, Math.PI, dark); leg(14, 0, dark);
+    // Tail, body, chest.
+    const wag = Math.sin(t * 0.02) * 6;
+    a.lineStyle(4, fur, al); a.lineBetween(x - f * 24, by - 2, x - f * 36, by - 10 + wag);
+    a.fillStyle(fur, al); a.fillEllipse(x + f * lunge * 0.3, by, 52, 22);
+    a.fillStyle(belly, al); a.fillEllipse(x + f * (4 + lunge * 0.3), by + 6, 36, 9);
+    a.fillStyle(dark, al); a.fillEllipse(x - f * 4, by - 6, 30, 9); // saddle
+    leg(-10, Math.PI + 1.2, fur); leg(20, 1.2, fur);
+    // Head: neck, skull, snout, ear, eye, jaw (opens on a bite), collar.
+    const hx = x + f * (28 + lunge), hy = by - 12;
+    a.lineStyle(10, fur, al); a.lineBetween(x + f * 16, by - 4, hx, hy + 2);
+    a.fillStyle(fur, al); a.fillCircle(hx, hy, 9);
+    a.fillStyle(fur, al); a.fillRect(hx + (f === 1 ? 4 : -16), hy - 2, 12, 7);
+    a.fillStyle(dark, al); a.fillCircle(hx + f * 15, hy - 1, 2.2);
+    a.fillStyle(dark, al); a.fillTriangle(hx - f * 3, hy - 6, hx - f * 8, hy - 18, hx + f * 2, hy - 8);
+    a.fillStyle(0xffd040, al); a.fillCircle(hx + f * 4, hy - 3, 1.6);
+    const open = e.recoilT > 0 ? 6 : 1;
+    a.fillStyle(0xa03030, al); a.fillRect(hx + (f === 1 ? 4 : -16), hy + 5, 12, open);
+    a.fillStyle(fur, al); a.fillRect(hx + (f === 1 ? 4 : -16), hy + 5 + open, 11, 3);
+    a.lineStyle(3, 0xc03a2a, al); a.lineBetween(x + f * 18, by - 9, x + f * 22, by + 2);
+    const head = { x: hx, y: hy };
+    if (e.alertT > 0) this.alertMark(a, head.x, head.y - 30, e.alertT);
+    if (e.hp < e.maxHp) this.hpBar(a, x, head.y - 24, e.hp / e.maxHp);
+    if (e === this.aimTarget && this.state === 'live' && this.gun().reloadT <= 0) this.headshotMeter(a, head.x, head.y - (e.alertT > 0 ? 70 : 40));
   }
 
   /** t39: the timing meter over the locked-on enemy: a sweeping needle and a green zone. */

@@ -616,7 +616,7 @@ export const ENDLESS = {
 
 // ─── Ground assault: enemy types, side items and cover (t20) ────────────────
 
-export type FoeKind = 'rifleman' | 'smg' | 'shotgun' | 'gunner' | 'grenadier';
+export type FoeKind = 'rifleman' | 'smg' | 'shotgun' | 'gunner' | 'grenadier' | 'shield' | 'dog' | 'heavy';
 
 /** How each enemy type fights. Speeds px/s, times s, ranges px. Enemy guns are only
  *  assault rifles, SMGs, shotguns, machine guns and pistols (drawn black). */
@@ -640,6 +640,14 @@ export interface FoeStats {
   style: 'cover' | 'rush' | 'hold';
   /** Seconds between grenade throws; 0 = never throws. */
   throwInterval: number;
+  /** t49: carries a riot shield that stops shots from the front (not blasts, fire or headshots). */
+  shield?: boolean;
+  /** t49: a dog: no gun, bites at close range (fireInterval = time between bites). */
+  melee?: boolean;
+  /** t49: body armor: takes this fraction of damage (headshots still kill). */
+  armor?: number;
+  /** t49: drawn this much bigger. */
+  bulk?: number;
 }
 
 export const FOES: Record<FoeKind, FoeStats> = {
@@ -648,14 +656,18 @@ export const FOES: Record<FoeKind, FoeStats> = {
   shotgun:   { gun: 'shotgun', hp: 5, range: 340, fireInterval: 1.5, burst: 1, burstGap: 0,    spread: 0.2,  pellets: 4, bulletSpeed: 620, damage: 1, moveSpeed: 190, style: 'rush',  throwInterval: 0 },
   gunner:    { gun: 'lmg',     hp: 7, range: 820, fireInterval: 2.6, burst: 8, burstGap: 0.09, spread: 0.1,  pellets: 1, bulletSpeed: 620, damage: 1, moveSpeed: 90,  style: 'hold',  throwInterval: 0 },
   grenadier: { gun: 'pistol',  hp: 4, range: 620, fireInterval: 1.8, burst: 1, burstGap: 0,    spread: 0.06, pellets: 1, bulletSpeed: 560, damage: 1, moveSpeed: 140, style: 'cover', throwInterval: 3.8 },
+  // t49
+  shield:    { gun: 'pistol',  hp: 6, range: 560, fireInterval: 1.7, burst: 2, burstGap: 0.22, spread: 0.06, pellets: 1, bulletSpeed: 540, damage: 1, moveSpeed: 105, style: 'rush',  throwInterval: 0, shield: true },
+  dog:       { gun: 'pistol',  hp: 2, range: 50,  fireInterval: 0.9, burst: 1, burstGap: 0,    spread: 0,    pellets: 1, bulletSpeed: 0,   damage: 1, moveSpeed: 330, style: 'rush',  throwInterval: 0, melee: true },
+  heavy:     { gun: 'lmg',     hp: 16, range: 700, fireInterval: 2.4, burst: 10, burstGap: 0.08, spread: 0.11, pellets: 1, bulletSpeed: 600, damage: 1, moveSpeed: 70,  style: 'rush',  throwInterval: 0, armor: 0.6, bulk: 1.16 },
 };
 
 /** Enemy mix per difficulty tier (0 = first launch … 3 = deep in Endless): relative weights. */
 export const FOE_WEIGHTS: readonly Record<FoeKind, number>[] = [
-  { rifleman: 6, smg: 3, shotgun: 2, gunner: 0, grenadier: 0 },
-  { rifleman: 5, smg: 3, shotgun: 2, gunner: 1, grenadier: 1 },
-  { rifleman: 4, smg: 3, shotgun: 2, gunner: 2, grenadier: 2 },
-  { rifleman: 3, smg: 3, shotgun: 3, gunner: 2, grenadier: 3 },
+  { rifleman: 6, smg: 3, shotgun: 2, gunner: 0, grenadier: 0, shield: 0, dog: 1, heavy: 0 },
+  { rifleman: 5, smg: 3, shotgun: 2, gunner: 1, grenadier: 1, shield: 1, dog: 1, heavy: 0 },
+  { rifleman: 4, smg: 3, shotgun: 2, gunner: 2, grenadier: 2, shield: 2, dog: 2, heavy: 1 },
+  { rifleman: 3, smg: 3, shotgun: 3, gunner: 2, grenadier: 3, shield: 2, dog: 2, heavy: 2 },
 ];
 
 /** Enemy behaviour timing (s) and distances (px). */

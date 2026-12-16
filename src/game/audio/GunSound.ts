@@ -67,3 +67,29 @@ export function playReload(): void {
     src.connect(bp); bp.connect(g); g.connect(out); src.start(t0 + dt); src.stop(t0 + dt + 0.06);
   }
 }
+
+/** t49: a bullet pinging off a riot shield: a short bright metallic ring. */
+export function playRicochet(): void {
+  const ctx = getAudioCtx(), out = getBus('sfx');
+  if (!ctx || !out) return;
+  const t0 = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(2600 + Math.random() * 900, t0); o.frequency.exponentialRampToValueAtTime(1400, t0 + 0.18);
+  g.gain.setValueAtTime(0.12, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+  o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 0.22);
+}
+
+/** t49: a dog's snarl and bark: a growled noise burst over a falling square tone. */
+export function playBark(): void {
+  const ctx = getAudioCtx(), out = getBus('sfx');
+  if (!ctx || !out) return;
+  const t0 = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+  o.type = 'square'; lp.type = 'lowpass'; lp.frequency.value = 1400;
+  o.frequency.setValueAtTime(520, t0); o.frequency.exponentialRampToValueAtTime(240, t0 + 0.14);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+  o.connect(lp); lp.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 0.18);
+  const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+  src.buffer = noise(ctx); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 1.5;
+  ng.gain.setValueAtTime(0.1, t0); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+  src.connect(bp); bp.connect(ng); ng.connect(out); src.start(t0); src.stop(t0 + 0.14);
+}

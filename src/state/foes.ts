@@ -3,7 +3,7 @@
 import { FOE_WEIGHTS, type FoeKind } from './tuning';
 import type { Rng } from './rng';
 
-export const FOE_KINDS: readonly FoeKind[] = ['rifleman', 'smg', 'shotgun', 'gunner', 'grenadier'];
+export const FOE_KINDS: readonly FoeKind[] = ['rifleman', 'smg', 'shotgun', 'gunner', 'grenadier', 'shield', 'dog', 'heavy'];
 
 /** Difficulty tier 0–3: by launch in a normal mission, by stage in Endless. */
 export function foeTier(launchIndex: number, endless: boolean, endlessStage: number): number {

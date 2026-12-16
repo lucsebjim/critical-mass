@@ -17,7 +17,7 @@ describe('foes', () => {
 
   it('first launch has no machine gunners or grenadiers; the hardest tier has all types', () => {
     const early = new Set(foeRoster(createRng(1), 400, 0));
-    expect(early.has('gunner') || early.has('grenadier')).toBe(false);
+    expect(early.has('gunner') || early.has('grenadier') || early.has('shield') || early.has('heavy')).toBe(false);
     const late = new Set(foeRoster(createRng(1), 400, 3));
     for (const k of FOE_KINDS) expect(late.has(k)).toBe(true);
   });
