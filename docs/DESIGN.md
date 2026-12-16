@@ -323,6 +323,7 @@ tests/           # Vitest unit tests
 | t59 | Smoother, livelier soldier motion | Built |
 | t60 | Smarter enemies and teammates | Built |
 | t61 | Air combat: real dogfighting | Built |
+| t62 | Part picker wraps (no cards off screen) | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -868,3 +869,8 @@ limited turn rate instead of sliding across the screen:
   you, pull a loop (over the top if low, under if high), chase you from behind and fire, then leave.
 - Drawn along the heading, with roll (thin side-on look) through the steep part of a loop.
 Your plane banks (thinner, rolling) when climbing / diving hard, and the cannon shows a muzzle flash.
+
+## t62 — Part picker overflow
+Choose jet / gun / bomb wraps into rows of up to 5, with compact cards when a slot has more than 5
+parts (the jet list has 9), so nothing runs off the side. The overflow check script now also visits
+every Inventory sub-page and the tutorial, and flags anything cut off sideways inside a scroll box.

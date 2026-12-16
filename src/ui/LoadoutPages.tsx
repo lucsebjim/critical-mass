@@ -109,10 +109,12 @@ export function PartsPage({ slot, onBack }: { slot: PartSlot; onBack: () => void
   const pick = (p: PartDef) => { if (equip(p.id)) bump(n => n + 1); setFocus(p); };
   const unlocked = isPartUnlocked(focus.id);
   const isOn = progress.loadout[slot] === focus.id;
+  const compact = parts.length > 5;
 
   return (
     <Panel title={`Choose ${label.toLowerCase()}`} onBack={onBack}>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.max(parts.length, 3)}, 1fr)`, gap: 14, marginBottom: 20 }}>
+      {/* t62: wraps into rows of up to 5 (compact cards when there are many) so nothing runs off screen. */}
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(5, Math.max(parts.length, 3))}, 1fr)`, gap: compact ? 10 : 14, marginBottom: compact ? 12 : 20 }}>
         {parts.map(p => {
           const open = isPartUnlocked(p.id);
           const on = progress.loadout[slot] === p.id;
@@ -121,17 +123,17 @@ export function PartsPage({ slot, onBack }: { slot: PartSlot; onBack: () => void
               onClick={() => pick(p)} onFocus={() => setFocus(p)} onMouseEnter={() => setFocus(p)}
               className="cm-card"
               style={{
-                ...resetBtn, textAlign: 'left', borderRadius: 10, padding: '14px 16px 16px', position: 'relative',
+                ...resetBtn, textAlign: 'left', borderRadius: 10, padding: compact ? '8px 12px 10px' : '14px 16px 16px', position: 'relative', minWidth: 0,
                 background: open ? 'rgba(8,14,22,0.92)' : 'rgba(8,14,22,0.6)',
                 border: `2px ${open ? 'solid' : 'dashed'} ${on ? ACCENT : focus.id === p.id ? 'rgba(136,204,255,0.6)' : 'rgba(136,204,255,0.2)'}`,
                 boxShadow: on ? `0 0 22px ${GLOW}` : 'none',
                 cursor: open ? 'pointer' : 'not-allowed',
               }}>
-              <div style={{ height: 96, display: 'flex', alignItems: 'center', justifyContent: 'center', filter: open ? 'none' : 'grayscale(1) brightness(0.55)' }}>
+              <div style={{ height: compact ? 58 : 96, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', filter: open ? 'none' : 'grayscale(1) brightness(0.55)' }}>
                 <PartIcon part={p} />
               </div>
-              <div style={{ fontSize: 26, fontWeight: 700, color: open ? '#fff' : '#8195a8' }}>{p.name}</div>
-              <div style={{ fontSize: 18, color: on ? ACCENT : open ? '#9fb2c3' : '#6f879c' }}>
+              <div style={{ fontSize: compact ? 21 : 26, fontWeight: 700, color: open ? '#fff' : '#8195a8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+              <div style={{ fontSize: compact ? 15 : 18, color: on ? ACCENT : open ? '#9fb2c3' : '#6f879c' }}>
                 {on ? 'EQUIPPED' : open ? 'Tap to equip' : p.unlock!.startsWith('ach:') ? 'Seasonal event reward' : `Beat ${levelInfo(p.unlock as LevelId).name} to unlock`}
               </div>
               {!open && <div style={{ position: 'absolute', top: 12, right: 14 }}><LockIcon /></div>}
