@@ -126,7 +126,15 @@ interface Bullet {
   ox: number; oy: number;
   /** t39: a timed headshot: kills this enemy outright if it hits him. */
   head?: Enemy;
+  /** t48: falls at this many px/s² (bolts, grenades). */
+  grav?: number;
+  /** t48: flame (burns, sets the ground alight). */
+  flame?: boolean;
+  /** t48: beam (railgun): where it started, drawn as a line to the tip. */
+  beam?: { x: number; y: number };
 }
+/** t48: a railgun beam left hanging in the air for a moment after the shot. */
+interface Beam { x0: number; y0: number; x1: number; y1: number; t: number }
 
 type ItemKind = 'frag' | 'molotov' | 'medkit' | 'smoke';
 type ThrowKind = 'frag' | 'molotov' | 'smoke';
@@ -272,6 +280,9 @@ export class GroundAssaultScene extends Phaser.Scene {
   private cur = 0;
   private fireT = 0;
   private burstLeft = 0;
+  /** t48: minigun barrel spin (0..1). */
+  private spin = 0;
+  private beams: Beam[] = [];
   private burstT = 0;
   private wheelHi = -1;
   private items: Record<ItemKind, number> = { frag: 0, molotov: 0, medkit: 0, smoke: 0 };
@@ -315,7 +326,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.invuln = 0;
     this.prevInteract = true;
     this.vx = 0; this.vy = 0; this.face = 1; this.crouch = false; this.crouchV = 0; this.peekT = 0; this.cover = null;
-    this.fireT = 0; this.burstLeft = 0; this.wheelHi = -1; this.endT = 0;
+    this.fireT = 0; this.burstLeft = 0; this.spin = 0; this.beams = []; this.wheelHi = -1; this.endT = 0;
     this.landT = 0; this.recoilT = 0; this.flinchT = 0; this.throwT = null;
     this.items = { frag: 0, molotov: 0, medkit: 0, smoke: 0 };
     const tools = toolLoadout();
@@ -764,7 +775,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.crouch = this.onGround && my > 0.6;
     this.climbWant = my < -0.5;
     this.dropWant = my > 0.6;
-    const speed = GROUND.walkSpeed * (this.crouch ? 0.35 : 1) * (this.armor === 2 ? KIT.heavySpeed : 1);
+    const speed = GROUND.walkSpeed * (this.crouch ? 0.35 : 1) * (this.armor === 2 ? KIT.heavySpeed : 1) * (gunStats(this.gun().id).carrySpeed ?? 1);
     this.vx += (mx * speed - this.vx) * (1 - Math.exp(-GROUND.walkResponse * dt));
     if (Math.abs(mx) > 0.15) this.face = mx > 0 ? 1 : -1;
     if (this.onGround && Math.abs(this.vx) > 20) { const ph0 = this.phase; this.phase += dt * Math.abs(this.vx) * 0.035; this.footDust(this.px, this.py, ph0, this.phase, Math.abs(this.vx)); }
@@ -890,6 +901,11 @@ export class GroundAssaultScene extends Phaser.Scene {
     // In cover, the first moment of holding fire is spent popping up.
     if (this.cover && this.crouchV > 0.5) return;
     const trigger = st.auto ? fire : fireJust;
+    // t48: the minigun only fires once its barrels are spinning.
+    if (st.spinUp) {
+      this.spin = fire && g.ammo > 0 ? Math.min(1, this.spin + dt / st.spinUp) : Math.max(0, this.spin - dt / (st.spinUp * 1.5));
+      if (this.spin < 1) return;
+    }
     if (trigger && this.fireT <= 0 && g.ammo > 0) {
       this.fireT = st.fireInterval;
       this.shoot(g, st);
@@ -978,7 +994,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     // Shots are loud: every enemy on screen hears it.
     // t37: soldiers inside a building don't hear it (or notice anything) until you come in.
     const here = this.room;
-    for (const o of this.enemies) {
+    if (!st.silent) for (const o of this.enemies) {
       if (o.hp <= 0 || o.aware || o.x < this.camX - 40 || o.x > this.camX + W + 40) continue;
       const room = o.room;
       if (room >= 0 && room !== here) continue;
@@ -989,7 +1005,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     let head: Enemy | undefined;
     let aimA = this.aim;
     const tgt = this.aimTarget;
-    if (tgt && tgt.hp > 0 && st.splash === 0 && this.hsInZone()) {
+    if (tgt && tgt.hp > 0 && st.splash === 0 && !st.flame && !st.gravity && this.hsInZone()) {
       const h = this.foeHead(tgt);
       if (!this.blocked(m.x, m.y, h.x, h.y, this.room)) { head = tgt; aimA = Math.atan2(h.y - m.y, h.x - m.x); this.hsFlash = 0.35; }
     }
@@ -1001,14 +1017,15 @@ export class GroundAssaultScene extends Phaser.Scene {
         dmg: st.damage, enemy: false, gun: g.id, pierce: st.pierce, splash: st.splash, hit: new Set(),
         // The first sweep starts at the shooter's body, so an enemy right in front of the gun is hit too.
         ox: this.px, oy: m.y, head, room: this.room,
+        grav: st.gravity, flame: st.flame, beam: st.beam ? { x: m.x, y: m.y } : undefined,
       });
     }
-    this.flash = 0.06;
-    this.recoilT = SOLDIER_ANIM.recoilTime;
-    this.fx.muzzleFlash(m.x, m.y, this.aim);
-    this.fx.glow(m.x, this.py, 48); // t47: the flash lights the ground
-    if (!settings.reducedFlashing) this.cameras.main.shake(45, g.id === 'shotgun' || g.id === 'rocket' || g.id === 'sniper' ? 0.003 : 0.0012);
-    if (g.id !== 'rocket' && g.id !== 'laser') this.ejectCasing(m.x, m.y, this.aim, this.face, g.id === 'sniper' || g.id === 'lmg' || g.id === 'shotgun');
+    this.recoilT = SOLDIER_ANIM.recoilTime * (st.flame ? 0.3 : 1);
+    if (!st.flame && !st.silent) { this.flash = 0.06; this.fx.muzzleFlash(m.x, m.y, this.aim); }
+    this.fx.glow(m.x, this.py, st.flame ? 70 : 48); // t47: the flash lights the ground
+    const heavy = ['shotgun', 'rocket', 'sniper', 'revolver', 'gl', 'railgun'].includes(g.id);
+    if (!settings.reducedFlashing && !st.flame && !st.silent) this.cameras.main.shake(45, heavy ? 0.003 : 0.0012);
+    if (['pistol', 'smg', 'shotgun', 'rifle', 'burst', 'sniper', 'lmg', 'minigun'].includes(g.id)) this.ejectCasing(m.x, m.y, this.aim, this.face, g.id === 'sniper' || g.id === 'lmg' || g.id === 'shotgun' || g.id === 'minigun');
     playShot(g.id);
     if (g.ammo === 0) this.startReload(g);
   }
@@ -1743,6 +1760,9 @@ export class GroundAssaultScene extends Phaser.Scene {
     for (const b of this.bullets) {
       b.life -= dt;
       if (b.gun === 'rocket') { b.vy += 120 * dt; if (this.rng.chance(0.5)) this.fx.smokePuff(b.x - b.vx * 0.03, b.y - b.vy * 0.03, 1); }
+      if (b.grav) b.vy += b.grav * dt;
+      if (b.gun === 'gl' && this.rng.chance(0.3)) this.fx.smokePuff(b.x - b.vx * 0.02, b.y - b.vy * 0.02, 1);
+      if (b.flame) { const k = Math.exp(-2.2 * dt); b.vx *= k; b.vy = b.vy * k - 90 * dt; }
       const x0 = b.ox, y0 = b.oy;
       b.x += b.vx * dt; b.y += b.vy * dt;
       b.ox = b.x; b.oy = b.y;
@@ -1788,7 +1808,8 @@ export class GroundAssaultScene extends Phaser.Scene {
           const hx = x0 + (b.x - x0) * h.t, hy = y0 + (b.y - y0) * h.t;
           if (b.splash > 0) { b.x = hx; b.y = hy; this.impact(b); done = true; break; }
           if (b.head === h.e) this.headshot(h.e, hx - b.vx * 0.05);
-          else this.damageEnemy(h.e, b.dmg, hx - b.vx * 0.05);
+          else this.damageEnemy(h.e, b.dmg, hx - b.vx * 0.05, !b.flame);
+          if (b.flame) { b.hit.add(h.e); continue; }
           this.fx.smokePuff(hx, hy, 4);
           this.fx.sparks(hx, hy, Math.sign(b.vx) || 1, 3);
           this.fx.dust(hx, hy, 2, 0.6, h.e.look.pal.uniform);
@@ -1798,6 +1819,11 @@ export class GroundAssaultScene extends Phaser.Scene {
       }
       if (stop <= 1) this.impactAt(b, x0, y0, stop);
     }
+    for (const b of this.bullets) {
+      if (b.beam && (b.life <= 0 || b.x < this.camX - 200 || b.x > this.camX + W + 400)) this.beams.push({ x0: b.beam.x, y0: b.beam.y, x1: b.x, y1: b.y, t: 0.35 });
+    }
+    for (const bm of this.beams) bm.t -= dt;
+    this.beams = this.beams.filter(bm => bm.t > 0);
     this.bullets = this.bullets.filter(b => b.life > 0 && b.x > this.camX - 200 && b.x < this.camX + W + 400);
   }
 
@@ -1816,6 +1842,11 @@ export class GroundAssaultScene extends Phaser.Scene {
         if (e.hp > 0 && e.room === b.room && Math.hypot(e.x - b.x, e.y - 30 - b.y) < b.splash) this.damageEnemy(e, b.dmg, b.x);
       }
       if (!settings.reducedFlashing) this.cameras.main.shake(120, 0.004);
+    } else if (b.flame) {
+      // t48: flame that reaches the ground can start a small fire.
+      if (b.y >= this.groundY(b.x) - 4 && this.rng.chance(0.12) && !this.fires.some(f => Math.abs(f.x - b.x) < 40 && f.room === b.room)) {
+        this.fires.push({ x: b.x, w: ITEMS.burnWidth * 0.5, t: ITEMS.burnSecs * 0.5, tick: 0, room: b.room });
+      }
     } else {
       this.fx.smokePuff(b.x, b.y, 3);
       // t47: dirt kicks up off the ground; anything hard throws sparks back the way it came.
@@ -2411,6 +2442,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     for (const th of this.throwables) this.drawThrowable(bg, th, cx, time);
     if (this.aimT !== null) this.drawAim(bg, cx, time);
     for (const c of this.casings) this.drawCasing(bg, c, cx);
+    for (const bm of this.beams) this.drawBeam(bg, bm.x0 - cx, bm.y0, bm.x1 - cx, bm.y1, bm.t / 0.35);
     for (const b of this.bullets) this.drawBullet(bg, b, cx);
     this.fx.render(cx, time);
     const sg = this.fxGfx;
@@ -2778,6 +2810,33 @@ export class GroundAssaultScene extends Phaser.Scene {
       g.fillTriangle(x - ux * 13, b.y - uy * 13, x - ux * 18 - nx * 7, b.y - uy * 18 - ny * 7, x - ux * 17, b.y - uy * 17);
       return;
     }
+    if (b.beam) { this.drawBeam(g, b.beam.x - cx, b.beam.y, x, b.y, 1); return; }
+    if (b.flame) {
+      // t48: a ball of fire that grows, cools from white-yellow to red and turns to smoke.
+      const age = 1 - Math.max(0, b.life) / 0.48, r = 5 + age * 16, fl = Math.sin(this.time0 * 0.05 + b.x * 0.1) * 0.15;
+      if (age > 0.7) { g.fillStyle(0x3a3430, 0.25 * (1 - age) * 3); g.fillCircle(x, b.y - 4, r * 1.2); }
+      g.fillStyle(C.fireOuter, 0.35 * (1 - age * 0.6)); g.fillCircle(x, b.y, r * (1.25 + fl));
+      g.fillStyle(C.fireMid, 0.7 * (1 - age * 0.7)); g.fillCircle(x, b.y, r * 0.8);
+      if (age < 0.6) { g.fillStyle(C.fireCore, 0.9 * (1 - age)); g.fillCircle(x, b.y, r * 0.45); }
+      return;
+    }
+    if (b.gun === 'crossbow') {
+      // Bolt: shaft, broadhead and red fletching along its (falling) flight path.
+      g.lineStyle(2.4, 0x8a6a3a, 1); g.lineBetween(x - ux * 26, b.y - uy * 26, x, b.y);
+      g.fillStyle(0xd0d4da, 1); g.fillTriangle(x + ux * 6, b.y + uy * 6, x + nx * 3, b.y + ny * 3, x - nx * 3, b.y - ny * 3);
+      g.fillStyle(0xc84a3a, 1);
+      g.fillTriangle(x - ux * 26, b.y - uy * 26, x - ux * 19 + nx * 4, b.y - uy * 19 + ny * 4, x - ux * 19, b.y - uy * 19);
+      g.fillTriangle(x - ux * 26, b.y - uy * 26, x - ux * 19 - nx * 4, b.y - uy * 19 - ny * 4, x - ux * 19, b.y - uy * 19);
+      return;
+    }
+    if (b.gun === 'gl') {
+      // Tumbling grenade shell with a blinking fuse light.
+      const r = this.time0 * 0.02, ca = Math.cos(r) * 7, sa = Math.sin(r) * 7;
+      g.lineStyle(9, 0x4a5236, 1); g.lineBetween(x - ca, b.y - sa, x + ca, b.y + sa);
+      g.fillStyle(0xb0a070, 1); g.fillCircle(x + ca, b.y + sa, 4.5);
+      if (Math.sin(this.time0 * 0.04) > 0) { g.fillStyle(0xff4030, 1); g.fillCircle(x - ca * 0.6, b.y - sa * 0.6, 2); }
+      return;
+    }
     const laser = b.gun === 'laser';
     const len = laser ? 70 : Math.min(46, sp * 0.028) + (b.enemy ? 6 : 10);
     const col = laser ? C.laser : b.enemy ? C.enemyBullet : C.playerBullet;
@@ -2790,6 +2849,19 @@ export class GroundAssaultScene extends Phaser.Scene {
     }
     g.lineStyle(laser ? 2.4 : 2, 0xffffff, 0.95); g.lineBetween(x - ux * len * 0.28, b.y - uy * len * 0.28, x, b.y);
     g.fillStyle(0xffffff, 0.9); g.fillCircle(x, b.y, laser ? 2.2 : 1.6);
+  }
+
+  /** t48: railgun beam: wide blue glow, white core and a spiral of small rings along it; k fades it out. */
+  private drawBeam(g: Phaser.GameObjects.Graphics, x0: number, y0: number, x1: number, y1: number, k: number): void {
+    g.lineStyle(18 * k + 4, 0x7ab8ff, 0.18 * k); g.lineBetween(x0, y0, x1, y1);
+    g.lineStyle(6 * k + 1, 0x9ad8ff, 0.6 * k); g.lineBetween(x0, y0, x1, y1);
+    g.lineStyle(2, 0xffffff, k); g.lineBetween(x0, y0, x1, y1);
+    const d = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / d, uy = (y1 - y0) / d;
+    g.lineStyle(1.5, 0xc8ecff, 0.7 * k);
+    for (let s = 20; s < d; s += 26) {
+      const w = Math.sin(s * 0.25 + this.time0 * 0.02) * 7 * (1.4 - k);
+      g.strokeCircle(x0 + ux * s - uy * w, y0 + uy * s + ux * w, 3 + (1 - k) * 6);
+    }
   }
 
   private drawCasing(g: Phaser.GameObjects.Graphics, c: Casing, cx: number): void {

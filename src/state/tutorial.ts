@@ -87,6 +87,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
       'Endless mode (in Select level) runs random biomes back to back: reach the hangar to fly again.',
       'Every enemy is 100 points; each 1000 points earns 5 credits for the daily store (Guns & store).',
       'You start with only the Service Pistol; guns come from the store in tiers from common to mythic (higher = better). Armor: light vest +1 hit, heavy +2 but slower.',
+      'Special guns: the Silent Crossbow makes no noise (bolts drop with distance), the Flamethrower sets the ground alight, the Grenade Launcher lobs in an arc, the Minigun needs a moment to spin up and slows you, and the Railgun beam goes through everything.',
     ],
   },
 ];

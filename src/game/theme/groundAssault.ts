@@ -43,4 +43,10 @@ export const GUN_LOOK: Record<GunId, { body: number; accent: number }> = {
   lmg:     { body: 0x24282c, accent: 0x5a5a5a },
   rocket:  { body: 0x4a5236, accent: 0xb0a070 },
   laser:   { body: 0xd8dce2, accent: 0x66f0ff },
+  revolver: { body: 0x3c3f44, accent: 0x7a4e2c },
+  crossbow: { body: 0x2e3328, accent: 0x6e5434 },
+  flamer:   { body: 0x4a4a3a, accent: 0xc8582a },
+  gl:       { body: 0x3a4230, accent: 0x8a8a5a },
+  minigun:  { body: 0x2a2c30, accent: 0x8a8e94 },
+  railgun:  { body: 0x2a3040, accent: 0x7ab8ff },
 };

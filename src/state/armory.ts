@@ -32,6 +32,12 @@ export const GUNS: readonly GunDef[] = [
   { id: 'lmg',     name: 'Heavy LMG',      rarity: 'rare',      desc: 'Ninety-round belt. Long reload.' },
   { id: 'rocket',  name: 'Rocket Tube',    rarity: 'epic',      desc: 'Explosive rockets. Clears gun posts.' },
   { id: 'laser',   name: 'Photon Lance',   rarity: 'legendary', desc: 'Piercing beam rifle from the Far Side.' },
+  { id: 'revolver', name: 'Hand Cannon',    rarity: 'common',    desc: 'Six heavy rounds. Slow, but every one counts.' },
+  { id: 'crossbow', name: 'Silent Crossbow', rarity: 'uncommon', desc: 'Silent bolts that drop with distance. Nobody hears it.' },
+  { id: 'flamer',   name: 'Flamethrower',   rarity: 'rare',      desc: 'Short-range stream of fire. Sets the ground alight.' },
+  { id: 'gl',       name: 'Grenade Launcher', rarity: 'rare',    desc: 'Lobs grenades in an arc. Blows up on contact.' },
+  { id: 'minigun',  name: 'Minigun',        rarity: 'epic',      desc: 'Spins up, then shreds. Slows you down.' },
+  { id: 'railgun',  name: 'Railgun',        rarity: 'legendary', desc: 'A beam through everything in a line.' },
 ];
 
 export interface Offer { id: GunId; tier: Rarity }

@@ -546,6 +546,18 @@ export interface GunStats {
   pierce: boolean;
   /** Explosion radius on impact, px (0 = none). */
   splash: number;
+  /** t48: shots fall under this gravity, px/s² (crossbow bolts, grenades). */
+  gravity?: number;
+  /** t48: enemies don't hear the shot (crossbow). */
+  silent?: boolean;
+  /** t48: seconds of holding fire before the barrels spin up (minigun). */
+  spinUp?: number;
+  /** t48: walk speed multiplier while carried out (minigun). */
+  carrySpeed?: number;
+  /** t48: shots are flame: they burn what they touch and can set the ground alight. */
+  flame?: boolean;
+  /** t48: shot is a beam drawn along its whole path for a moment (railgun). */
+  beam?: boolean;
 }
 
 export const GUN_STATS = {
@@ -558,6 +570,13 @@ export const GUN_STATS = {
   lmg:     { damage: 2, fireInterval: 0.07, auto: true,  mag: 90, reload: 3.0, bulletSpeed: 1500, spread: 0.09, pellets: 1, life: 1.0, burst: 1, pierce: false, splash: 0 },
   rocket:  { damage: 9, fireInterval: 1.2, auto: false, mag: 3,  reload: 2.2, bulletSpeed: 760,  spread: 0,    pellets: 1, life: 2.0, burst: 1, pierce: false, splash: 110 },
   laser:   { damage: 3, fireInterval: 0.09, auto: true,  mag: 45, reload: 1.6, bulletSpeed: 2800, spread: 0.01, pellets: 1, life: 0.8, burst: 1, pierce: true,  splash: 0 },
+  // t48
+  revolver: { damage: 5, fireInterval: 0.45, auto: false, mag: 6,  reload: 2.0, bulletSpeed: 1500, spread: 0.015, pellets: 1, life: 1.1, burst: 1, pierce: false, splash: 0 },
+  crossbow: { damage: 9, fireInterval: 0.9, auto: false, mag: 1,  reload: 1.1, bulletSpeed: 1350, spread: 0,    pellets: 1, life: 1.6, burst: 1, pierce: false, splash: 0, gravity: 260, silent: true },
+  flamer:   { damage: 0.6, fireInterval: 0.05, auto: true, mag: 80, reload: 2.4, bulletSpeed: 560, spread: 0.12, pellets: 1, life: 0.48, burst: 1, pierce: true, splash: 0, flame: true },
+  gl:       { damage: 8, fireInterval: 0.65, auto: false, mag: 6,  reload: 2.6, bulletSpeed: 820,  spread: 0,    pellets: 1, life: 2.4, burst: 1, pierce: false, splash: 95, gravity: 900 },
+  minigun:  { damage: 1.5, fireInterval: 0.04, auto: true, mag: 200, reload: 3.6, bulletSpeed: 1500, spread: 0.08, pellets: 1, life: 1.0, burst: 1, pierce: false, splash: 0, spinUp: 0.45, carrySpeed: 0.8 },
+  railgun:  { damage: 16, fireInterval: 1.4, auto: false, mag: 4,  reload: 2.4, bulletSpeed: 6000, spread: 0,    pellets: 1, life: 0.35, burst: 1, pierce: true, splash: 0, beam: true },
 } as const satisfies Record<string, GunStats>;
 
 /** Daily store (t26): each offer is a gun at a tier. Chance weight and base price per tier,

@@ -20,6 +20,8 @@ const VOICE: Record<GunId | 'enemy' | 'nest', [number, number, number, number]> 
   pistol: [2200, 0.09, 0.35, 0.2], smg: [2800, 0.06, 0.22, 0.05], shotgun: [1200, 0.22, 0.45, 0.7],
   rifle: [2000, 0.08, 0.3, 0.25], burst: [1800, 0.08, 0.32, 0.3], sniper: [1400, 0.28, 0.5, 0.8],
   lmg: [1700, 0.07, 0.28, 0.3], rocket: [600, 0.35, 0.4, 0.9], laser: [0, 0.12, 0.2, 0],
+  revolver: [1500, 0.2, 0.48, 0.7], crossbow: [3800, 0.05, 0.12, 0], flamer: [500, 0.1, 0.08, 0],
+  gl: [700, 0.16, 0.32, 0.6], minigun: [2400, 0.04, 0.16, 0.1], railgun: [0, 0.3, 0.3, 0],
   enemy: [1900, 0.07, 0.14, 0.1], nest: [1600, 0.06, 0.16, 0.15],
 };
 
@@ -28,10 +30,11 @@ export function playShot(kind: GunId | 'enemy' | 'nest'): void {
   if (!ctx || !out) return;
   const [f, len, vol, thump] = VOICE[kind];
   const t0 = ctx.currentTime;
-  if (kind === 'laser') {
+  if (kind === 'laser' || kind === 'railgun') {
+    const rail = kind === 'railgun';
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sawtooth';
-    o.frequency.setValueAtTime(1800, t0); o.frequency.exponentialRampToValueAtTime(260, t0 + len);
+    o.frequency.setValueAtTime(rail ? 3200 : 1800, t0); o.frequency.exponentialRampToValueAtTime(rail ? 90 : 260, t0 + len);
     g.gain.setValueAtTime(vol * 0.5, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
     o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + len + 0.02);
     return;

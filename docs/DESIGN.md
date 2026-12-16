@@ -309,6 +309,7 @@ tests/           # Vitest unit tests
 | t45 | Unique building outlines: roof terraces and mansards | Done |
 | t46 | Marine fire-team AI for Chinook teammates | Done |
 | t47 | Cooler background and in-game animations | Done |
+| t48 | Six new guns | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -696,3 +697,15 @@ Drawing lives in `src/game/models/GroundBuildings.ts`; the style is the biome's 
 - In game (`Effects`): footstep and landing dust in the biome colour, muzzle glow on the ground,
   small camera kick on player shots (off with reduced flashing), dust on ground hits and sparks on
   hard hits, enemy hit sparks plus cloth puff, helmet pop on headshots, blast glow.
+
+## t48 — Six new guns
+All from the daily store like the others (`GUNS` in `armory.ts`, stats in `GUN_STATS`).
+| Gun | Min tier | Special |
+| --- | --- | --- |
+| Hand Cannon (revolver) | common | 6 heavy rounds, slow |
+| Silent Crossbow | uncommon | `silent` (no alert), bolts fall (`gravity`) |
+| Flamethrower | rare | `flame`: short fireballs, pierce, burn, can light small ground fires |
+| Grenade Launcher | rare | lobbed (`gravity`), `splash` 95 |
+| Minigun | epic | `spinUp` 0.45 s before firing, `carrySpeed` 0.8 |
+| Railgun | legendary | `beam`: pierces, drawn as a fading beam |
+Timed headshots don't apply to flame or falling shots.

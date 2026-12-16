@@ -151,6 +151,8 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t47:** background ambience (artillery, AA tracers and airbursts, birds, night searchlights)
   and in-game juice (dust, sparks, muzzle glow, camera kick, helmet pop). See DESIGN "t47".
 - t42–t47 merged to main and live (Dec 12).
+- **t48–t53** (Dec 15, "big update"): Lucas asked for more weapons, maps, enemies, gadgets, achievements and polish on all levels. Built as stacked branches.
+- **t48:** six new guns with new optional `GunStats` fields (gravity, silent, spinUp, carrySpeed, flame, beam).
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.
