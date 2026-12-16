@@ -324,9 +324,9 @@ tests/           # Vitest unit tests
 | t60 | Smarter enemies and teammates | Done |
 | t61 | Air combat: real dogfighting | Done |
 | t62 | Part picker wraps (no cards off screen) | Done |
-| t63 | Easier: softer enemies and fighters | Built |
-| t64 | The Sleigh is a real sleigh | Built |
-| t65 | Visual finish (bloom, grade, vignette), festive run music | Built |
+| t63 | Easier: softer enemies and fighters | Done |
+| t64 | The Sleigh is a real sleigh | Done |
+| t65 | Visual finish (bloom, grade, vignette), festive run music | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
