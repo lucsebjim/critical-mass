@@ -412,6 +412,8 @@ export class AttackRunScene extends Phaser.Scene {
 
     // Seamless start: dissolve from the takeoff cutscene (no black), music straight away.
     fadeFromCapture(this, 1000, ATTACK_RUN.entryFadeMs);
+    // t65: built per run so it picks the level's song (the event levels play festive music).
+    this.musicTrack.stop(); this.musicTrack = new MusicTrack();
     this.musicTrack.start();
   }
 

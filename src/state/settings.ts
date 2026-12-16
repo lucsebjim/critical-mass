@@ -17,12 +17,16 @@ export interface Settings {
   /** Last level and difficulty picked in the menu (PRD T-05). */
   lastLevel: LevelId;
   lastDifficulty: Difficulty;
+  /** t65: post effects: 'high' bloom + grade + vignette, 'low' grade + vignette, 'off'. */
+  graphics: 'high' | 'low' | 'off';
 }
 
 const KEY = 'cm_settings_v1';
 
 const DEFAULTS: Settings = { musicVolume: 0.8, sfxVolume: 0.9, haptics: true, reducedFlashing: false,
-  lastLevel: 'coldfront', lastDifficulty: 'pilot' };
+  lastLevel: 'coldfront', lastDifficulty: 'pilot',
+  // Phones and tablets get the cheaper finish by default.
+  graphics: typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches ? 'low' : 'high' };
 
 function load(): Settings {
   try {

@@ -46,7 +46,7 @@ export class Backdrop {
     g.clear();
     const top = Phaser.Display.Color.IntegerToColor(b.sky.top);
     const bot = Phaser.Display.Color.IntegerToColor(b.sky.bottom);
-    const bands = 28;
+    const bands = 96; // t65: smoother sky gradient (no visible banding)
     for (let i = 0; i < bands; i++) {
       const c = Phaser.Display.Color.Interpolate.ColorWithColor(top, bot, bands - 1, i);
       g.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b), 1);

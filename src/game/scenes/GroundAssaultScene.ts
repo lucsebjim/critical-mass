@@ -459,6 +459,8 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.events.once('shutdown', this.shutdown, this);
 
     fadeFromCapture(this, 1000, 500);
+    // t65: built per assault so it picks the level's song (the event levels play festive music).
+    this.music.stop(); this.music = new MusicTrack();
     this.music.start();
   }
 

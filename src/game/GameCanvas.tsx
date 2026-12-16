@@ -27,7 +27,7 @@ export default function GameCanvas() {
       parent: container,
     });
     // Dev server only (stripped from production builds): lets browser test scripts reach the game.
-    if (import.meta.env.DEV) (window as unknown as { __cmGame?: Phaser.Game }).__cmGame = gameRef.current;
+    if (import.meta.env.DEV) { (window as unknown as { __cmGame?: Phaser.Game }).__cmGame = gameRef.current; (window as unknown as { __cmPhaser?: typeof Phaser }).__cmPhaser = Phaser; }
 
     return () => {
       document.removeEventListener('click',      unlock);

@@ -1,3 +1,5 @@
+import { applyPostFx } from './effects/PostFx';
+import { onSettingsChange, settings } from '../state/settings';
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { DebugScene } from './scenes/DebugScene';
@@ -28,9 +30,12 @@ export function getGameConfig(): Phaser.Types.Core.GameConfig {
       // Every scene's camera zooms to the supersampled canvas each time the scene is created.
       postBoot: (game: Phaser.Game) => {
         for (const s of game.scene.scenes) {
-          s.sys.events.on(Phaser.Scenes.Events.CREATE, () => applyRenderScale(s));
-          if (s.sys.isActive()) applyRenderScale(s);
+          s.sys.events.on(Phaser.Scenes.Events.CREATE, () => { applyRenderScale(s); applyPostFx(s); });
+          if (s.sys.isActive()) { applyRenderScale(s); applyPostFx(s); }
         }
+        // t65: a new Graphics setting takes effect right away.
+        let q = settings.graphics;
+        onSettingsChange(st => { if (st.graphics === q) return; q = st.graphics; for (const s of game.scene.getScenes(true)) applyPostFx(s); });
       },
     },
     // Vector / smooth rendering: antialias on, pixel-art mode off.

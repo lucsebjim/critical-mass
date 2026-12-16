@@ -267,6 +267,9 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
               value={prefs.haptics} onChange={v => setPref({ haptics: v })} />
             <Toggle label="Reduced flashing" note="No white explosion flashes or screen shake"
               value={prefs.reducedFlashing} onChange={v => setPref({ reducedFlashing: v })} />
+            <Choice label="Graphics" note="Glow, colour and vignette. Lower it if the game runs slowly."
+              value={prefs.graphics} options={[['high', 'High'], ['low', 'Low'], ['off', 'Off']]}
+              onChange={v => setPref({ graphics: v as Settings['graphics'] })} />
           </div>
           <div style={{ display: 'flex', gap: 14 }}>
             <MenuButton onClick={() => setPage('title')} style={{ flex: 1 }}>Done</MenuButton>
@@ -323,6 +326,26 @@ function Slider({ label, value, onChange, autoFocus }: { label: string; value: n
       />
       <span style={{ fontFamily: MONO, fontSize: 24, textAlign: 'right', color: ACCENT }}>{Math.round(value * 100)}</span>
     </label>
+  );
+}
+
+/** t65: a row of choice chips (one selected). */
+function Choice({ label, note, value, options, onChange }: { label: string; note: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+      <span>
+        <span style={{ display: 'block', fontSize: 28 }}>{label}</span>
+        <span style={{ display: 'block', fontSize: 20, color: '#8ea3b6' }}>{note}</span>
+      </span>
+      <span style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+        {options.map(([v, l]) => (
+          <button key={v} data-nav onClick={() => onChange(v)} style={{
+            ...resetBtn, padding: '6px 12px', borderRadius: 6, fontSize: 18, cursor: 'pointer',
+            border: `1px solid ${ACCENT}`, background: value === v ? ACCENT : 'transparent', color: value === v ? '#06121e' : '#dde8f2',
+          }}>{l}</button>
+        ))}
+      </span>
+    </div>
   );
 }
 

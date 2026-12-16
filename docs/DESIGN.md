@@ -326,6 +326,7 @@ tests/           # Vitest unit tests
 | t62 | Part picker wraps (no cards off screen) | Done |
 | t63 | Easier: softer enemies and fighters | Built |
 | t64 | The Sleigh is a real sleigh | Built |
+| t65 | Visual finish (bloom, grade, vignette), festive run music | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -890,3 +891,12 @@ a red hat, two galloping reindeer on reins, the lead one with a glowing red nose
 instead of an afterburner), top-down in the hangar, and the Inventory icon. The Night Witch skin now
 has its own purple-and-orange paint (it was missing). Same hitbox as a jet. Also: the moon/sun now
 glows through the lower cloud layer too (no more "bitten" moon).
+
+## t65 — Visual finish
+`effects/PostFx.ts` adds a camera finish to the main scenes (menu, hangar, attack run, ground, map,
+game over) on WebGL: bloom (bright things — lamps, windows, fire, lava, the moon, tracers, muzzle
+flashes — glow onto their surroundings), a gentle grade (+saturation, +contrast) and a soft vignette.
+Settings → Graphics: High (all), Low (grade + vignette; default on touch devices), Off. Changing it
+applies at once. The sky gradient uses 96 bands (no visible banding).
+Fix: the attack run and ground assault build their music when the scene starts, so the event levels
+play their festive songs in the run and on the ground (before, only the menu did).
