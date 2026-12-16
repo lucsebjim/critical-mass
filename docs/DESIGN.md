@@ -314,6 +314,7 @@ tests/           # Vitest unit tests
 | t50 | Gadgets: landmine, attack drone, airstrike radio | Built |
 | t51 | Three new maps: Green Hell, Dead City, Ash Peak | Built |
 | t52 | Achievements: challenges with credit rewards, pop-ups | Built |
+| t53 | Polish pass over every level and menu | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -754,5 +755,14 @@ once when earned and queues a pop-up (`toasts`). Bronze / silver / gold tiers.
   crossbow, drone), headshots, most kills in one blast or railgun shot, button presses, flawless
   assaults (no hit taken), medals and Endless stages. The store records credits spent, guns owned
   and mythic guns.
-- `AchievementToast` (top right, any screen) slides in with a spinning medal and a chime.
+- `AchievementToast` (left, under the weapon and item panels, any screen) slides in with a spinning medal and a chime.
 - Achievements page has two tabs: Level Medals (the 8 coins) and Challenges (progress bars).
+
+## t53 — Polish pass
+Screenshotted every level (hangar, attack run, ground, buildings), the menus, store, guns, inventory,
+achievements and the phone layout, then fixed what looked off:
+- Sun and moon glow through high clouds instead of looking bitten by them.
+- Metal buildings (block, quonset, dome, pod) have steel doors with a window and push bar, not wooden doors.
+- Gun stats show one decimal (no more `9.799999`), with SILENT / FIRE / SPIN-UP tags; the gun list scrolls.
+- Achievement pop-up sits on the left under the weapon panels so it never covers the touch pause button.
+- One volcano on screen at a time; Ash Peak uses block, adobe and house buildings.

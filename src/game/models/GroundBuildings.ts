@@ -470,16 +470,29 @@ export function drawBuildingFront(g: Phaser.GameObjects.Graphics, b: GBuilding, 
     if (round) g.fillRoundedRect(dx, fl - doorH, 66, doorH, { tl: 30, tr: 30, bl: 0, br: 0 }); else g.fillRect(dx, fl - doorH, 66, doorH);
     // t44: a real door in the frame: panels and a handle, swung open just after someone used it.
     const di = doors.indexOf(dx), open = (b.doorOpen?.[di] ?? 0) > 0;
-    const leaf = shade(st === 'dome' || st === 'pod' ? 0xb8bec8 : 0x6a4a30, 1);
+    // t53: metal buildings get steel doors (window, ribs, push bar); the rest wooden panel doors.
+    const metal = st === 'dome' || st === 'pod' || st === 'quonset' || st === 'block';
+    const leaf = st === 'dome' || st === 'pod' ? 0xb8bec8 : metal ? shade(pal.wall, 0.75) : 0x6a4a30;
     if (open) {
       g.fillStyle(0x000000, 0.55 * a); g.fillRect(dx + 4, fl - doorH + (round ? 26 : 4), 58, doorH - (round ? 26 : 4));
       g.fillStyle(leaf, a); g.fillPoints(pts([{ x: dx, y: fl - doorH + 6 }, { x: dx + 16, y: fl - doorH + 14 }, { x: dx + 16, y: fl - 4 }, { x: dx, y: fl }]), true);
     } else {
       g.fillStyle(leaf, a);
       if (round) g.fillRoundedRect(dx + 3, fl - doorH + 3, 60, doorH - 3, { tl: 28, tr: 28, bl: 0, br: 0 }); else g.fillRect(dx + 3, fl - doorH + 3, 60, doorH - 3);
-      g.lineStyle(2, shade(leaf, 0.7), a);
-      g.strokeRect(dx + 11, fl - doorH + 30, 44, 38); g.strokeRect(dx + 11, fl - doorH + 80, 44, 46);
-      g.fillStyle(0xd8c070, a); g.fillCircle(dx + 52, fl - doorH / 2 + 4, 3.5);
+      if (metal) {
+        const top0 = fl - doorH + (round ? 34 : 14);
+        g.fillStyle(shade(leaf, 0.55), a); g.fillRoundedRect(dx + 18, top0, 30, 26, 4);
+        g.fillStyle(0x9ad0e8, 0.55 * a); g.fillRoundedRect(dx + 21, top0 + 3, 24, 20, 3);
+        g.fillStyle(0xffffff, 0.35 * a); g.fillRect(dx + 23, top0 + 5, 6, 14);
+        g.lineStyle(2, shade(leaf, 0.7), a);
+        for (let k = 0; k < 4; k++) g.lineBetween(dx + 6, top0 + 42 + k * 18, dx + 60, top0 + 42 + k * 18);
+        g.fillStyle(shade(leaf, 1.25), a); g.fillRoundedRect(dx + 8, fl - doorH / 2 - 2, 46, 7, 3);
+        g.fillStyle(0xffb030, a); g.fillRect(dx + 3, fl - 10, 60, 4);
+      } else {
+        g.lineStyle(2, shade(leaf, 0.7), a);
+        g.strokeRect(dx + 11, fl - doorH + 30, 44, 38); g.strokeRect(dx + 11, fl - doorH + 80, 44, 46);
+        g.fillStyle(0xd8c070, a); g.fillCircle(dx + 52, fl - doorH / 2 + 4, 3.5);
+      }
     }
   };
   const windows = (floorY: number, round: boolean, a: number) => {

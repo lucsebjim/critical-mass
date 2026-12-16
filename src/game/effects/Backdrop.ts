@@ -88,6 +88,16 @@ export class Backdrop {
     }
   }
 
+  /** t53: the sun / moon glows through the high clouds instead of looking cut out by them. */
+  private bodyThroughClouds(g: Phaser.GameObjects.Graphics): void {
+    const b = this.biome;
+    if (b.atmos.clouds === null || b.body.kind === 'earth') return;
+    const { kind, color, glow, x, y, r } = b.body;
+    g.fillStyle(glow, 0.08); g.fillCircle(x, y, r * 1.55);
+    g.fillStyle(color, 0.55); g.fillCircle(x, y, r);
+    if (kind === 'moon') { g.fillStyle(b.sky.top, 0.12); g.fillCircle(x + r * 0.3, y - r * 0.2, r * 0.23); g.fillCircle(x - r * 0.3, y + r * 0.33, r * 0.17); }
+  }
+
   /** Layer-world offset of the tree line (parallax 0.45) — screen x + this = layer x. */
   forestOffset(cameraX: number): number { return cameraX * 0.45 + this.seed * 53; }
 
@@ -104,6 +114,7 @@ export class Backdrop {
     g.clear();
     this.drawTwinkles(g, time);
     this.drawClouds(g, cameraX * 0.02 + time * 0.006, 0);
+    this.bodyThroughClouds(g);
     this.drawRidge(g, cameraX * 0.05, 330, 150, 380, b.far, 1);
     this.haze(g, 180, 0.22);
     this.drawClouds(g, cameraX * 0.06 + time * 0.012, 1);

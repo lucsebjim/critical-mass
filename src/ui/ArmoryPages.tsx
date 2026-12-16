@@ -26,7 +26,9 @@ function RarityTag({ r }: { r: Rarity }) {
 function statLine(id: GunId, tier?: Rarity): string {
   const s = gunStats(id, tier);
   const rate = Math.round(1 / s.fireInterval);
-  return `DMG ${s.damage * s.pellets} · ${rate}/s · MAG ${s.mag}${s.pierce ? ' · PIERCE' : ''}${s.splash ? ' · BLAST' : ''}`;
+  const dmg = Math.round(s.damage * s.pellets * 10) / 10;
+  const tags = [s.pierce && !s.flame ? 'PIERCE' : '', s.splash ? 'BLAST' : '', s.flame ? 'FIRE' : '', s.silent ? 'SILENT' : '', s.spinUp ? 'SPIN-UP' : ''].filter(Boolean);
+  return `DMG ${dmg} · ${rate}/s · MAG ${s.mag}${tags.map(t => ` · ${t}`).join('')}`;
 }
 
 function countdown(ms: number): string {
@@ -140,7 +142,7 @@ export function GunsPage({ onBack, onStore }: { onBack: () => void; onStore: () 
           );
         })}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 18 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 18, maxHeight: 330, overflowY: 'auto', paddingRight: 6 }}>
         {/* Only guns you own; new ones come from the daily store. */}
         {GUNS.filter(g => armory.owned.includes(g.id)).map(g => {
           const here = armory.slots[active] === g.id, tier = gunTier(g.id);

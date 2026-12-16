@@ -1,5 +1,5 @@
 // t52: pop-up when an achievement is earned (in a mission or in the menus). Reads the plain-TS
-// toast queue, shows one at a time for a few seconds, sliding in from the top right.
+// toast queue, shows one at a time for a few seconds, sliding in on the left under the weapon and item panels (clear of the touch buttons).
 import { useEffect, useState } from 'react';
 import { toasts, type AchDef } from '../state/achievements';
 import { playUiChime } from '../game/audio/UiSound';
@@ -24,13 +24,13 @@ export function AchievementToast() {
   const c = TIER[cur.tier];
   return (
     <div key={cur.id} style={{
-      position: 'absolute', top: 92, right: 18, zIndex: 50, pointerEvents: 'none',
+      position: 'absolute', top: 250, left: 16, zIndex: 50, pointerEvents: 'none',
       display: 'flex', alignItems: 'center', gap: 14, padding: '12px 18px 12px 12px', minWidth: 340,
       background: 'linear-gradient(180deg, rgba(20,18,10,0.94), rgba(8,8,6,0.94))', border: `2px solid ${c}`, borderRadius: 10,
       boxShadow: `0 0 24px ${c}66, 0 8px 22px rgba(0,0,0,0.5)`, color: '#fff', fontFamily: "'Space Grotesk', sans-serif",
       animation: `cm-toast ${SHOW_MS}ms cubic-bezier(.2,1.3,.4,1) forwards`,
     }}>
-      <style>{`@keyframes cm-toast { 0% { transform: translateX(120%); opacity: 0; } 8% { transform: none; opacity: 1; } 88% { transform: none; opacity: 1; } 100% { transform: translateX(30%); opacity: 0; } }
+      <style>{`@keyframes cm-toast { 0% { transform: translateX(-120%); opacity: 0; } 8% { transform: none; opacity: 1; } 88% { transform: none; opacity: 1; } 100% { transform: translateX(-30%); opacity: 0; } }
 @keyframes cm-medal { 0% { transform: rotateY(0) scale(0.4); } 30% { transform: rotateY(360deg) scale(1.15); } 45%, 100% { transform: rotateY(360deg) scale(1); } }`}</style>
       <div style={{
         width: 52, height: 52, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
