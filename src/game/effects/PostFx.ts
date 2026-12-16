@@ -6,14 +6,22 @@
 // the default on touch devices); 'off' = nothing.
 import Phaser from 'phaser';
 import { settings } from '../../state/settings';
+import { gameUi } from '../../state/gameUi';
+import { missionState } from '../../state/MissionState';
+import { getBiome } from '../theme/biomes';
 
 /** Scenes that get the finish (overlays like the HUD or input scenes don't). */
 const SCENES = new Set(['MenuScene', 'HangarScene', 'AttackRunScene', 'GroundAssaultScene', 'MapScene', 'GameOverScene']);
 
 export const POSTFX = {
-  bloomThreshold: 0.45,
+  /** t66: only genuinely bright things bloom (lamps, fire, lava, the moon), never snow or sky. */
+  bloomThreshold: 0.78,
   bloomBlur: 4,
-  bloomAmount: 0.65,
+  bloomAmount: 0.5,
+  /** On bright levels (snow, desert, day skies) bloom is cut to this fraction and the picture is
+   *  toned down a little so shapes keep their shading instead of washing out. */
+  brightBloom: 0.15,
+  brightDim: 0.1,
   saturation: 0.14,
   contrast: 0.08,
   vignetteRadius: 1.2,
@@ -28,14 +36,23 @@ export function applyPostFx(scene: Phaser.Scene): void {
   f.clear();
   const q = settings.graphics;
   if (q === 'off') return;
+  const bright = brightLevel(scene.sys.settings.key === 'MenuScene' ? gameUi.menuPreview : missionState.level);
   if (q === 'high') {
     const par = f.addParallelFilters();
-    par.top.addThreshold(POSTFX.bloomThreshold, 0.9);
+    par.top.addThreshold(POSTFX.bloomThreshold, 1);
     par.top.addBlur(2, POSTFX.bloomBlur, POSTFX.bloomBlur, 1.6, 0xffffff, 4);
     par.blend.blendMode = Phaser.BlendModes.ADD;
-    par.blend.amount = POSTFX.bloomAmount;
+    par.blend.amount = POSTFX.bloomAmount * (bright ? POSTFX.brightBloom : 1);
   }
   const cm = f.addColorMatrix();
   cm.colorMatrix.saturate(POSTFX.saturation, false).contrast(POSTFX.contrast, true);
+  if (bright) cm.colorMatrix.brightness(1 - POSTFX.brightDim, true);
   f.addVignette(0.5, 0.5, POSTFX.vignetteRadius, POSTFX.vignetteStrength, 0x000000);
+}
+
+/** A level whose sky and ground are light (snow, desert, daytime): bloom would wash it out. */
+function brightLevel(level: Parameters<typeof getBiome>[0]): boolean {
+  const b = getBiome(level);
+  const lum = (c: number): number => (0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255)) / 255;
+  return (lum(b.sky.bottom) + lum(b.ground.fill)) / 2 > 0.5;
 }

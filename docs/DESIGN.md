@@ -327,6 +327,7 @@ tests/           # Vitest unit tests
 | t63 | Easier: softer enemies and fighters | Done |
 | t64 | The Sleigh is a real sleigh | Done |
 | t65 | Visual finish (bloom, grade, vignette), festive run music | Done |
+| t66 | Bright levels no longer wash out | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -900,3 +901,9 @@ Settings → Graphics: High (all), Low (grade + vignette; default on touch devic
 applies at once. The sky gradient uses 96 bands (no visible banding).
 Fix: the attack run and ground assault build their music when the scene starts, so the event levels
 play their festive songs in the run and on the ground (before, only the menu did).
+
+## t66 — Bright levels no longer wash out
+Lucas: White Out / Frost Village were blown out to white with Graphics on High. Bloom now only picks up
+genuinely bright things (threshold 0.78, amount 0.5), and on bright levels (average sky + ground
+luminance over 0.5: snow, desert, daytime) bloom is cut to 15 % and the picture is dimmed 10 % so
+mountains, trees and ground keep their shading. The menu re-applies the finish when you browse levels.

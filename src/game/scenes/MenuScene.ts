@@ -11,6 +11,7 @@ import { getBiome } from '../theme/biomes';
 import { Backdrop } from '../effects/Backdrop';
 import { BattleLayer } from '../effects/BattleLayer';
 import { MenuAirbase } from '../effects/MenuAirbase';
+import { applyPostFx } from '../effects/PostFx';
 import { createRng } from '../../state/rng';
 import { MusicTrack } from '../audio/MusicTrack';
 import { seasonOf, type Season } from '../../state/season';
@@ -113,6 +114,7 @@ export class MenuScene extends Phaser.Scene {
       this.shownLevel = gameUi.menuPreview;
       this.backdrop.setBiome(getBiome(this.shownLevel), 3);
       this.buildLife();
+      applyPostFx(this); // t66: bright levels get a gentler finish
     }
     const dt = Math.min(0.05, delta * 0.001);
     this.sky.updateSky(dt);
