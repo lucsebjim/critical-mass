@@ -47,7 +47,7 @@ export const TUNING: Record<Difficulty, DifficultyTuning> = {
     timeToImpact: 300,
     startingPlanes: 5,
     groundContactCrash: false,
-    enemyFireRate: 0.7,
+    enemyFireRate: 0.6,
     sniperPool: 8,
     robots: 2,
     meltdownTimer: 150,
@@ -58,7 +58,7 @@ export const TUNING: Record<Difficulty, DifficultyTuning> = {
     timeToImpact: 250,
     startingPlanes: 4,
     groundContactCrash: true,
-    enemyFireRate: 1.0,
+    enemyFireRate: 0.8,
     sniperPool: 12,
     robots: 4,
     meltdownTimer: 120,
@@ -69,7 +69,7 @@ export const TUNING: Record<Difficulty, DifficultyTuning> = {
     timeToImpact: 200,
     startingPlanes: 3,
     groundContactCrash: true,
-    enemyFireRate: 1.3,
+    enemyFireRate: 1.15,
     sniperPool: 16,
     robots: 5,
     meltdownTimer: 90,
@@ -461,7 +461,7 @@ export const RIDES = {
 
 export const GROUND = {
   /** Hits the soldier can take before going down (costs a life, like a lost plane). */
-  playerHits: 5,
+  playerHits: 6, // t63: was 5
   /** Invulnerable seconds after a hit. */
   hitInvuln: 1.1,
   /** Level length (px) from the landing zone to the launch-control bunker. */
@@ -663,8 +663,8 @@ export const FOES: Record<FoeKind, FoeStats> = {
   grenadier: { gun: 'pistol',  hp: 4, range: 620, fireInterval: 1.8, burst: 1, burstGap: 0,    spread: 0.06, pellets: 1, bulletSpeed: 560, damage: 1, moveSpeed: 140, style: 'cover', throwInterval: 3.8 },
   // t49
   shield:    { gun: 'pistol',  hp: 6, range: 560, fireInterval: 1.7, burst: 2, burstGap: 0.22, spread: 0.06, pellets: 1, bulletSpeed: 540, damage: 1, moveSpeed: 105, style: 'rush',  throwInterval: 0, shield: true },
-  dog:       { gun: 'pistol',  hp: 2, range: 50,  fireInterval: 0.9, burst: 1, burstGap: 0,    spread: 0,    pellets: 1, bulletSpeed: 0,   damage: 1, moveSpeed: 330, style: 'rush',  throwInterval: 0, melee: true },
-  heavy:     { gun: 'lmg',     hp: 16, range: 700, fireInterval: 2.4, burst: 10, burstGap: 0.08, spread: 0.11, pellets: 1, bulletSpeed: 600, damage: 1, moveSpeed: 70,  style: 'rush',  throwInterval: 0, armor: 0.6, bulk: 1.16 },
+  dog:       { gun: 'pistol',  hp: 2, range: 50,  fireInterval: 1.25, burst: 1, burstGap: 0,    spread: 0,    pellets: 1, bulletSpeed: 0,   damage: 1, moveSpeed: 330, style: 'rush',  throwInterval: 0, melee: true },
+  heavy:     { gun: 'lmg',     hp: 12, range: 700, fireInterval: 2.4, burst: 10, burstGap: 0.08, spread: 0.11, pellets: 1, bulletSpeed: 600, damage: 1, moveSpeed: 70,  style: 'rush',  throwInterval: 0, armor: 0.6, bulk: 1.16 },
 };
 
 /** Enemy mix per difficulty tier (0 = first launch … 3 = deep in Endless): relative weights. */
@@ -713,9 +713,9 @@ export const FOE_AI = {
   doorGrace: 1.6,
   /** t60: seconds before the first shot after spotting you, how far a shout carries (px),
    *  and how long you can sit behind one cover before they adapt. */
-  reactMin: 0.35, reactMax: 0.75,
+  reactMin: 0.6, reactMax: 1.1,
   shoutRange: 700,
-  campTime: 2.5,
+  campTime: 4,
 } as const;
 
 /** Stealth (t25). Enemies only see what is in front of them. While one sees you, a suspicion meter
@@ -848,7 +848,7 @@ export const SOLDIER_ANIM = {
 /** t61: enemy fighters in the attack run fly real attack passes. Turn rates rad/s, ranges px. */
 export const DOGFIGHT = {
   /** Chance a fighter loops back for a second pass from behind. */
-  loopChance: 0.55,
+  loopChance: 0.35,
   /** …times this per difficulty (none in the practice run). */
   loopByDifficulty: { tutorial: 0, cadet: 0.5, pilot: 1, suicidal: 1.45 } as Record<string, number>,
   turnRate: 1.4,
@@ -858,12 +858,12 @@ export const DOGFIGHT = {
   /** Speed factor while chasing you from behind (just faster than you). */
   chaseSpeed: 0.75,
   /** Fires a burst only when you're within this angle of its nose and this close. */
-  fireCone: 0.22,
+  fireCone: 0.16,
   fireRange: 620,
-  burstCooldown: 1.3,
+  burstCooldown: 1.9,
   /** Jinks away when your rounds come within this range (chance per 0.1 s). */
   dodgeRange: 220,
-  dodgeChance: 0.35,
+  dodgeChance: 0.22,
   /** Breaks off its attack this close to you (passes over / under). */
   breakRange: 230,
   /** Seconds before it heads home whatever it's doing. */

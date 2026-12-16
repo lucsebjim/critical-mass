@@ -324,6 +324,7 @@ tests/           # Vitest unit tests
 | t60 | Smarter enemies and teammates | Done |
 | t61 | Air combat: real dogfighting | Done |
 | t62 | Part picker wraps (no cards off screen) | Done |
+| t63 | Easier: softer enemies and fighters | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -874,3 +875,9 @@ Your plane banks (thinner, rolling) when climbing / diving hard, and the cannon 
 Choose jet / gun / bomb wraps into rows of up to 5, with compact cards when a slot has more than 5
 parts (the jet list has 9), so nothing runs off the side. The overflow check script now also visits
 every Inventory sub-page and the tutorial, and flags anything cut off sideways inside a scroll box.
+
+## t63 — Easier
+Lucas: "a little too hard". You take 6 hits on foot (was 5). Enemy fire rate per difficulty: cadet 0.6,
+pilot 0.8, suicidal 1.15. Enemies react slower (0.6–1.1 s), only riflemen/grenadiers fire suppression,
+camping takes 4 s to provoke them, and sprinting never makes you easier to hit. Heavies 12 HP, dogs
+bite every 1.25 s. Fighters: 35 % loop chance, tighter fire cone (0.16), 1.9 s between bursts, dodge less.

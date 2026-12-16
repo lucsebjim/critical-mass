@@ -1784,7 +1784,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   /** t60: pinning you down: you're hiding behind cover he can see, so he fires at its top edge
    *  (sandbags spark, you're kept down) instead of holding fire. */
   private suppressing(e: Enemy, ally: Ally | null): boolean {
-    if (ally !== null || !this.cover || this.room !== e.room || e.st.style === 'rush') return false;
+    if (ally !== null || !this.cover || this.room !== e.room || e.st.style !== 'cover') return false; // t63: riflemen and grenadiers only
     const c = this.cover;
     return Math.abs(e.x - c.x) < e.st.range && !this.blocked(e.x, e.y - 50, c.x + c.w / 2, c.top - 8, e.room);
   }
@@ -1806,7 +1806,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   private foeBullet(e: Enemy, x: number, y: number, spread: number, speed: number, dmg: number): void {
     // t60: harder to hit you while you're sprinting, a little easier while you stand still.
     const run = Math.min(1, Math.abs(this.vx) / GROUND.walkSpeed);
-    spread *= 0.85 + run * 0.9;
+    spread *= 1 + run * 0.9; // t63: never tighter than before
     const a = e.aim + (this.rng.next() - 0.5) * 2 * spread;
     this.bullets.push({
       x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: 2.2,
