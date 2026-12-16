@@ -426,6 +426,18 @@ export class Backdrop {
         }
         break;
       }
+      case 'bats': {
+        // t54: bats flapping across the sky in loose groups.
+        for (let i = 0; i < 16; i++) {
+          const sp = 40 + hash01(i * 2.9) * 60, x = wrap(hash01(i * 1.3) * W + t * sp - cameraX * 0.15, W + 80) - 40;
+          const y = 80 + hash01(i * 3.7) * 320 + Math.sin(t * 1.6 + i) * 18;
+          const k = 0.6 + hash01(i * 5.3) * 0.7, flap = Math.sin(t * 14 + i * 2);
+          m.fillStyle(c, 0.9); m.fillEllipse(x, y, 7 * k, 5 * k);
+          m.fillTriangle(x - 2 * k, y, x - 15 * k, y - 7 * k * flap, x - 9 * k, y + 3 * k);
+          m.fillTriangle(x + 2 * k, y, x + 15 * k, y - 7 * k * flap, x + 9 * k, y + 3 * k);
+        }
+        break;
+      }
       case 'ash':
         // t51: grey flakes drifting down slowly, sideways.
         for (let i = 0; i < 70; i++) {

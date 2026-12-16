@@ -1,6 +1,7 @@
 // Biomes — scenery look for each level: sky, background layers, front ground, buildings.
 // Stage code never names colours; it reads the active biome from here (CLAUDE.md theme rule).
 import type { LevelId } from '../../state/levels';
+import { activeSeason } from '../../state/season';
 import { RED, type JetPalette, type VehiclePalette } from './factions';
 import { HANGAR_LOCAL, type HangarLocal } from './hangarLocal';
 import { TROOPS, type Troops } from './troops';
@@ -17,7 +18,7 @@ export type BuildingKind =
 export type SamKind = 'bunker' | 'raft' | 'sandbag' | 'snowdome' | 'pod';
 /** Look of the tall thin obstacle (pylon). Same hitbox for every kind. */
 export type TowerKind = 'mast' | 'watchtower' | 'derrick' | 'turbine' | 'antenna';
-export type Weather = 'none' | 'rain' | 'fireflies' | 'dust' | 'snow' | 'meteors' | 'ash' | 'embers';
+export type Weather = 'none' | 'rain' | 'fireflies' | 'dust' | 'snow' | 'meteors' | 'ash' | 'embers' | 'bats';
 export type Landmark = 'tower' | 'shack' | 'arch' | 'radar' | 'dish' | 'temple' | 'crane' | 'volcano';
 export type GroundDecor = 'grass' | 'reeds' | 'stones' | 'snow' | 'craters';
 
@@ -227,6 +228,33 @@ const BIOMES: Record<LevelId, Biome> = {
   },
 };
 
+function mixC(a: number, b: number, t: number): number {
+  const ch = (sh: number): number => Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t) << sh;
+  return ch(16) | ch(8) | ch(0);
+}
+
+/** t54: the level's look dressed for the active season (Halloween: dusk-purple sky, a huge orange
+ *  moon, bats and jack-o-lantern windows; Christmas: snowfall and warm windows). Space stays space. */
+function seasonal(b: Biome, level: LevelId): Biome {
+  const s = activeSeason();
+  if (!s || level === 'moon') return b;
+  if (s === 'halloween') return {
+    ...b,
+    sky: { top: mixC(b.sky.top, 0x1a0828, 0.65), bottom: mixC(b.sky.bottom, 0x7a3418, 0.55), stars: 0xffd8a0, starAlpha: Math.max(0.45, b.sky.starAlpha), horizonGlow: 0xff7a20 },
+    body: { kind: 'moon', color: 0xffb860, glow: 0xff8a30, x: b.body.x, y: Math.max(130, b.body.y), r: 54 },
+    far: { ...b.far, color: mixC(b.far.color, 0x2a1438, 0.45) },
+    mid: { ...b.mid, color: mixC(b.mid.color, 0x1e0e28, 0.45) },
+    fog: { color: 0x9a5ab8, alpha: 0.12 },
+    building: { ...b.building, window: 0xff9a30, windowAlpha: 0.9, lamp: 0xff9a30 },
+    atmos: { ...b.atmos, clouds: b.atmos.clouds ? { color: 0x3a2448, shade: 0x1e1028, alpha: 0.6 } : null, weather: 'bats', weatherColor: 0x140a14, beacon: 0xff8a20 },
+  };
+  return {
+    ...b,
+    building: { ...b.building, window: 0xffd080, windowAlpha: 0.95, lamp: 0xffd080 },
+    atmos: { ...b.atmos, weather: 'snow', weatherColor: 0xffffff },
+  };
+}
+
 export function getBiome(level: LevelId): Biome {
-  return BIOMES[level] ?? BIOMES.coldfront;
+  return seasonal(BIOMES[level] ?? BIOMES.coldfront, level);
 }

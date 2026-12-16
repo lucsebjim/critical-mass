@@ -2,13 +2,13 @@
 // weapon feats, collecting guns and visiting every map. Each one pays store credits once.
 // Plain TypeScript (no Phaser or React): saved to localStorage, every access guarded.
 // Game code calls record()/setAtLeast(); new unlocks go into `toasts` for the UI to show.
-import { addCredits } from './armory';
+import { addCredits, grantGun } from './armory';
 
 export type StatId =
   | 'kills' | 'headshots' | 'dogs' | 'shields' | 'heavies'
   | 'blastKills' | 'fireKills' | 'crossbowKills' | 'strikeKills' | 'droneKills' | 'mineKills'
   | 'railMulti' | 'blastMulti' | 'buttons' | 'flawless' | 'gunsOwned' | 'mythic'
-  | 'mapsPlayed' | 'medals' | 'creditsSpent' | 'endlessStage';
+  | 'mapsPlayed' | 'medals' | 'creditsSpent' | 'endlessStage' | 'treats' | 'gifts';
 
 export type AchTier = 'bronze' | 'silver' | 'gold';
 
@@ -48,7 +48,13 @@ export const ACH: readonly AchDef[] = [
   { id: 'tour',      name: 'World Tour',      desc: 'Play a mission on all 8 maps.',                    stat: 'mapsPlayed',   goal: 8,    reward: 100, tier: 'silver' },
   { id: 'medals',    name: 'Medal Case',      desc: 'Earn all 8 level medals.',                         stat: 'medals',       goal: 8,    reward: 300, tier: 'gold' },
   { id: 'endless',   name: 'No End In Sight', desc: 'Clear 10 stages in one Endless run.',              stat: 'endlessStage', goal: 10,   reward: 150, tier: 'gold' },
+  // t54: seasonal. Rewards: a gun and a jet skin each (see SEASON_REWARDS).
+  { id: 'treats',    name: 'Trick or Treat',  desc: 'Halloween: collect 25 candies dropped by enemies. Wins the Pumpkin Launcher and the Night Witch jet.', stat: 'treats', goal: 25, reward: 100, tier: 'gold' },
+  { id: 'gifts',     name: 'Secret Santa',    desc: 'Christmas: collect 25 presents dropped by enemies. Wins the Snowball Cannon and the Sleigh jet.',      stat: 'gifts',  goal: 25, reward: 100, tier: 'gold' },
 ];
+
+/** t54: guns given when a seasonal challenge is done (jet skins unlock from progress.ts). */
+const SEASON_GUNS: Record<string, 'pumpkin' | 'snowball'> = { treats: 'pumpkin', gifts: 'snowball' };
 
 export interface AchState {
   stats: Partial<Record<StatId, number>>;
@@ -91,6 +97,8 @@ function check(): AchDef[] {
     if (achState.earned.includes(d.id) || stat(d.stat) < d.goal) continue;
     achState.earned.push(d.id);
     addCredits(d.reward);
+    const gun = SEASON_GUNS[d.id];
+    if (gun) grantGun(gun);
     toasts.push(d);
     out.push(d);
   }

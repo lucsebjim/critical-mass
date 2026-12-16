@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { activeSeason } from '../../state/season';
+import { hangarFestive } from '../models/Festive';
 import { settings, haptic } from '../../state/settings';
 import { InputRouter } from '../../input/InputRouter';
 import { PauseController } from '../PauseController';
@@ -133,7 +135,12 @@ export class HangarScene extends Phaser.Scene {
     this.pendActionJustPressed = false; this.pendFireJustPressed = false;
   }
 
+  /** t54: festive decorations layer (only during a season). */
+  private festGfx: Phaser.GameObjects.Graphics | null = null;
+  private season = activeSeason();
+
   create(): void {
+    this.season = activeSeason();
     this.scene.bringToTop('HudScene');
     gameUi.mapActive = false;
 
@@ -156,6 +163,7 @@ export class HangarScene extends Phaser.Scene {
     this.ambience = new HangarAmbience(biome.hangar.local.voice === 'radio');
     this.chatter = new HangarChatter(biome.hangar.local, createRng(seed + 11), this.crew, this.ambience);
     this.crewGfx = this.add.graphics().setDepth(1);
+    this.festGfx = this.season ? this.add.graphics().setDepth(0.5) : null;
     this.doorColor = { panel: biome.hangar.wall, rib: biome.hangar.wallRib, lamp: biome.hangar.lamp };
 
     // ── Bay doors ───────────────────────────────────────────────────────────
@@ -202,6 +210,7 @@ export class HangarScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number): void {
+    if (this.festGfx && this.season) hangarFestive(this.festGfx, this.season, time, W, H, WALL_MARGIN);
     this.touchControls.update();
 
     const input = InputRouter.read();

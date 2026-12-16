@@ -14,6 +14,9 @@ import { MENU_CSS, menuVars } from './menuTheme';
 import { GunsPage, StorePage } from './ArmoryPages';
 import { ArmorPage, ToolsPage } from './KitPages';
 import { isTutorialDone, markTutorialDone } from '../state/tutorial';
+import { activeSeason, seasonState, setSeasonPick, SEASONS, typeSeasonKey, type SeasonPick } from '../state/season';
+import { stat } from '../state/achievements';
+import { SEASON_CSS, SeasonArt, seasonVars } from './seasonTheme';
 
 type Page = 'title' | 'levels' | 'settings' | 'inventory' | 'parts' | 'achievements' | 'tutorial' | 'guns' | 'store' | 'tools' | 'armor';
 
@@ -36,6 +39,11 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
   const [slot, setSlot]   = useState<PartSlot>('jet');
   /** Tutorial opened again from Settings (no game starts afterwards). */
   const [replay, setReplay] = useState(false);
+  // t54: festive season (by date, or picked after the secret code).
+  const [, setSeasonTick] = useState(0);
+  const [codeFlash, setCodeFlash] = useState(0);
+  const season = activeSeason();
+  useEffect(() => { if (!codeFlash) return; const id = window.setTimeout(() => setSeasonTick(n => n + 1), 2600); return () => window.clearTimeout(id); }, [codeFlash]);
   const rootRef = useRef<HTMLDivElement>(null);
 
   // Scenery behind the menu shows the chosen level, or the one being browsed.
@@ -57,6 +65,7 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
   useEffect(() => {
     if (!show) return;
     const onKey = (e: KeyboardEvent) => {
+      if (page === 'title' && typeSeasonKey(e.key)) { setSeasonTick(n => n + 1); setCodeFlash(Date.now()); return; }
       const items = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[data-nav]') ?? []);
       if (!items.length) return;
       const i = items.indexOf(document.activeElement as HTMLElement);
@@ -110,8 +119,9 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
   const levelNo = LEVELS.findIndex(l => l.id === level) + 1;
 
   return (
-    <div ref={rootRef} data-menu={page === 'levels' ? browse : level} style={{
+    <div ref={rootRef} data-menu={page === 'levels' ? browse : level} data-season={season ?? undefined} style={{
       ...menuVars(page === 'levels' ? browse : level),
+      ...(season ? seasonVars(season) : {}),
       position: 'absolute', inset: 0, zIndex: 120, pointerEvents: 'auto',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       fontFamily: FONT, color: '#dde8f2',
@@ -120,6 +130,8 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
         : 'rgba(0,0,0,0.35)',
     }}>
       <style>{MENU_CSS}</style>
+      <style>{SEASON_CSS}</style>
+      {season && page === 'title' && <SeasonArt season={season} />}
       {page === 'title' && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', padding: '0 72px', gap: 56 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -140,6 +152,32 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
               <div style={{ fontSize: 44, fontWeight: 700, color: '#fff', lineHeight: 1.15 }}>{info.name}</div>
               <div style={{ fontSize: 22, color: '#b9cad8', lineHeight: 1.35 }}>{info.premise}</div>
             </div>
+            {season && (
+              <div className="cm-season-banner" style={{ marginTop: 18, maxWidth: 560 }}>
+                <div style={{ fontFamily: MONO, fontSize: 18, letterSpacing: 3, color: ACCENT }}>{SEASONS[season].banner}</div>
+                <div style={{ fontSize: 19, color: '#e8dccc', lineHeight: 1.35 }}>
+                  {season === 'halloween'
+                    ? <>Enemies drop candy. Collect 25 for the <b>Pumpkin Launcher</b> and the <b>Night Witch</b> jet.</>
+                    : <>Enemies drop presents. Collect 25 for the <b>Snowball Cannon</b> and the <b>Sleigh</b> jet.</>}
+                  <span style={{ fontFamily: MONO, color: ACCENT, marginLeft: 8 }}>{Math.min(25, stat(season === 'halloween' ? 'treats' : 'gifts'))}/25</span>
+                </div>
+              </div>
+            )}
+            {seasonState.unlocked && (
+              <div style={{ display: 'flex', gap: 8, marginTop: 14, alignItems: 'center' }}>
+                <span style={{ fontFamily: MONO, fontSize: 16, color: '#9fb2c4', letterSpacing: 2, marginRight: 4 }}>SEASON</span>
+                {(['auto', 'halloween', 'christmas', 'off'] as SeasonPick[]).map(p => (
+                  <button key={p} data-nav onClick={() => { setSeasonPick(p); setSeasonTick(n => n + 1); }} style={{
+                    ...resetBtn, padding: '6px 14px', borderRadius: 6, fontSize: 17, cursor: 'pointer', letterSpacing: 1,
+                    border: `1px solid ${ACCENT}`, background: seasonState.pick === p ? ACCENT : 'rgba(0,0,0,0.35)',
+                    color: seasonState.pick === p ? '#120a04' : '#fff',
+                  }}>{p === 'auto' ? 'By date' : p === 'off' ? 'Off' : SEASONS[p].name}</button>
+                ))}
+              </div>
+            )}
+            {Date.now() - codeFlash < 2500 && (
+              <div className="cm-code-flash" style={{ marginTop: 12, fontFamily: MONO, fontSize: 20, letterSpacing: 3, color: ACCENT }}>SEASONS UNLOCKED</div>
+            )}
           </div>
           <div className="cm-stagger" style={{ display: 'flex', flexDirection: 'column', gap: 24, width: 400, flexShrink: 0 }}>
             <MenuButton primary autoFocus onClick={play}>Play</MenuButton>

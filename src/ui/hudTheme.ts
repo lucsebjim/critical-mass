@@ -6,6 +6,7 @@
 // mean the same thing; the theme changes the frame, texture and accent around them.
 import type { CSSProperties } from 'react';
 import type { LevelId } from '../state/levels';
+import { activeSeason } from '../state/season';
 
 interface Theme {
   /** Panel fill (top → bottom). */
@@ -104,7 +105,14 @@ const THEMES: Record<LevelId, Theme> = {
 
 /** CSS custom properties for the HUD wrapper of the given level. */
 export function hudVars(level: LevelId): CSSProperties {
-  const t = THEMES[level] ?? THEMES.coldfront;
+  const base = THEMES[level] ?? THEMES.coldfront;
+  // t54: festive accent colours during a season.
+  const season = activeSeason();
+  const t: Theme = season === 'halloween'
+    ? { ...base, bracket: 'rgba(255,150,50,0.9)', accent: '#ff9a2e', accentGlow: 'rgba(255,130,40,0.55)', border: 'rgba(170,90,220,0.45)', top: 'rgba(32,12,44,0.88)', bottom: 'rgba(16,6,24,0.82)' }
+    : season === 'christmas'
+      ? { ...base, bracket: 'rgba(255,220,140,0.9)', accent: '#ff6a6a', accentGlow: 'rgba(255,90,90,0.5)', border: 'rgba(90,200,120,0.45)', top: 'rgba(12,40,22,0.88)', bottom: 'rgba(6,24,12,0.82)' }
+      : base;
   return {
     '--hud-bg': `${brackets(t.bracket)}, ${t.texture}, linear-gradient(180deg, ${t.top}, ${t.bottom})`,
     '--hud-border': `1px solid ${t.border}`,

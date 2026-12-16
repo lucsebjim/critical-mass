@@ -90,6 +90,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
       'Every enemy is 100 points; each 1000 points earns 5 credits for the daily store (Guns & store).',
       'You start with only the Service Pistol; guns come from the store in tiers from common to mythic (higher = better). Armor: light vest +1 hit, heavy +2 but slower.',
       'Achievements: beat a level for its medal, and finish Challenges (kill counts, headshots, gadget feats, collecting guns) for bonus credits.',
+      'Seasonal events: around Halloween (Oct 24–31) and Christmas (Dec 1–25) the game dresses up, enemies drop candy or presents, and collecting 25 wins a special gun and jet.',
       'Special guns: the Silent Crossbow makes no noise (bolts drop with distance), the Flamethrower sets the ground alight, the Grenade Launcher lobs in an arc, the Minigun needs a moment to spin up and slows you, and the Railgun beam goes through everything.',
     ],
   },

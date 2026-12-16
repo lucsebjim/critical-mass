@@ -22,6 +22,7 @@ const VOICE: Record<GunId | 'enemy' | 'nest', [number, number, number, number]> 
   lmg: [1700, 0.07, 0.28, 0.3], rocket: [600, 0.35, 0.4, 0.9], laser: [0, 0.12, 0.2, 0],
   revolver: [1500, 0.2, 0.48, 0.7], crossbow: [3800, 0.05, 0.12, 0], flamer: [500, 0.1, 0.08, 0],
   gl: [700, 0.16, 0.32, 0.6], minigun: [2400, 0.04, 0.16, 0.1], railgun: [0, 0.3, 0.3, 0],
+  pumpkin: [500, 0.2, 0.34, 0.7], snowball: [3000, 0.05, 0.12, 0.05],
   enemy: [1900, 0.07, 0.14, 0.1], nest: [1600, 0.06, 0.16, 0.15],
 };
 

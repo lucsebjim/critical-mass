@@ -20,6 +20,8 @@ export interface GunDef {
   /** Lowest tier this gun can come in (stronger guns start higher). */
   rarity: Rarity;
   desc: string;
+  /** t54: a seasonal reward: never sold in the store. */
+  seasonal?: boolean;
 }
 
 export const GUNS: readonly GunDef[] = [
@@ -38,6 +40,8 @@ export const GUNS: readonly GunDef[] = [
   { id: 'gl',       name: 'Grenade Launcher', rarity: 'rare',    desc: 'Lobs grenades in an arc. Blows up on contact.' },
   { id: 'minigun',  name: 'Minigun',        rarity: 'epic',      desc: 'Spins up, then shreds. Slows you down.' },
   { id: 'railgun',  name: 'Railgun',        rarity: 'legendary', desc: 'A beam through everything in a line.' },
+  { id: 'pumpkin',  name: 'Pumpkin Launcher', rarity: 'legendary', desc: 'Lobs exploding jack-o-lanterns. Halloween reward.', seasonal: true },
+  { id: 'snowball', name: 'Snowball Cannon', rarity: 'epic',     desc: 'Rapid snowballs that freeze enemies. Christmas reward.', seasonal: true },
 ];
 
 export interface Offer { id: GunId; tier: Rarity }
@@ -226,7 +230,7 @@ export function dailyOffers(player: string, day: string): Offer[] {
   while (picked.length < STORE.offers && guard++ < 200) {
     let roll = rng.next() * total, tier: Rarity = 'common';
     for (const r of RARITIES) { roll -= STORE.weight[r]; if (roll < 0) { tier = r; break; } }
-    const pool = GUNS.filter(g => tierIndex(g.rarity) <= tierIndex(tier) && !(g.id === STARTER_GUN && tier === 'common') && !picked.some(o => o.id === g.id));
+    const pool = GUNS.filter(g => !g.seasonal && tierIndex(g.rarity) <= tierIndex(tier) && !(g.id === STARTER_GUN && tier === 'common') && !picked.some(o => o.id === g.id));
     if (pool.length) picked.push({ id: rng.pick(pool).id, tier });
   }
   return picked;
@@ -258,6 +262,15 @@ export function buy(o: Offer, offers: readonly Offer[] = todaysOffers(), day = d
   }
   save();
   return had ? 'upgraded' : 'ok';
+}
+
+/** t54: gives a gun as a reward (or raises its tier); puts it in an empty slot if there is one. */
+export function grantGun(id: GunId, tier: Rarity = gunDef(id).rarity): void {
+  const had = armory.owned.includes(id);
+  if (!had) armory.owned.push(id);
+  if (!had || tierIndex(tier) > tierIndex(gunTier(id))) armory.tiers[id] = tier;
+  if (!had) { const empty = armory.slots.indexOf(null); if (empty >= 0) armory.slots[empty] = id; }
+  save();
 }
 
 /** Test helper: back to a fresh armory. */

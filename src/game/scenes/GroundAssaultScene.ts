@@ -22,9 +22,10 @@ import {
 } from '../../state/tuning';
 import { createRng, type Rng } from '../../state/rng';
 import { segRect } from '../../state/geom';
-import { armory, gunDef, gunStats, gunTier, startingLoadout, SLOT_COUNT, type GunId } from '../../state/armory';
+import { addCredits, armory, gunDef, gunStats, gunTier, startingLoadout, SLOT_COUNT, type GunId } from '../../state/armory';
 import { earnLevelAchievement, progress } from '../../state/progress';
 import { drawJet } from '../models/Vehicles';
+import { antlers, buildingFestive, pumpkinHead, santaHat, treat as drawTreat, witchHat } from '../models/Festive';
 import { ALLY_JET } from '../theme/factions';
 import { playerJet } from '../theme/loadoutTheme';
 import { foeRoster, foeTier } from '../../state/foes';
@@ -48,7 +49,9 @@ import type { SoldierPalette } from '../theme/factions';
 import { MusicTrack } from '../audio/MusicTrack';
 import { playExplosion } from '../audio/ExplosionSound';
 import { playedMap, record as recordStat, setAtLeast } from '../../state/achievements';
+import { activeSeason, type Season } from '../../state/season';
 import { playBark, playReload, playRicochet, playShot } from '../audio/GunSound';
+import { playUiChime } from '../audio/UiSound';
 import { captureFrame, fadeFromCapture } from '../crossfade';
 
 const W = 1280, H = 720;
@@ -115,6 +118,8 @@ interface Enemy {
   walkDir: 1 | -1;
   /** Set when killed: the body goes limp. */
   rag: Ragdoll | null;
+  /** t54: frozen by a snowball: moves and shoots slowly for this long. */
+  frozenT?: number;
 }
 
 interface Bullet {
@@ -129,6 +134,8 @@ interface Bullet {
   head?: Enemy;
   /** t52: fired by the attack drone. */
   drone?: boolean;
+  /** t54: freezes what it hits (snowballs). */
+  freeze?: number;
   /** t48: falls at this many px/s² (bolts, grenades). */
   grav?: number;
   /** t48: flame (burns, sets the ground alight). */
@@ -160,6 +167,8 @@ interface Fire { x: number; w: number; t: number; tick: number; /** t44: buildin
 
 /** t40: a close plane: whizzes past, or comes down burning and crashes ahead of you. */
 interface NearJet { x: number; y: number; vx: number; vy: number; side: 'blue' | 'red'; crash: boolean; smokeT: number }
+/** t54: seasonal pickup dropped by a defeated enemy: candy (Halloween) or a present (Christmas). */
+interface Treat { x: number; y: number; vx: number; vy: number; t: number; rest: boolean; room: number; seed: number }
 interface Drop { x: number; y: number; vx: number; vy: number; rot: number; vr: number; gun: GunId; face: 1 | -1; t: number; rest: boolean; room: number }
 
 interface GunState { id: GunId; ammo: number; reloadT: number }
@@ -294,6 +303,9 @@ export class GroundAssaultScene extends Phaser.Scene {
   private cause: 'gun' | 'blast' | 'mine' | 'strike' | 'fire' | 'crossbow' | 'drone' = 'gun';
   private blastKills = 0;
   private tookHit = false;
+  /** t54: festive season for this assault, and the treats lying around. */
+  private season: Season | null = null;
+  private treats: Treat[] = [];
   private beams: Beam[] = [];
   private burstT = 0;
   private wheelHi = -1;
@@ -341,7 +353,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.invuln = 0;
     this.prevInteract = true;
     this.vx = 0; this.vy = 0; this.face = 1; this.crouch = false; this.crouchV = 0; this.peekT = 0; this.cover = null;
-    this.fireT = 0; this.burstLeft = 0; this.spin = 0; this.beams = []; this.cause = 'gun'; this.tookHit = false; this.wheelHi = -1; this.endT = 0;
+    this.fireT = 0; this.burstLeft = 0; this.spin = 0; this.beams = []; this.cause = 'gun'; this.tookHit = false; this.season = activeSeason(); this.treats = []; this.wheelHi = -1; this.endT = 0;
     this.landT = 0; this.recoilT = 0; this.flinchT = 0; this.throwT = null;
     this.items = { frag: 0, molotov: 0, medkit: 0, smoke: 0, mine: 0, drone: 0, airstrike: 0 };
     this.drones = []; this.strikes = []; this.bombs = [];
@@ -1041,13 +1053,13 @@ export class GroundAssaultScene extends Phaser.Scene {
         dmg: st.damage, enemy: false, gun: g.id, pierce: st.pierce, splash: st.splash, hit: new Set(),
         // The first sweep starts at the shooter's body, so an enemy right in front of the gun is hit too.
         ox: this.px, oy: m.y, head, room: this.room,
-        grav: st.gravity, flame: st.flame, beam: st.beam ? { x: m.x, y: m.y } : undefined,
+        grav: st.gravity, flame: st.flame, beam: st.beam ? { x: m.x, y: m.y } : undefined, freeze: st.freeze,
       });
     }
     this.recoilT = SOLDIER_ANIM.recoilTime * (st.flame ? 0.3 : 1);
     if (!st.flame && !st.silent) { this.flash = 0.06; this.fx.muzzleFlash(m.x, m.y, this.aim); }
     this.fx.glow(m.x, this.py, st.flame ? 70 : 48); // t47: the flash lights the ground
-    const heavy = ['shotgun', 'rocket', 'sniper', 'revolver', 'gl', 'railgun'].includes(g.id);
+    const heavy = ['shotgun', 'rocket', 'sniper', 'revolver', 'gl', 'railgun', 'pumpkin'].includes(g.id);
     if (!settings.reducedFlashing && !st.flame && !st.silent) this.cameras.main.shake(45, heavy ? 0.003 : 0.0012);
     if (['pistol', 'smg', 'shotgun', 'rifle', 'burst', 'sniper', 'lmg', 'minigun'].includes(g.id)) this.ejectCasing(m.x, m.y, this.aim, this.face, g.id === 'sniper' || g.id === 'lmg' || g.id === 'shotgun' || g.id === 'minigun');
     playShot(g.id);
@@ -1228,6 +1240,28 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.fires = this.fires.filter(f => f.t > 0);
     this.stepDrones(dt);
     this.stepStrikes(dt);
+    this.stepTreats(dt);
+  }
+
+  /** t54: treats bounce down, then wait to be walked over: +5 credits and a seasonal stat each. */
+  private stepTreats(dt: number): void {
+    for (const t of this.treats) {
+      t.t += dt;
+      if (!t.rest) {
+        t.vy += 1500 * dt; t.x += t.vx * dt; t.y += t.vy * dt;
+        const gy = t.room >= 0 ? this.buildings[t.room].floor : this.groundY(t.x);
+        if (t.y >= gy) { t.y = gy; if (Math.abs(t.vy) < 120) { t.rest = true; t.vy = 0; } else { t.vy *= -0.35; t.vx *= 0.5; } }
+      }
+      if (this.state === 'live' && this.room === t.room && Math.abs(this.px - t.x) < 36 && Math.abs(this.py - t.y) < 60 && t.t > 0.3) {
+        t.t = -1;
+        addCredits(5);
+        recordStat(this.season === 'halloween' ? 'treats' : 'gifts');
+        missionState.hudCue = this.season === 'halloween' ? '+1 CANDY · +5 CREDITS' : '+1 PRESENT · +5 CREDITS';
+        this.fx.sparks(t.x, t.y - 10, 1, 8);
+        playUiChime();
+      }
+    }
+    this.treats = this.treats.filter(t => t.t >= 0 && t.t < 40);
   }
 
   private fuseOf(kind: ThrowKind): number {
@@ -1464,6 +1498,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 
   private stepFoe(e: Enemy, dt: number, rate: number): void {
+    if (e.frozenT && e.frozenT > 0) { e.frozenT -= dt; dt *= 0.3; }
     const st = e.st;
     e.flinchT = Math.max(0, e.flinchT - dt);
     e.recoilT = Math.max(0, e.recoilT - dt);
@@ -1790,6 +1825,8 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   /** t52: achievement stats for a kill, by enemy type and by what did it. */
   private killStats(e: Enemy): void {
+    // t54: in a season every enemy drops a candy or a present.
+    if (this.season) this.treats.push({ x: e.x, y: e.y - 40, vx: (this.rng.next() - 0.5) * 160, vy: -320, t: 0, rest: false, room: e.room, seed: this.rng.nextInt(1000) });
     if (missionState.started === false) return;
     recordStat('kills');
     if (e.kind === 'dog') recordStat('dogs');
@@ -1977,6 +2014,7 @@ export class GroundAssaultScene extends Phaser.Scene {
           if (b.head === h.e) this.headshot(h.e, hx - b.vx * 0.05);
           else this.damageEnemy(h.e, b.dmg * (h.e.st.armor ?? 1), hx - b.vx * 0.05, !b.flame && !h.e.st.armor);
           if (b.flame) { b.hit.add(h.e); continue; }
+          if (b.freeze) { h.e.frozenT = b.freeze; this.fx.dust(hx, hy, 6, 1.2, 0xf4f8fc); }
           this.fx.smokePuff(hx, hy, 4);
           this.fx.sparks(hx, hy, Math.sign(b.vx) || 1, 3);
           this.fx.dust(hx, hy, 2, 0.6, h.e.look.pal.uniform);
@@ -2013,6 +2051,8 @@ export class GroundAssaultScene extends Phaser.Scene {
       }
       setAtLeast('blastMulti', this.blastKills); this.cause = 'gun';
       if (!settings.reducedFlashing) this.cameras.main.shake(120, 0.004);
+    } else if (b.freeze) {
+      this.fx.dust(b.x, b.y, 7, 1.4, 0xf4f8fc);
     } else if (b.flame) {
       // t48: flame that reaches the ground can start a small fire.
       if (b.y >= this.groundY(b.x) - 4 && this.rng.chance(0.12) && !this.fires.some(f => Math.abs(f.x - b.x) < 40 && f.room === b.room)) {
@@ -2322,7 +2362,9 @@ export class GroundAssaultScene extends Phaser.Scene {
       drawSoldierRig(g, x, a.y, a.face, GROUND.soldierScale, this.pal, p);
       // Small blue chevron so you can tell your team apart.
       const h = rigHead(x, a.y, a.face, GROUND.soldierScale, p);
-      g.fillStyle(C.chuteStripe, 0.9); g.fillTriangle(h.x - 7, h.y - 26, h.x + 7, h.y - 26, h.x, h.y - 18);
+      if (this.season === 'christmas') santaHat(g, h.x, h.y, a.face, 1, p.alpha);
+      else if (this.season === 'halloween') witchHat(g, h.x, h.y, a.face, 1, p.alpha);
+      g.fillStyle(C.chuteStripe, 0.9); g.fillTriangle(h.x - 7, h.y - 26 - (this.season ? 18 : 0), h.x + 7, h.y - 26 - (this.season ? 18 : 0), h.x, h.y - 18 - (this.season ? 18 : 0));
       if (a.call) this.drawCallout(g, h.x, h.y - 50, a);
     } else {
       // Alien (original design): thin grey-green body, big head with dark eyes, waving arms.
@@ -2607,6 +2649,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const t = time / 1000;
     const layer = (room: number) => (room >= 0 ? rg : a);
     for (const d of this.drops) this.drawDrop(layer(d.room), d, cx);
+    if (this.season) { const season = this.season; for (const tr of this.treats) drawTreat(layer(tr.room), tr.x - cx, tr.y, season, tr.seed, time); }
     for (const e of this.enemies) if (e.x > cx - 120 && e.x < cx + W + 120) this.drawEnemy(layer(e.room), e, cx, t);
     for (const al of this.allies) if (al.x > cx - 120 && al.x < cx + W + 120) this.drawAlly(layer(al.room), al, cx, t);
     this.drawPlayer(layer(this.room), cx, time);
@@ -2758,11 +2801,21 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (e.hp <= 0) return;
     const head = rigHead(x, e.y, e.face, k, pose);
     if (e.st.armor) this.drawHeavyArmor(a, head.x, head.y, e.face, k, pose.alpha);
+    if (this.season === 'christmas') santaHat(a, head.x, head.y, e.face, k / GROUND.soldierScale, pose.alpha);
+    else if (this.season === 'halloween') pumpkinHead(a, head.x, head.y, e.face, k / GROUND.soldierScale, t, pose.alpha);
+    if (e.frozenT && e.frozenT > 0) this.drawFrozen(a, x, e.y, this.foeH(e));
     if (e.st.shield) this.drawShield(a, x, e.y, e.face, e.crouch, pose.alpha);
     if (e.alertT > 0) this.alertMark(a, head.x, head.y - 34, e.alertT);
     else if (!e.aware && e.sus > 0.04) this.suspicionMark(a, head.x, head.y - 34, e.sus);
     if (e.hp < e.maxHp) this.hpBar(a, x, head.y - 26, e.hp / e.maxHp);
     if (e === this.aimTarget && this.state === 'live' && this.gun().reloadT <= 0) this.headshotMeter(a, head.x, head.y - (e.alertT > 0 || (!e.aware && e.sus > 0.04) ? 74 : 44));
+  }
+
+  /** t54: snowball-frozen enemy: an icy blue sheen with frost on top. */
+  private drawFrozen(a: Phaser.GameObjects.Graphics, x: number, y: number, h: number): void {
+    a.fillStyle(0xa8dcff, 0.35); a.fillRoundedRect(x - 20, y - h - 4, 40, h + 4, 10);
+    a.fillStyle(0xffffff, 0.8);
+    for (let i = 0; i < 4; i++) a.fillTriangle(x - 16 + i * 10, y - h - 4, x - 10 + i * 10, y - h - 4, x - 13 + i * 10, y - h + 6);
   }
 
   /** t49: riot shield carried in front: dark panel, lit edge, a viewing slit and a scuffed logo. */
@@ -2830,6 +2883,8 @@ export class GroundAssaultScene extends Phaser.Scene {
     a.fillStyle(fur, al); a.fillRect(hx + (f === 1 ? 4 : -16), hy + 5 + open, 11, 3);
     a.lineStyle(3, 0xc03a2a, al); a.lineBetween(x + f * 18, by - 9, x + f * 22, by + 2);
     const head = { x: hx, y: hy };
+    if (this.season === 'christmas') antlers(a, hx, hy, f, al);
+    if (e.frozenT && e.frozenT > 0) this.drawFrozen(a, x, y, 44);
     if (e.alertT > 0) this.alertMark(a, head.x, head.y - 30, e.alertT);
     if (e.hp < e.maxHp) this.hpBar(a, x, head.y - 24, e.hp / e.maxHp);
     if (e === this.aimTarget && this.state === 'live' && this.gun().reloadT <= 0) this.headshotMeter(a, head.x, head.y - (e.alertT > 0 ? 70 : 40));
@@ -2887,6 +2942,9 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   private drawBuildingFront(g: Phaser.GameObjects.Graphics, b: Building, cx: number): void {
     drawBuildingFront(g, b, cx, this.biome.building, BUILDINGS.fade, BUILDINGS.doorH);
+    if (this.season) {
+      buildingFestive(g, this.season, b.x - cx, b.w, sx => ceilAt(b, sx + cx) - 12, b.floor, doorXs(b).map(d => d - cx), BUILDINGS.doorH, this.time0, 1 - b.fade * BUILDINGS.fade);
+    }
   }
 
   private hpBar(a: Phaser.GameObjects.Graphics, x: number, y: number, f: number): void {
@@ -2931,7 +2989,13 @@ export class GroundAssaultScene extends Phaser.Scene {
       a.fillStyle(C.chuteStripe, 1);
       a.beginPath(); a.slice(x + sway, top + 4, 17 * k, Math.PI * 1.4, Math.PI * 1.6, false); a.closePath(); a.fillPath();
     }
-    drawSoldierRig(a, x, y, this.face, k, pal, this.playerPose(time / 1000));
+    const pp = this.playerPose(time / 1000);
+    drawSoldierRig(a, x, y, this.face, k, pal, pp);
+    if (this.season) {
+      const h = rigHead(x, y, this.face, k, pp);
+      if (this.season === 'christmas') santaHat(a, h.x, h.y, this.face, k / GROUND.soldierScale, pp.alpha);
+      else witchHat(a, h.x, h.y, this.face, k / GROUND.soldierScale, pp.alpha);
+    }
   }
 
   private drawDrop(a: Phaser.GameObjects.Graphics, d: Drop, cx: number): void {
@@ -3130,6 +3194,23 @@ export class GroundAssaultScene extends Phaser.Scene {
       g.fillStyle(0xc84a3a, 1);
       g.fillTriangle(x - ux * 26, b.y - uy * 26, x - ux * 19 + nx * 4, b.y - uy * 19 + ny * 4, x - ux * 19, b.y - uy * 19);
       g.fillTriangle(x - ux * 26, b.y - uy * 26, x - ux * 19 - nx * 4, b.y - uy * 19 - ny * 4, x - ux * 19, b.y - uy * 19);
+      return;
+    }
+    if (b.gun === 'pumpkin') {
+      // t54: a tumbling lit jack-o-lantern trailing sparks.
+      const r = 9, sp = this.time0 * 0.015;
+      g.fillStyle(0xff9a30, 0.25); g.fillCircle(x, b.y, r * 1.8);
+      g.fillStyle(0xd86a10, 1); g.fillEllipse(x - 4, b.y, r * 1.1, r * 1.8); g.fillEllipse(x + 4, b.y, r * 1.1, r * 1.8);
+      g.fillStyle(0xff8a20, 1); g.fillEllipse(x, b.y, r * 1.3, r * 1.9);
+      g.fillStyle(0x3a6a2a, 1); g.fillRect(x + Math.cos(sp) * 6 - 1.5, b.y + Math.sin(sp) * 6 - 9, 3, 4);
+      g.fillStyle(0xffe060, 1); g.fillTriangle(x - 5, b.y - 1, x - 1, b.y - 1, x - 3, b.y - 5); g.fillTriangle(x + 1, b.y - 1, x + 5, b.y - 1, x + 3, b.y - 5);
+      g.fillTriangle(x - 5, b.y + 2, x + 5, b.y + 2, x, b.y + 6);
+      return;
+    }
+    if (b.gun === 'snowball') {
+      g.fillStyle(0xffffff, 0.3); g.fillCircle(x - ux * 8, b.y - uy * 8, 6);
+      g.fillStyle(0xf4f8fc, 1); g.fillCircle(x, b.y, 6);
+      g.fillStyle(0xc8dcec, 1); g.fillCircle(x + 1.5, b.y + 1.5, 3.5);
       return;
     }
     if (b.gun === 'gl') {

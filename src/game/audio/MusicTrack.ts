@@ -8,6 +8,7 @@
 //            all in a reverb hall. Epic-but-playful battle-menu feel. Original composition.
 
 import { getAudioCtx, getBus } from './audioCtx';
+import { activeSeason } from '../../state/season';
 
 const LOOKAHEAD = 0.20;
 const INTERVAL  = 25;
@@ -118,8 +119,102 @@ const MENU: Song = {
   },
 };
 
+// ── t54 Halloween ────────────────────────────────────────────────────────────
+// Original spooky theme, D minor, 112 BPM: plucked harpsichord arpeggios, church organ chords,
+// a wobbly theremin-style melody and a toll of bells at the turnaround. 8 bars:
+// Dm | Bb | Gm | A | Dm | Bb | Gm/E | A (ends on the dominant so it loops with suspense).
+const HW_ROOTS = ['D2', 'Bb1', 'G1', 'A1', 'D2', 'Bb1', 'E2', 'A1'].map(nt);
+const HW_CHORDS = [['D3', 'F3', 'A3'], ['D3', 'F3', 'Bb3'], ['D3', 'G3', 'Bb3'], ['C#3', 'E3', 'A3'],
+  ['D3', 'F3', 'A3'], ['D3', 'F3', 'Bb3'], ['E3', 'G3', 'Bb3'], ['C#3', 'E3', 'A3']].map(c => c.map(nt));
+const HW_ARP = [0, 1, 2, 1, 0, 1, 2, 3]; // chord tones (3 = top octave of the root)
+const HW_LEAD: [number, number, number][] = ([
+  [0, 'A4', 6], [6, 'D5', 2], [8, 'F5', 6], [14, 'E5', 2],
+  [16, 'D5', 8], [24, 'Bb4', 8],
+  [32, 'G4', 6], [38, 'Bb4', 2], [40, 'D5', 6], [46, 'C#5', 2],
+  [48, 'A4', 16],
+  [64, 'F5', 6], [70, 'E5', 2], [72, 'D5', 4], [76, 'A4', 4],
+  [80, 'Bb4', 8], [88, 'D5', 8],
+  [96, 'G5', 6], [102, 'F5', 2], [104, 'E5', 4], [108, 'Bb4', 4],
+  [112, 'A4', 12], [124, 'C#5', 4],
+] as [number, string, number][]).map(([st, n, len]) => [st, nt(n), len]);
+
+function halloween(drums: boolean): Song {
+  return {
+    bpm: drums ? 118 : 108, steps: 128, reverb: 0.4,
+    play(m, ctx, out, s, t, d) {
+      const bar = Math.floor(s / 16), beat = s % 16, ch = HW_CHORDS[bar];
+      if (beat % 2 === 0) {
+        const k = HW_ARP[(beat / 2) % 8];
+        m.pluck(ctx, out, t, hz((k === 3 ? ch[0] + 12 : ch[k]) + 12), 0.07);
+      }
+      if (beat === 0) m.organ(ctx, out, t, ch.map(hz), d * 16, 0.03);
+      if (beat === 0 || beat === 8) m.bass(ctx, out, t, hz(HW_ROOTS[bar]), d * 7, 300);
+      for (const [st, note, len] of HW_LEAD) if (st === s) m.theremin(ctx, out, t, hz(note), d * len, 0.06);
+      if ((bar === 3 || bar === 7) && (beat === 0 || beat === 8)) m.bell(ctx, out, t, hz(nt('D4')), 0.09, 2.5);
+      if (drums) {
+        if (beat === 0 || beat === 10) m.kick(ctx, out, t, 0.6);
+        if (beat === 4 || beat === 12) m.snare(ctx, out, t, 0.28);
+        if (beat % 2 === 0) m.hat(ctx, out, t, 0.04);
+      } else if (beat === 0) m.tom(ctx, out, t, 90);
+    },
+  };
+}
+
+// ── t54 Christmas ────────────────────────────────────────────────────────────
+// "Jingle Bells" chorus (James Lord Pierpont, 1857: public domain), C major, with sleigh bells,
+// glockenspiel melody, oom-pah bass and warm chords. 16 bars of 16th steps.
+const XM_MELODY: [number, string, number][] = [
+  [0, 'E5', 4], [4, 'E5', 4], [8, 'E5', 8],
+  [16, 'E5', 4], [20, 'E5', 4], [24, 'E5', 8],
+  [32, 'E5', 4], [36, 'G5', 4], [40, 'C5', 6], [46, 'D5', 2],
+  [48, 'E5', 16],
+  [64, 'F5', 4], [68, 'F5', 4], [72, 'F5', 6], [78, 'F5', 2],
+  [80, 'F5', 4], [84, 'E5', 4], [88, 'E5', 4], [92, 'E5', 2], [94, 'E5', 2],
+  [96, 'E5', 4], [100, 'D5', 4], [104, 'D5', 4], [108, 'E5', 4],
+  [112, 'D5', 8], [120, 'G5', 8],
+  [128, 'E5', 4], [132, 'E5', 4], [136, 'E5', 8],
+  [144, 'E5', 4], [148, 'E5', 4], [152, 'E5', 8],
+  [160, 'E5', 4], [164, 'G5', 4], [168, 'C5', 6], [174, 'D5', 2],
+  [176, 'E5', 16],
+  [192, 'F5', 4], [196, 'F5', 4], [200, 'F5', 6], [206, 'F5', 2],
+  [208, 'F5', 4], [212, 'E5', 4], [216, 'E5', 4], [220, 'E5', 2], [222, 'E5', 2],
+  [224, 'G5', 4], [228, 'G5', 4], [232, 'F5', 4], [236, 'D5', 4],
+  [240, 'C5', 16],
+];
+const XM_LEAD = XM_MELODY.map(([st, n, len]) => [st, nt(n), len] as [number, number, number]);
+const XM_BARS = ['C', 'C', 'C', 'C', 'F', 'C', 'D', 'G', 'C', 'C', 'C', 'C', 'F', 'C', 'G', 'C'];
+const XM_CHORD: Record<string, string[]> = { C: ['C3', 'E3', 'G3'], F: ['C3', 'F3', 'A3'], G: ['B2', 'D3', 'G3'], D: ['C3', 'D3', 'F#3'] };
+const XM_ROOT: Record<string, [string, string]> = { C: ['C2', 'G2'], F: ['F2', 'C3'], G: ['G1', 'D2'], D: ['D2', 'A2'] };
+
+function christmas(drums: boolean): Song {
+  return {
+    bpm: drums ? 150 : 138, steps: 256, reverb: 0.25,
+    play(m, ctx, out, s, t, d) {
+      const bar = Math.floor(s / 16), beat = s % 16, c = XM_BARS[bar];
+      for (const [st, note, len] of XM_LEAD) if (st === s) {
+        m.bell(ctx, out, t, hz(note), 0.07, Math.min(1.2, d * len * 1.5));
+        m.lead(ctx, out, t, hz(note - 12), d * len * 0.9, 0.035, 'triangle', 2400);
+      }
+      if (beat % 4 === 0) m.bass(ctx, out, t, hz(nt(XM_ROOT[c][(beat / 4) % 2])), d * 3, 500);
+      if (beat === 4 || beat === 12) m.pad(ctx, out, t, XM_CHORD[c].map(n => hz(nt(n) + 12)), d * 3, 0.03, 1600);
+      if (beat % 2 === 0) m.sleigh(ctx, out, t, beat % 4 === 0 ? 0.07 : 0.045);
+      if (drums) {
+        if (beat === 0 || beat === 8) m.kick(ctx, out, t, 0.5);
+        if (beat === 4 || beat === 12) m.snare(ctx, out, t, 0.22);
+      }
+    },
+  };
+}
+
 export type SongName = 'battle' | 'menu';
 const SONGS: Record<SongName, Song> = { battle: BATTLE, menu: MENU };
+/** t54: during a season every scene plays its festive version. */
+function pickSong(name: SongName): Song {
+  const season = activeSeason();
+  if (season === 'halloween') return halloween(name === 'battle');
+  if (season === 'christmas') return christmas(name === 'battle');
+  return SONGS[name];
+}
 
 export class MusicTrack {
   private master: GainNode | null = null;
@@ -131,7 +226,7 @@ export class MusicTrack {
   private fadeTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly song: Song;
 
-  constructor(song: SongName = 'battle') { this.song = SONGS[song]; }
+  constructor(song: SongName = 'battle') { this.song = pickSong(song); }
 
   start(): void {
     if (this.fadeTimer !== null) { clearTimeout(this.fadeTimer); this.fadeTimer = null; this.stopScheduler(); }
@@ -286,6 +381,54 @@ export class MusicTrack {
 
   cymbal(ctx: AudioContext, out: AudioNode, t: number, level: number): void {
     this.noise(ctx, out, t, 'highpass', 5500, 0.5, level, 1.8);
+  }
+
+  /** t54: plucked string (harpsichord-ish): bright, fast decay. */
+  pluck(ctx: AudioContext, out: AudioNode, t: number, f: number, level: number): void {
+    const o = ctx.createOscillator(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f;
+    fl.type = 'lowpass'; fl.frequency.setValueAtTime(5000, t); fl.frequency.exponentialRampToValueAtTime(600, t + 0.25);
+    g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o.connect(fl); fl.connect(g); g.connect(out); o.start(t); o.stop(t + 0.4);
+  }
+
+  /** t54: pipe organ: stacked sine harmonics with a slow swell. */
+  organ(ctx: AudioContext, out: AudioNode, t: number, freqs: number[], len: number, level: number): void {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.25);
+    g.gain.setValueAtTime(level, t + len * 0.85); g.gain.linearRampToValueAtTime(0, t + len);
+    g.connect(out);
+    for (const f of freqs) for (const [mul, amp] of [[1, 1], [2, 0.5], [3, 0.25], [0.5, 0.6]] as const) {
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f * mul; og.gain.value = amp;
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + len + 0.05);
+    }
+  }
+
+  /** t54: theremin: pure tone sliding into the note with a wide, slow wobble. */
+  theremin(ctx: AudioContext, out: AudioNode, t: number, f: number, len: number, level: number): void {
+    const o = ctx.createOscillator(), g = ctx.createGain(), vib = ctx.createOscillator(), vg = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f * 0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.12);
+    vib.frequency.value = 5.5; vg.gain.value = f * 0.025; vib.connect(vg); vg.connect(o.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.08);
+    g.gain.setValueAtTime(level, t + len * 0.8); g.gain.linearRampToValueAtTime(0, t + len);
+    o.connect(g); g.connect(out); o.start(t); vib.start(t); o.stop(t + len + 0.05); vib.stop(t + len + 0.05);
+  }
+
+  /** t54: bell / glockenspiel: inharmonic sine partials with a long ring. */
+  bell(ctx: AudioContext, out: AudioNode, t: number, f: number, level: number, ring: number): void {
+    for (const [mul, amp] of [[1, 1], [2.76, 0.4], [5.4, 0.2], [0.5, 0.3]] as const) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f * mul;
+      g.gain.setValueAtTime(level * amp, t); g.gain.exponentialRampToValueAtTime(0.0001, t + ring / (mul > 1 ? mul * 0.5 : 1));
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + ring + 0.05);
+    }
+  }
+
+  /** t54: sleigh bells: a quick shimmer of high noise. */
+  sleigh(ctx: AudioContext, out: AudioNode, t: number, level: number): void {
+    for (let k = 0; k < 3; k++) this.noise(ctx, out, t + k * 0.018, 'bandpass', 9000 + k * 900, 6, level * (1 - k * 0.25), 0.06);
   }
 
   /** Rising noise wash leading into a downbeat. */

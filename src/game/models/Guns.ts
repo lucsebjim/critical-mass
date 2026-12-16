@@ -9,7 +9,7 @@ import { tone, type Xform } from './shapes';
 /** Muzzle position in local units (bullets start here). */
 export const MUZZLE: Record<GunId, number> = {
   pistol: 6, smg: 9, shotgun: 13, rifle: 12, burst: 11, sniper: 17, lmg: 14, rocket: 12, laser: 13,
-  revolver: 8, crossbow: 11, flamer: 14, gl: 11, minigun: 15, railgun: 16,
+  revolver: 8, crossbow: 11, flamer: 14, gl: 11, minigun: 15, railgun: 16, pumpkin: 13, snowball: 12,
 };
 
 const shade = tone;
@@ -240,6 +240,30 @@ export function drawGun(t: Xform, id: GunId, time = 0, tint?: { body: number; ac
       t.rect(accent, -1.6, 1.0, 4.6, 3.4); t.rect(shade(accent, -0.3), -1.6, 1.0, 4.6, 0.6); // ammo box
       for (let i = 0; i < 4; i++) t.circle(0xc8a040, 3.4 + i * 0.5, 0.9 - i * 0.35, 0.33); // belt
       grip(t, body, dark, 2.6);
+      break;
+    }
+    case 'pumpkin': {
+      // t54: purple tube with a carved pumpkin on the muzzle and a glowing face.
+      const glow = 0.6 + 0.4 * Math.sin(time * 0.01);
+      t.poly(body, [[-6, -1.8], [-1, -2.4], [-1, 0.6], [-5.6, 1.2]]);
+      t.rect(body, -1, -3.4, 10, 4.2); t.rect(hi, -1, -3.4, 10, 0.55);
+      t.rect(0x2a6a2a, 2, -4.6, 0.8, 1.4); t.rect(0x2a6a2a, 6, -4.6, 0.8, 1.4); // vine wraps
+      t.circle(accent, 11.2, -1.3, 3.0); t.circle(shade(accent, -0.2), 11.2, -1.3, 2.2);
+      t.rect(0x3a6a2a, 10.8, -4.6, 0.8, 1.2);                                   // stem
+      t.poly(0xffe060, [[10, -2.2], [10.8, -2.2], [10.4, -1.6]], glow); t.poly(0xffe060, [[11.8, -2.2], [12.6, -2.2], [12.2, -1.6]], glow); // eyes
+      t.rect(0xffe060, 10, -0.8, 2.6, 0.5, glow);                               // grin
+      grip(t, body, dark);
+      break;
+    }
+    case 'snowball': {
+      // t54: candy-cane striped launcher with a hopper of snowballs.
+      t.poly(body, [[-6, -1.6], [-1, -2.2], [-1, 0.6], [-5.6, 1.2]]);
+      t.rect(accent, -1, -2.8, 13, 2.6);
+      for (let i = 0; i < 6; i++) t.poly(body, [[-0.6 + i * 2.2, -2.8], [0.4 + i * 2.2, -2.8], [-0.4 + i * 2.2, -0.2], [-1.4 + i * 2.2, -0.2]]); // stripes
+      t.rect(0x2a8a3a, 11.6, -3.0, 1.0, 3.0);
+      t.rect(0x2a8a3a, 2, -6.2, 4.6, 3.4); t.rect(0xffd040, 2, -6.2, 4.6, 0.6); // hopper
+      t.circle(0xffffff, 3.2, -6.6, 1.0); t.circle(0xffffff, 5.2, -6.8, 1.0);
+      grip(t, body, dark);
       break;
     }
     case 'railgun': {

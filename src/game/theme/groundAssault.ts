@@ -49,4 +49,6 @@ export const GUN_LOOK: Record<GunId, { body: number; accent: number }> = {
   gl:       { body: 0x3a4230, accent: 0x8a8a5a },
   minigun:  { body: 0x2a2c30, accent: 0x8a8e94 },
   railgun:  { body: 0x2a3040, accent: 0x7ab8ff },
+  pumpkin:  { body: 0x3a2a4a, accent: 0xff8a20 },
+  snowball: { body: 0xc83a32, accent: 0xf4f8fc },
 };

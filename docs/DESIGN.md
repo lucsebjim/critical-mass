@@ -315,6 +315,7 @@ tests/           # Vitest unit tests
 | t51 | Three new maps: Green Hell, Dead City, Ash Peak | Built |
 | t52 | Achievements: challenges with credit rewards, pop-ups | Built |
 | t53 | Polish pass over every level and menu | Built |
+| t54 | Seasonal events: Halloween and Christmas | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -766,3 +767,23 @@ achievements and the phone layout, then fixed what looked off:
 - Gun stats show one decimal (no more `9.799999`), with SILENT / FIRE / SPIN-UP tags; the gun list scrolls.
 - Achievement pop-up sits on the left under the weapon panels so it never covers the touch pause button.
 - One volcano on screen at a time; Ash Peak uses block, adobe and house buildings.
+
+## t54 — Seasonal events
+`src/state/season.ts` (plain TS, unit-tested): Halloween Oct 24–31, Christmas Dec 1–25 (local date).
+Typing the secret code `gty6az` on the title screen unlocks a SEASON picker (By date / Halloween /
+Christmas / Off) saved in `cm_season_v1`; the first time it jumps into Halloween if no season is on.
+While a season is active:
+- **Music:** every scene plays the festive song (`MusicTrack.pickSong`). Halloween: original spooky
+  theme (harpsichord arpeggios, organ, theremin, bells). Christmas: the public-domain "Jingle Bells"
+  chorus with sleigh bells and glockenspiel. Battle versions add drums.
+- **Look:** menu colours, button decorations and hover effects (`seasonTheme.tsx`: cobwebs, a
+  dropping spider and pumpkins / twinkling lights, snow caps, holly and candy-cane stripes), title art
+  (web, spider, jack-o-lanterns / light string and a tree), event banner with progress, HUD accent.
+  Scenery: Halloween dusk-purple sky, a big orange moon and bats; Christmas snowfall (Far Side keeps
+  its space sky). Hangar decorations. Ground: Santa hats or witch hats on our side, Santa hats or
+  pumpkin heads on enemies, antlers and a red nose on dogs, lights and wreaths or cobwebs and
+  jack-o-lanterns on buildings.
+- **Rewards:** every enemy drops candy or a present (+5 credits each). Challenges "Trick or Treat"
+  and "Secret Santa" (25 each) give the Pumpkin Launcher (lobbed exploding pumpkins) and Night Witch
+  jet, or the Snowball Cannon (snowballs freeze enemies: they move and shoot at 30 % for 1.6 s) and
+  Sleigh jet. Seasonal guns are never in the store.

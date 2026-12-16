@@ -1,10 +1,11 @@
 // Player progress: level achievements and the equipped loadout (jet skin, gun, bomb).
 // Plain TypeScript (no Phaser). Saved to localStorage; every access is guarded so private
 // windows or blocked storage just fall back to defaults.
+import { isEarned } from './achievements';
 import type { LevelId } from './levels';
 
 export type PartSlot = 'jet' | 'gun' | 'bomb';
-export type PartId = 'falcon' | 'chinook' | 'arctic' | 'ufo' | 'cannon' | 'twin' | 'iron' | 'cluster' | 'viper' | 'ghost' | 'inferno';
+export type PartId = 'falcon' | 'chinook' | 'arctic' | 'ufo' | 'cannon' | 'twin' | 'iron' | 'cluster' | 'viper' | 'ghost' | 'inferno' | 'witch' | 'sleigh';
 
 export interface PartDef {
   id: PartId;
@@ -15,7 +16,8 @@ export interface PartDef {
   /** Short stat lines shown when the part is highlighted. */
   stats: string[];
   /** Level whose achievement unlocks this part; null = available from the start. */
-  unlock: LevelId | null;
+  /** Level medal that unlocks it, `ach:<id>` for a challenge (t54), or null = always. */
+  unlock: LevelId | `ach:${string}` | null;
 }
 
 export const PARTS: readonly PartDef[] = [
@@ -25,6 +27,8 @@ export const PARTS: readonly PartDef[] = [
   { id: 'viper',   slot: 'jet',  name: 'Viper',       desc: 'Tiger-stripe jungle fighter.',           stats: ['Jungle camouflage', 'Earned in Green Hell'], unlock: 'jungle' },
   { id: 'ghost',   slot: 'jet',  name: 'Ghost',       desc: 'Dark grey urban stealth fighter.',       stats: ['Urban camouflage', 'Earned in Dead City'], unlock: 'ruins' },
   { id: 'inferno', slot: 'jet',  name: 'Inferno',     desc: 'Black fighter with flame paint.',        stats: ['Flame paint', 'Earned in Ash Peak'], unlock: 'volcano' },
+  { id: 'witch',   slot: 'jet',  name: 'Night Witch', desc: 'Purple and orange Halloween fighter.',   stats: ['Halloween paint', 'Earned in the Halloween event'], unlock: 'ach:treats' },
+  { id: 'sleigh',  slot: 'jet',  name: 'Sleigh',      desc: 'Red and gold Christmas fighter.',        stats: ['Christmas paint', 'Earned in the Christmas event'], unlock: 'ach:gifts' },
   { id: 'ufo',     slot: 'jet',  name: 'UFO',         desc: 'A captured saucer. Fast, and it beams down aliens.', stats: ['30% faster', '3 aliens draw enemy fire on the ground'], unlock: 'moon' },
   { id: 'cannon',  slot: 'gun',  name: 'Cannon',      desc: 'Single forward gun.',                     stats: ['1 round per shot', 'Up to 4 rounds in the air'], unlock: null },
   { id: 'twin',    slot: 'gun',  name: 'Twin Cannon', desc: 'Two guns firing a slight spread.',        stats: ['2 rounds per shot', 'Up to 6 rounds in the air'], unlock: 'desert' },
@@ -69,7 +73,7 @@ function load(): Progress {
     if (p.loadout) for (const slot of ['jet', 'gun', 'bomb'] as const) {
       const id = p.loadout[slot];
       const part = PARTS.find(x => x.id === id && x.slot === slot);
-      if (part && (part.unlock === null || base.achieved.includes(part.unlock))) base.loadout[slot] = part.id;
+      if (part && unlockedBy(part.unlock, base.achieved)) base.loadout[slot] = part.id;
     }
   } catch { /* storage unavailable: defaults */ }
   return base;
@@ -81,11 +85,17 @@ function save(): void {
 
 export const progress: Progress = load();
 
+function unlockedBy(u: PartDef['unlock'], achieved: readonly LevelId[]): boolean {
+  if (u === null) return true;
+  if (u.startsWith('ach:')) return isEarned(u.slice(4));
+  return achieved.includes(u as LevelId);
+}
+
 export function partDef(id: PartId): PartDef { return PARTS.find(p => p.id === id)!; }
 
 export function isPartUnlocked(id: PartId): boolean {
   const u = partDef(id).unlock;
-  return u === null || progress.achieved.includes(u);
+  return unlockedBy(u, progress.achieved);
 }
 
 /** Equips a part if it is unlocked. Returns whether it is now equipped. */

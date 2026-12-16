@@ -558,6 +558,8 @@ export interface GunStats {
   flame?: boolean;
   /** t48: shot is a beam drawn along its whole path for a moment (railgun). */
   beam?: boolean;
+  /** t54: freezes enemies it hits for this many seconds (they move and shoot slowly). */
+  freeze?: number;
 }
 
 export const GUN_STATS = {
@@ -576,6 +578,9 @@ export const GUN_STATS = {
   flamer:   { damage: 0.6, fireInterval: 0.05, auto: true, mag: 80, reload: 2.4, bulletSpeed: 560, spread: 0.12, pellets: 1, life: 0.48, burst: 1, pierce: true, splash: 0, flame: true },
   gl:       { damage: 8, fireInterval: 0.65, auto: false, mag: 6,  reload: 2.6, bulletSpeed: 820,  spread: 0,    pellets: 1, life: 2.4, burst: 1, pierce: false, splash: 95, gravity: 900 },
   minigun:  { damage: 1.5, fireInterval: 0.04, auto: true, mag: 200, reload: 3.6, bulletSpeed: 1500, spread: 0.08, pellets: 1, life: 1.0, burst: 1, pierce: false, splash: 0, spinUp: 0.45, carrySpeed: 0.8 },
+  // t54: seasonal reward guns (never in the store).
+  pumpkin:  { damage: 10, fireInterval: 0.8, auto: false, mag: 5, reload: 2.4, bulletSpeed: 760, spread: 0.02, pellets: 1, life: 2.4, burst: 1, pierce: false, splash: 130, gravity: 700 },
+  snowball: { damage: 1, fireInterval: 0.16, auto: true, mag: 40, reload: 1.8, bulletSpeed: 900, spread: 0.06, pellets: 1, life: 1.0, burst: 1, pierce: false, splash: 0, gravity: 500, freeze: 1.6 },
   railgun:  { damage: 16, fireInterval: 1.4, auto: false, mag: 4,  reload: 2.4, bulletSpeed: 6000, spread: 0,    pellets: 1, life: 0.35, burst: 1, pierce: true, splash: 0, beam: true },
 } as const satisfies Record<string, GunStats>;
 

@@ -132,7 +132,7 @@ export function PartsPage({ slot, onBack }: { slot: PartSlot; onBack: () => void
               </div>
               <div style={{ fontSize: 26, fontWeight: 700, color: open ? '#fff' : '#8195a8' }}>{p.name}</div>
               <div style={{ fontSize: 18, color: on ? ACCENT : open ? '#9fb2c3' : '#6f879c' }}>
-                {on ? 'EQUIPPED' : open ? 'Tap to equip' : `Beat ${levelInfo(p.unlock!).name} to unlock`}
+                {on ? 'EQUIPPED' : open ? 'Tap to equip' : p.unlock!.startsWith('ach:') ? 'Seasonal event reward' : `Beat ${levelInfo(p.unlock as LevelId).name} to unlock`}
               </div>
               {!open && <div style={{ position: 'absolute', top: 12, right: 14 }}><LockIcon /></div>}
             </button>
