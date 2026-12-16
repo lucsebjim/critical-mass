@@ -6,6 +6,9 @@ export const JET_SKINS: Partial<Record<PartId, JetPalette>> = {
   falcon: PLAYER_JET,
   chinook: { body: 0x5a6440, dark: 0x3a4228, camo: [], canopy: 0xbfe6ff, marking: 0xffffff, markingCore: 0x1f5ea8, heli: true },
   arctic: { body: 0xe4ebf1, dark: 0x9aa8b6, camo: [0xc3cfdb], canopy: 0x7fd0ff, marking: 0x3a8fe0, markingCore: 0xffffff },
+  viper:  { body: 0x5a6a3a, dark: 0x34401e, camo: [0x2a3218, 0x8a8a4a], canopy: 0xd8f0a0, marking: 0x3a8fe0, markingCore: 0xffffff },
+  ghost:  { body: 0x4a4e56, dark: 0x2a2e34, camo: [0x5e626a, 0x3a3e44], canopy: 0xff9a50, marking: 0x9aa0aa, markingCore: 0x2a2e34 },
+  inferno: { body: 0x1e1a1a, dark: 0x0e0a0a, camo: [0xff5a14, 0xffb030], canopy: 0xffc070, marking: 0xff7a20, markingCore: 0xffe080 },
   ufo:    { body: 0xb8c4d4, dark: 0x4a5668, camo: [], canopy: 0x9adcff, marking: 0x66e0ff, markingCore: 0x1f5ea8, ufo: true },
 };
 

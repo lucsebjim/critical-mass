@@ -155,6 +155,7 @@ don't: history, gotchas and how the owner likes to work. Keep it up to date at t
 - **t48:** six new guns with new optional `GunStats` fields (gravity, silent, spinUp, carrySpeed, flame, beam).
 - **t49:** shield trooper, attack dog, heavy. A sniper enemy was planned but dropped because of the "no enemy snipers" rule.
 - **t50:** landmine, attack drone, airstrike radio. Friendly blasts (`blast` with playerHits 0) never hurt the player.
+- **t51:** three new levels (jungle, ruins, volcano). Adding a level means: `levels.ts`, `biomes.ts`, `troops.ts`, `hangarLocal.ts`, `hudTheme.ts`, `menuTheme.ts`, a medal + part in `progress.ts`, a skin in `loadoutTheme.ts`, and a `Diorama` case.
 
 ## Open ideas
 Each one is its own ticket later. Don't do them unless Lucas asks.

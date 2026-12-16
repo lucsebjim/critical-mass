@@ -42,6 +42,21 @@ export const TROOPS: Record<LevelId, Troops> = {
     blue: kit(0xeef0f4, 0xb8bcc4, null, 0xe8b83c, 'spacesuit', 0xc8ccd4, BLUE_PATCH),
     red:  kit(0x9aa0aa, 0x6a707a, null, 0x3a2a2a, 'spacesuit', 0x7a808a, RED),
   },
+  // t51 Jungle: tiger-stripe and boonies vs. dark olive with helmets.
+  jungle: {
+    blue: kit(0x4e6236, 0x344222, 0x2a3018, 0x4e6236, 'boonie', 0x3a3424, BLUE_PATCH, SKIN[1]),
+    red:  kit(0x5a5a34, 0x3c3c22, 0x7a6a3a, 0x4a4a2c, 'helmet', 0x2e2c1c, RED, SKIN[2]),
+  },
+  // t51 City: urban grey camo vs. dark blue-grey, both helmeted.
+  ruins: {
+    blue: kit(0x6a6c6e, 0x4a4c4e, 0x3a3c3e, 0x5a5c5e, 'helmet', 0x3a3a3a, BLUE_PATCH),
+    red:  kit(0x4a4e58, 0x32363e, 0x6a6e78, 0x3e424a, 'helmet', 0x2a2c30, RED, SKIN[3]),
+  },
+  // t51 Volcano: ash-grey fatigues vs. dark brown, both helmeted.
+  volcano: {
+    blue: kit(0x5e5852, 0x3e3a36, 0x7a7068, 0x4a4642, 'helmet', 0x3a3430, BLUE_PATCH, SKIN[1]),
+    red:  kit(0x4a3a30, 0x2e241e, 0x6a5040, 0x3a2e26, 'helmet', 0x241c18, RED),
+  },
 };
 
 /** A soldier's own look: the side's kit with small personal differences. */

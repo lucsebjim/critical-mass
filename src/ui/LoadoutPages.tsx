@@ -171,7 +171,7 @@ export function AchievementsPage({ onBack }: { onBack: () => void }) {
       <div style={{ fontFamily: MONO, fontSize: 20, color: '#7f97ad', marginBottom: 14 }}>
         {earnedCount}/{ACHIEVEMENTS.length} EARNED · Beat a level to earn its medal
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12, marginBottom: 14, justifyItems: 'center' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 14, justifyItems: 'center' }}>
         {ACHIEVEMENTS.map(a => {
           const earned = progress.achieved.includes(a.level);
           const on = active === a.level;
@@ -237,7 +237,7 @@ const RIM_LAYERS = [-7, -5.5, -4, -2.5, -1, 0.5, 2, 3.5, 5, 6.5];
 const COIN_CSS = `
 .cm-card { transition: transform 120ms, box-shadow 120ms, border-color 120ms; }
 .cm-card:hover, .cm-card:focus-visible { transform: translateY(-4px); }
-.cm-coin { position: relative; width: 196px; height: 196px; perspective: 900px; outline-offset: 6px; border-radius: 50%; }
+.cm-coin { position: relative; width: 150px; height: 150px; perspective: 900px; outline-offset: 6px; border-radius: 50%; }
 .cm-coin-body { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(0deg); }
 .cm-coin.spin .cm-coin-body { animation: cm-spin 2.4s linear infinite; }
 @keyframes cm-spin { from { transform: rotateX(8deg) rotateY(0deg); } to { transform: rotateX(8deg) rotateY(360deg); } }
@@ -343,6 +343,43 @@ function Diorama({ level }: { level: LevelId }) {
         <ellipse cx="26" cy="82" rx="10" ry="3" fill="#4e5157" /><ellipse cx="70" cy="86" rx="7" ry="2.2" fill="#4e5157" />
         <rect x="40" y="64" width="16" height="8" rx="2" fill="#9aa0a8" /><path d="M42 64 a6 6 0 0 1 12 0z" fill="#b8bec6" />
         {jet(36, 44, 0.55, JET_SKINS.ufo ?? PLAYER_JET)}
+      </>;
+      break;
+    case 'jungle':
+      scene = <>
+        <rect width="100" height="100" fill={sky} />
+        <polygon points="58,70 64,54 76,54 82,70" fill="#5a6a4a" /><polygon points="62,54 66,44 74,44 78,54" fill="#6a7a5a" /><rect x="67" y="38" width="6" height="6" fill="#7a8a6a" />
+        {[8, 22, 36, 90].map((x, i) => <g key={x}>
+          <rect x={x - 1.5} y={40 + i % 2 * 6} width="3" height="40" fill="#3a2a1a" />
+          <ellipse cx={x} cy={40 + i % 2 * 6} rx="11" ry="8" fill="#1f5a24" /><ellipse cx={x + 4} cy={46 + i % 2 * 6} rx="7" ry="5" fill="#2e7a30" />
+        </g>)}
+        <path d="M30 20 Q34 34 30 46 M44 18 Q40 30 46 42" stroke="#2a5a22" strokeWidth="1.5" fill="none" />
+        <rect y="74" width="100" height="26" fill={ground} />
+        {jet(52, 30, 0.55, JET_SKINS.viper ?? PLAYER_JET)}
+      </>;
+      break;
+    case 'ruins':
+      scene = <>
+        <rect width="100" height="100" fill={sky} />
+        <circle cx="26" cy="46" r="10" fill="#ffb070" opacity="0.8" />
+        <polygon points="0,70 0,40 10,40 10,34 16,34 16,46 26,46 26,30 34,30 36,40 44,38 44,52 56,52 56,26 62,24 64,32 70,32 70,48 82,48 84,36 92,36 92,44 100,44 100,70" fill="#2e2428" />
+        {[[4, 46], [20, 52], [30, 36], [60, 34], [74, 54], [96, 50]].map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="2" height="2" fill="#ffb060" opacity="0.8" />)}
+        <path d="M62 24 Q70 10 60 2" stroke="#5a4a4e" strokeWidth="5" fill="none" opacity="0.6" />
+        <rect y="70" width="100" height="30" fill={ground} />
+        {jet(40, 60, 0.55, JET_SKINS.ghost ?? PLAYER_JET)}
+      </>;
+      break;
+    case 'volcano':
+      scene = <>
+        <rect width="100" height="100" fill={sky} />
+        <polygon points="20,72 46,26 56,26 84,72" fill="#1e1210" />
+        <polygon points="46,26 56,26 54,32 48,32" fill="#ff6a20" />
+        <path d="M50 30 Q48 44 42 54 Q40 62 34 72" stroke="#ff7a20" strokeWidth="2.5" fill="none" />
+        <ellipse cx="54" cy="16" rx="12" ry="8" fill="#3a2a28" opacity="0.9" /><ellipse cx="62" cy="8" rx="10" ry="6" fill="#4a3634" opacity="0.8" />
+        {[[40, 18], [60, 22], [52, 10]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.2" fill="#ffb040" />)}
+        <rect y="72" width="100" height="28" fill={ground} />
+        <ellipse cx="70" cy="84" rx="14" ry="3" fill="#ff5a14" />
+        {jet(30, 46, 0.55, JET_SKINS.inferno ?? PLAYER_JET)}
       </>;
       break;
   }

@@ -129,6 +129,7 @@ export class Backdrop {
     const LGAP = 760;
     for (let n = Math.floor(hillOff / LGAP) - 1; n <= Math.floor((hillOff + W) / LGAP) + 1; n++) {
       if (hash01(n * 1.37 + s + 9) > 0.7) continue;
+      if (b.atmos.landmark === 'volcano' && ((n % 3) + 3) % 3 !== 0) continue; // t51: one volcano at a time
       const sx = n * LGAP + 340 + hash01(n * 2.9 + s) * 200 - hillOff;
       this.drawLandmark(m, sx, hillY(sx) + 6, n, time);
     }
@@ -287,6 +288,68 @@ export class Backdrop {
         if (blink) { m.fillStyle(beacon, 1); m.fillCircle(x + 46, base - 80, 2.5); }
         break;
       }
+      case 'temple': {
+        // t51: overgrown stepped temple with a shrine on top and vines.
+        const col = b.far.color, dark = b.forest.dark;
+        for (let k = 0; k < 4; k++) {
+          const w = 150 - k * 30, h = 18;
+          m.fillStyle(k % 2 ? col : mix(col, dark, 0.25), 1); m.fillRect(x - w / 2, base - (k + 1) * h, w, h + 1);
+        }
+        m.fillStyle(mix(col, dark, 0.15), 1); m.fillRect(x - 16, base - 96, 32, 24);
+        m.fillStyle(dark, 1); m.fillRect(x - 6, base - 90, 12, 18);
+        m.fillStyle(mix(col, dark, 0.4), 1); m.fillRect(x - 10, base - 72, 20, 72);
+        m.lineStyle(1, mix(col, 0xffffff, 0.15), 0.7);
+        for (let y = 6; y < 72; y += 6) m.lineBetween(x - 10, base - y, x + 10, base - y);
+        m.fillStyle(b.forest.light, 0.9);
+        m.fillEllipse(x - 60, base - 20, 40, 16); m.fillEllipse(x + 50, base - 40, 30, 12); m.fillEllipse(x - 20, base - 70, 26, 10);
+        m.lineStyle(2, b.forest.light, 0.8); m.lineBetween(x + 30, base - 72, x + 34, base - 40); m.lineBetween(x - 34, base - 54, x - 30, base - 24);
+        if (blink) { m.fillStyle(beacon, 0.35); m.fillCircle(x, base - 82, 6); m.fillStyle(beacon, 1); m.fillCircle(x, base - 82, 1.8); }
+        break;
+      }
+      case 'crane': {
+        // t51: a construction crane left standing over a gutted tower block, warning light on the jib.
+        const h = 150 + hash01(n * 4.4) * 30;
+        m.fillStyle(sil, 1); m.fillRect(x + 20, base - 90, 60, 90);
+        m.fillStyle(b.sky.bottom, 0.5);
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) if (hash01(n * 7 + r * 3 + c) > 0.35) m.fillRect(x + 26 + c * 18, base - 82 + r * 20, 10, 12);
+        m.fillStyle(b.sky.bottom, 1); m.fillTriangle(x + 60, base - 90, x + 80, base - 90, x + 80, base - 60);
+        m.lineStyle(2, sil, 1);
+        m.lineBetween(x - 6, base, x - 6, base - h); m.lineBetween(x + 6, base, x + 6, base - h);
+        for (let y = 10; y < h; y += 14) { m.lineBetween(x - 6, base - y, x + 6, base - y - 14); }
+        m.lineBetween(x - 50, base - h, x + 120, base - h); m.lineBetween(x - 50, base - h + 8, x + 120, base - h + 4);
+        m.lineBetween(x, base - h - 20, x + 120, base - h); m.lineBetween(x, base - h - 20, x - 50, base - h);
+        m.fillStyle(sil, 1); m.fillRect(x - 54, base - h, 16, 14);
+        const sw = Math.sin(time * 0.0012 + n) * 6;
+        m.lineStyle(1, sil, 0.9); m.lineBetween(x + 90, base - h + 4, x + 90 + sw, base - h + 60);
+        m.fillStyle(sil, 1); m.fillRect(x + 84 + sw, base - h + 60, 12, 8);
+        if (blink) { m.fillStyle(beacon, 0.4); m.fillCircle(x + 120, base - h, 6); m.fillStyle(beacon, 1); m.fillCircle(x + 120, base - h, 2); }
+        break;
+      }
+      case 'volcano': {
+        // t51: the volcano: dark cone, glowing crater, lava streams and a billowing ash plume.
+        const w = 300, h = 170, col = b.mid.color;
+        m.fillStyle(b.atmos.beacon, 0.12); m.fillEllipse(x, base - h, 140, 70);
+        m.fillStyle(col, 1);
+        m.fillPoints(pts([{ x: x - w / 2, y: base + 6 }, { x: x - 30, y: base - h }, { x: x + 26, y: base - h }, { x: x + w / 2, y: base + 6 }]), true);
+        m.fillStyle(0x000000, 0.25);
+        m.fillPoints(pts([{ x: x + 26, y: base - h }, { x: x + w / 2, y: base + 6 }, { x: x + 40, y: base + 6 }]), true);
+        m.fillStyle(0xff6a20, 1); m.fillRect(x - 30, base - h - 2, 56, 5);
+        m.fillStyle(0xffd040, 0.9); m.fillRect(x - 18, base - h - 1, 30, 2);
+        const flow = (x0: number, dx: number, k: number): void => {
+          m.lineStyle(3, 0xff5a14, 0.9);
+          m.beginPath(); m.moveTo(x0, base - h + 2);
+          for (let i = 1; i <= 8; i++) m.lineTo(x0 + dx * i / 8 + Math.sin(i * 1.3 + k) * 5, base - h + (h * 0.9) * i / 8);
+          m.strokePath();
+        };
+        flow(x - 10, -60, n); flow(x + 12, 70, n + 2);
+        for (let i = 0; i < 9; i++) {
+          const ph = ((time * 0.00008 + i / 9) % 1), r = 14 + ph * 46;
+          m.fillStyle(mix(0x3a2a28, b.sky.top, ph * 0.6), 0.75 * (1 - ph * 0.6));
+          m.fillCircle(x + Math.sin(i * 2.1) * 10 * ph + ph * 60, base - h - 10 - ph * 180, r);
+        }
+        if (blink) { m.fillStyle(0xffb040, 0.9); m.fillCircle(x + (hash01(n + Math.floor(time / 500)) - 0.5) * 40, base - h - 14, 2); }
+        break;
+      }
       case 'dish': {
         // Lunar antenna dish on a tripod.
         m.lineStyle(2, sil, 1);
@@ -352,6 +415,26 @@ export class Backdrop {
         }
         break;
       }
+      case 'ash':
+        // t51: grey flakes drifting down slowly, sideways.
+        for (let i = 0; i < 70; i++) {
+          const r = 0.8 + hash01(i * 3.3) * 1.8;
+          const x = wrap(hash01(i * 1.9) * W - cameraX * 0.4 - t * 25 + Math.sin(t * 0.9 + i) * 18, W);
+          const y = wrap(hash01(i * 4.7) * H + t * (18 + r * 10), H);
+          m.fillStyle(c, 0.35 + r * 0.15); m.fillRect(x, y, r * 1.6, r);
+        }
+        break;
+      case 'embers':
+        // t51: glowing sparks rising and flickering out.
+        for (let i = 0; i < 55; i++) {
+          const life = 4 + hash01(i * 2.2) * 3, ph = ((t + hash01(i) * life) % life) / life;
+          const x = wrap(hash01(i * 1.7) * W - cameraX * 0.5 + Math.sin(t * 1.7 + i) * 16 + ph * 40, W);
+          const y = 700 - ph * (520 + hash01(i * 5.1) * 160);
+          const a = Math.sin(ph * Math.PI) * (0.6 + 0.4 * Math.sin(t * 9 + i));
+          m.fillStyle(c, a * 0.3); m.fillCircle(x, y, 4);
+          m.fillStyle(0xffe080, a); m.fillCircle(x, y, 1.4);
+        }
+        break;
       case 'none':
         break;
     }
@@ -363,6 +446,14 @@ export class Backdrop {
       m.fillStyle(this.biome.mid.color, 0.6); m.fillEllipse(sx, y - 3, w * 0.75, 22);
       m.fillStyle(p.color, 1);                m.fillEllipse(sx, y, w * 0.65, 16);
       m.lineStyle(2, p.shine, 0.6);           m.strokeEllipse(sx, y - 2, w * 0.72, 20);
+      return;
+    }
+    if (p.kind === 'lava') {
+      // t51: lava pool with a glow and a crusted rim.
+      m.fillStyle(p.color, 0.18); m.fillEllipse(sx, y - 6, w * 1.2, 46);
+      m.fillStyle(0x1a0e0c, 1); m.fillEllipse(sx, y + 1, w * 1.02, 24);
+      m.fillStyle(p.color, 1); m.fillEllipse(sx, y, w * 0.92, 18);
+      m.fillStyle(p.shine, 0.85); m.fillEllipse(sx - w * 0.15, y - 1, w * 0.4, 6); m.fillEllipse(sx + w * 0.22, y + 2, w * 0.2, 4);
       return;
     }
     const pw = p.kind === 'oasis' ? w * 0.6 : w;
@@ -395,6 +486,9 @@ export class Backdrop {
       if (f.kind === 'cactus') { const h = (22 + r * 22) * k; m.fillRect(sx - 2.5 * k, base - h, 5 * k, h); return; }
       if (f.kind === 'rocks') { const w = (10 + r * 18) * k; m.fillEllipse(sx, base - w * 0.25, w, w * 0.6); return; }
       if (f.kind === 'swamp') { const h = (34 + r * 26) * k; m.fillRect(sx - 1.5, base - h, 3, h); m.fillEllipse(sx, base - h, 32 * k, 14 * k); return; }
+      if (f.kind === 'jungle') { const h = (40 + r * 34) * k; m.fillRect(sx - 1.5, base - h, 3, h); m.fillEllipse(sx, base - h, 40 * k, 22 * k); m.fillEllipse(sx - 10 * k, base - h + 8 * k, 26 * k, 16 * k); return; }
+      if (f.kind === 'ruins') { const h = (18 + r * 34) * k, w = (14 + r * 20) * k; m.fillRect(sx - w / 2, base - h, w, h); return; }
+      if (f.kind === 'charred') { const h = (30 + r * 26) * k; m.lineStyle(2, col, alpha); m.lineBetween(sx, base, sx, base - h); m.lineBetween(sx, base - h * 0.6, sx + 10 * k, base - h * 0.85); return; }
       const h = (26 + r * 30) * k, w = h * 0.42;
       m.fillTriangle(sx - w, base, sx + w, base, sx, base - h);
       if (f.kind === 'snowpine') { m.fillStyle(f.accent, alpha * 0.8); m.fillTriangle(sx - w * 0.35, base - h * 0.7, sx + w * 0.35, base - h * 0.7, sx, base - h); }
@@ -436,6 +530,58 @@ export class Backdrop {
         m.fillRect(sx + 3, base - h * 0.5, 9, 4);
         break;
       }
+      case 'jungle': {
+        // t51: tall rainforest trees with layered canopies, palms and hanging lianas.
+        if (hash01(n * 8.3 + s) < 0.3) {
+          const h = 46 + r * 26, lean = (hash01(n * 6.1) - 0.5) * 18;
+          m.lineStyle(3, f.accent, 1); m.lineBetween(sx, base, sx + lean, base - h);
+          m.fillStyle(col, 1);
+          for (const a of [-2.8, -2.2, -1.6, -1.0, -0.4]) {
+            const ex = sx + lean + Math.cos(a) * 26, ey = base - h + Math.sin(a) * 10 + 12;
+            m.fillTriangle(sx + lean, base - h, ex, ey, sx + lean + Math.cos(a) * 14, base - h - 3);
+          }
+          break;
+        }
+        const h = 50 + r * 40, w = 30 + r * 20;
+        m.lineStyle(4, f.accent, 1); m.lineBetween(sx, base, sx + 2, base - h + 8);
+        m.fillStyle(f.dark, 1); m.fillEllipse(sx, base - h + 12, w * 1.3, 26);
+        m.fillStyle(col, 1); m.fillEllipse(sx - w * 0.3, base - h + 4, w, 22); m.fillEllipse(sx + w * 0.35, base - h + 8, w * 0.9, 20);
+        m.fillStyle(f.light, 0.7); m.fillEllipse(sx - w * 0.1, base - h - 4, w * 0.8, 16);
+        m.lineStyle(1.5, f.dark, 0.9);
+        for (let k = -1; k <= 1; k++) m.lineBetween(sx + k * w * 0.35, base - h + 16, sx + k * w * 0.35 + 3, base - h + 30 + hash01(n + k) * 22);
+        break;
+      }
+      case 'ruins': {
+        // t51: broken walls with empty windows, snapped lamp posts and rubble heaps.
+        const kind = hash01(n * 5.7 + s);
+        if (kind < 0.5) {
+          const w = 22 + r * 26, h = 24 + r * 36;
+          m.fillStyle(col, 1);
+          m.fillPoints(pts([{ x: sx - w / 2, y: base }, { x: sx - w / 2, y: base - h }, { x: sx - w * 0.1, y: base - h * 0.75 }, { x: sx + w * 0.15, y: base - h * 0.9 }, { x: sx + w / 2, y: base - h * 0.45 }, { x: sx + w / 2, y: base }]), true);
+          m.fillStyle(f.floor, 1); m.fillRect(sx - w * 0.3, base - h * 0.6, 5, 7); m.fillRect(sx + w * 0.05, base - h * 0.45, 5, 7);
+          m.lineStyle(1, f.accent, 0.9); m.lineBetween(sx + w * 0.15, base - h * 0.9, sx + w * 0.22, base - h - 6);
+        } else if (kind < 0.7) {
+          const h = 40 + r * 14;
+          m.lineStyle(2, col, 1); m.lineBetween(sx, base, sx + 2, base - h); m.lineBetween(sx + 2, base - h, sx + 12, base - h + 6);
+          m.fillStyle(f.accent, 0.8); m.fillRect(sx + 10, base - h + 6, 4, 3);
+        } else {
+          const w = 20 + r * 24;
+          m.fillStyle(col, 1); m.fillTriangle(sx - w / 2, base, sx + w / 2, base, sx + (r - 0.5) * 8, base - w * 0.45);
+          m.fillStyle(f.light, 1); m.fillRect(sx - 3, base - w * 0.3, 7, 4);
+        }
+        break;
+      }
+      case 'charred': {
+        // t51: burnt dead trees with a few glowing ember spots.
+        const h = 34 + r * 30, lean = (hash01(n * 6.1) - 0.5) * 8;
+        m.lineStyle(3.5, col, 1); m.lineBetween(sx, base, sx + lean, base - h);
+        m.lineStyle(2, col, 1);
+        m.lineBetween(sx + lean * 0.6, base - h * 0.6, sx + lean - 14, base - h * 0.85);
+        m.lineBetween(sx + lean * 0.8, base - h * 0.75, sx + lean + 12, base - h * 0.95);
+        m.lineBetween(sx + lean - 8, base - h * 0.76, sx + lean - 13, base - h * 0.62);
+        if (r > 0.6) { m.fillStyle(f.accent, 0.9); m.fillCircle(sx + lean * 0.5, base - h * 0.4, 1.6); }
+        break;
+      }
       case 'rocks': {
         const w = 10 + r * 18;
         m.fillStyle(col, 1); m.fillEllipse(sx, base - w * 0.25, w, w * 0.6);
@@ -454,6 +600,14 @@ export class Backdrop {
     const off = cam + this.seed * 211;
     const ridgeY = (sx: number): number => {
       const wx = sx + off;
+      if (layer.style === 'skyline') {
+        // t51: ruined city blocks: flat roofs at random heights, some snapped off at an angle.
+        const cw = gap * 0.22, n = Math.floor(wx / cw), f = (wx - n * cw) / cw;
+        const h = 0.25 + hash01(n * 3.7 + seed) * 0.75, broken = hash01(n * 9.1 + seed);
+        let top = hash01(n * 5.3 + seed) < 0.12 ? 0.08 : h;
+        if (broken < 0.35) top *= 1 - f * 0.45; else if (broken > 0.8 && f > 0.6) top *= 0.7;
+        return baseY + 30 - top * amp;
+      }
       if (layer.style === 'dunes') {
         return baseY + 40 - (Math.sin(wx * 0.004 + seed) * 0.5 + 0.5) * amp * 0.55
           - Math.sin(wx * 0.0093 + seed * 2) * amp * 0.15;
@@ -508,6 +662,20 @@ export class Backdrop {
         edge.push({ x: cx + halfW * 0.12, y: baseY + 60 });
         g.fillPoints(pts(edge), true);
       }
+    }
+    if (layer.style === 'skyline') {
+      // Lit and burning windows on the ruins (cap colour = window glow).
+      if (layer.cap === null) return;
+      const cw = gap * 0.22;
+      for (let n = Math.floor(off / cw) - 1; n <= Math.floor((off + W) / cw) + 1; n++) {
+        const x0 = n * cw - off, top = ridgeY(x0 + cw * 0.15);
+        for (let k = 0; k < 6; k++) {
+          const wx = x0 + 4 + (k % 3) * (cw / 3), wy = top + 10 + Math.floor(k / 3) * 16;
+          if (wy > baseY + 20 || hash01(n * 13 + k + seed) > 0.18) continue;
+          g.fillStyle(layer.cap, 0.55 + hash01(n + k) * 0.4); g.fillRect(wx, wy, 3, 4);
+        }
+      }
+      return;
     }
     if (layer.cap === null) return;
 

@@ -76,6 +76,30 @@ const THEMES: Record<LevelId, Theme> = {
     texture: 'repeating-linear-gradient(0deg, rgba(110,245,255,0.06) 0 1px, transparent 1px 3px)',
     shadow: '0 0 16px rgba(90,240,255,0.18), 0 6px 18px rgba(0,0,0,0.5)', radius: 3,
   },
+  // t51 Jungle: deep leaf-green glass, bright green accent, leaf-vein texture.
+  jungle: {
+    top: 'rgba(12,36,18,0.88)', bottom: 'rgba(6,22,10,0.8)',
+    border: 'rgba(120,220,130,0.3)', bracket: 'rgba(140,235,150,0.8)',
+    accent: '#7ee08a', accentGlow: 'rgba(110,224,130,0.45)', label: 'rgba(180,225,180,0.8)',
+    texture: 'repeating-linear-gradient(60deg, rgba(140,230,150,0.05) 0 1px, transparent 1px 7px)',
+    shadow: '0 6px 18px rgba(0,16,4,0.45)', radius: 12,
+  },
+  // t51 City: concrete grey with an amber warning accent and hazard stripes along the top.
+  ruins: {
+    top: 'rgba(34,30,32,0.9)', bottom: 'rgba(20,18,20,0.82)',
+    border: 'rgba(220,160,120,0.3)', bracket: 'rgba(255,170,100,0.8)',
+    accent: '#ffa860', accentGlow: 'rgba(255,150,80,0.45)', label: 'rgba(225,205,190,0.78)',
+    texture: 'repeating-linear-gradient(135deg, rgba(255,170,90,0.18) 0 6px, rgba(20,16,18,0.18) 6px 12px) top / 100% 3px no-repeat',
+    shadow: '0 6px 18px rgba(0,0,0,0.5)', radius: 2,
+  },
+  // t51 Volcano: black glass with a molten orange rim glow.
+  volcano: {
+    top: 'rgba(30,10,8,0.9)', bottom: 'rgba(14,4,2,0.84)',
+    border: 'rgba(255,110,50,0.38)', bracket: 'rgba(255,130,50,0.9)',
+    accent: '#ff7a30', accentGlow: 'rgba(255,100,30,0.55)', label: 'rgba(240,190,160,0.8)',
+    texture: 'linear-gradient(0deg, rgba(255,90,20,0.14), rgba(255,90,20,0) 45%)',
+    shadow: '0 0 14px rgba(255,90,20,0.2), 0 6px 18px rgba(0,0,0,0.5)', radius: 5,
+  },
 };
 
 /** CSS custom properties for the HUD wrapper of the given level. */

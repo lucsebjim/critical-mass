@@ -369,7 +369,7 @@ export class GroundAssaultScene extends Phaser.Scene {
       { offset: () => 0, floorY: () => H }, { fill: this.biome.ground.fill, edge: this.biome.ground.surface },
     );
     // t47: searchlights at night, birds by day, horizon behind the hills.
-    { const moon = missionState.level === 'moon', night = this.biome.body.kind === 'moon' || moon;
+    { const moon = missionState.level === 'moon', night = this.biome.body.kind === 'moon' || moon || missionState.level === 'volcano';
       this.skyBattle.setAmbience({ night: night && !moon, birds: !night, horizonY: 430 }); }
     this.worldGfx  = this.add.graphics().setDepth(1);
     // t44: inside people → front walls → outside people (they pass in front of buildings) → cover.

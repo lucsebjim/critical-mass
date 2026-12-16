@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { progress, equip, equipped, isPartUnlocked, earnLevelAchievement, resetProgress, ACHIEVEMENTS, PARTS } from '../src/state/progress';
+import { LEVELS } from '../src/state/levels';
 
 describe('progress', () => {
   beforeEach(() => resetProgress());
@@ -11,7 +12,7 @@ describe('progress', () => {
   });
 
   it('has one achievement per level, each unlocking a real part', () => {
-    expect(ACHIEVEMENTS).toHaveLength(5);
+    expect(ACHIEVEMENTS).toHaveLength(LEVELS.length);
     for (const a of ACHIEVEMENTS) expect(PARTS.some(p => p.id === a.unlocks && p.unlock === a.level)).toBe(true);
   });
 

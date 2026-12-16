@@ -312,6 +312,7 @@ tests/           # Vitest unit tests
 | t48 | Six new guns | Built |
 | t49 | New enemies: shield trooper, attack dog, heavy | Built |
 | t50 | Gadgets: landmine, attack drone, airstrike radio | Built |
+| t51 | Three new maps: Green Hell, Dead City, Ash Peak | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -730,3 +731,16 @@ New side tools in the Inventory (`TOOLS` in `soldierKit.ts`, counts in `KIT.tool
   and fires 1-damage shots every 0.45 s for 14 s, then flies off. Green light, red in its last 3 s.
 - **Airstrike radio** (1): a red smoke marker thrown like smoke. Outdoors, after 2.4 s a friendly jet
   passes and drops 4 bombs across the spot (no damage to the player). Indoors it fizzles.
+
+## t51 — Three new maps
+Same rules as every level (levels are skins). New `LevelId`s `jungle`, `ruins`, `volcano`, with entries in
+`biomes.ts`, `troops.ts`, `hangarLocal.ts`, `hudTheme.ts`, `menuTheme.ts` (colours, button decorations
+and hover effects) and a medal diorama.
+- **Green Hell** (jungle): rainforest trees and palms (`jungle` trees), stepped temple landmark, rain, mist.
+  Medal "Canopy Hunter" unlocks the Viper jet skin.
+- **Dead City** (ruins): ruined skyline ridges with lit windows (`skyline`), broken walls and lamp posts
+  (`ruins` trees), crane landmark, falling ash, dusk sky. Medal "Street Sweeper" unlocks the Ghost skin.
+- **Ash Peak** (volcano): dark peaks with lava caps, lava pools, charred trees, a volcano landmark with
+  lava streams and an ash plume (one at a time), rising embers, night searchlights. Medal "Firewalker"
+  unlocks the Inferno skin.
+Medal grid is now 4 × 2.

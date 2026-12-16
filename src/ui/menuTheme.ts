@@ -39,6 +39,22 @@ const THEMES: Record<LevelId, MenuTheme> = {
     btnBg: 'rgba(4,8,14,0.9)', btnBorder: 'rgba(90,240,255,0.42)',
     panelBg: 'rgba(2,5,10,0.88)', panelBorder: 'rgba(90,240,255,0.32)',
   },
+  // t51
+  jungle: {
+    accent: '#7ee08a', glow: 'rgba(110,224,130,0.42)', ink: '#06180a',
+    btnBg: 'rgba(10,30,16,0.88)', btnBorder: 'rgba(120,220,130,0.42)',
+    panelBg: 'rgba(6,22,10,0.86)', panelBorder: 'rgba(120,220,130,0.3)',
+  },
+  ruins: {
+    accent: '#ffa860', glow: 'rgba(255,150,80,0.4)', ink: '#1e0e06',
+    btnBg: 'rgba(30,24,28,0.9)', btnBorder: 'rgba(220,160,120,0.4)',
+    panelBg: 'rgba(20,16,18,0.88)', panelBorder: 'rgba(220,160,120,0.3)',
+  },
+  volcano: {
+    accent: '#ff7a30', glow: 'rgba(255,100,30,0.5)', ink: '#1e0602',
+    btnBg: 'rgba(28,10,8,0.9)', btnBorder: 'rgba(255,110,50,0.48)',
+    panelBg: 'rgba(18,6,4,0.88)', panelBorder: 'rgba(255,110,50,0.34)',
+  },
 };
 
 export function menuVars(level: LevelId): CSSProperties {
@@ -68,6 +84,13 @@ const VINE_HANG = svg(`width='160' height='40' viewBox='0 0 160 40'><path d='M0 
 const DUNE = svg(`width='220' height='18' viewBox='0 0 220 18'><path d='M0 18 V12 Q30 4 62 10 Q96 15 128 7 Q164 0 196 9 Q210 12 220 10 V18 Z' fill='#d9a464'/><path d='M0 12 Q30 4 62 10 Q96 15 128 7 Q164 0 196 9' stroke='#f2c88c' stroke-width='1.5' fill='none'/>`);
 const CACTUS = svg(`width='26' height='40' viewBox='0 0 26 40'><path d='M10 40 V8 Q13 2 16 8 V40 Z M10 24 H5 V14 Q7 10 9 14 V20 H10 Z M16 20 H21 V10 Q19 6 17 10 V16 H16 Z' fill='#4e8a46' stroke='#2f5c2b' stroke-width='1'/>`);
 const DRIPS = svg(`width='90' height='40' viewBox='0 0 90 40'><g fill='#a9d4ff'><path d='M14 0 Q17 7 14 9 Q11 7 14 0Z'/><path d='M52 0 Q56 9 52 11 Q48 9 52 0Z'/><path d='M76 0 Q78 5 76 7 Q74 5 76 0Z'/></g>`);
+// t51
+const LEAF = svg(`width='46' height='40' viewBox='0 0 46 40'><path d='M2 38 C6 18 22 4 44 2 C40 22 26 34 2 38 Z' fill='#3f8a3a' stroke='#2a5e26' stroke-width='1'/><path d='M2 38 C14 26 26 16 40 6' stroke='#8fd07a' stroke-width='1.4' fill='none'/><path d='M12 28 L10 20 M20 22 L18 13 M28 16 L27 8 M14 30 L22 30 M22 24 L30 23 M30 17 L37 15' stroke='#6ab25a' stroke-width='1' fill='none'/>`);
+const LIANA = svg(`width='150' height='44' viewBox='0 0 150 44'><path d='M0 3 Q38 14 75 4 T150 3' stroke='#5a3a22' stroke-width='3' fill='none'/><path d='M44 9 C40 20 50 28 44 42' stroke='#3a6a2a' stroke-width='2' fill='none'/><path d='M104 7 C110 16 98 24 104 36' stroke='#3a6a2a' stroke-width='2' fill='none'/><g fill='#4f9a40'><ellipse cx='38' cy='20' rx='6' ry='3' transform='rotate(-30 38 20)'/><ellipse cx='50' cy='31' rx='6' ry='3' transform='rotate(30 50 31)'/><ellipse cx='110' cy='18' rx='6' ry='3' transform='rotate(30 110 18)'/><ellipse cx='20' cy='9' rx='7' ry='3' transform='rotate(10 20 9)'/><ellipse cx='130' cy='8' rx='7' ry='3' transform='rotate(-10 130 8)'/></g><circle cx='44' cy='42' r='2.4' fill='#ff5a5a'/><circle cx='104' cy='36' r='2' fill='#ffd040'/>`);
+const RUBBLE = svg(`width='200' height='22' viewBox='0 0 200 22'><path d='M0 22 L4 14 L16 12 L22 6 L34 9 L40 15 L54 13 L60 4 L76 7 L82 14 L98 12 L104 8 L120 10 L128 3 L142 8 L150 15 L166 12 L172 6 L188 9 L200 14 V22 Z' fill='#6a6266' stroke='#3a3436' stroke-width='1'/><path d='M22 6 L30 18 M60 4 L66 16 M128 3 L134 14 M172 6 L176 16' stroke='#3a3436' stroke-width='1'/><path d='M88 12 L92 -2 M94 13 L100 0' stroke='#8a5a3a' stroke-width='1.6'/>`);
+const CRACKS = svg(`width='120' height='40' viewBox='0 0 120 40'><path d='M6 0 L12 10 L8 18 L16 30 M60 0 L56 8 L64 16 L58 26 M104 0 L110 12 L106 20' stroke='#ffb070' stroke-width='1.3' fill='none' opacity='0.9'/>`);
+const LAVA_DRIP = svg(`width='100' height='36' viewBox='0 0 100 36'><defs><linearGradient id='l' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#ffe060'/><stop offset='0.4' stop-color='#ff7a20'/><stop offset='1' stop-color='#c02a0a'/></linearGradient></defs><path d='M0 0 H100 V3 L94 3 Q92 14 89 3 L72 3 Q70 26 64 30 Q60 26 60 3 L38 3 Q35 12 33 3 L18 3 Q16 22 12 24 Q8 22 8 3 L0 3 Z' fill='url(#l)'/>`);
+const CRUST = svg(`width='140' height='14' viewBox='0 0 140 14'><path d='M0 14 V8 L10 4 L22 7 L30 2 L44 6 L58 3 L70 7 L84 2 L96 6 L110 3 L124 7 L140 4 V14 Z' fill='#2a1a16' stroke='#ff6a20' stroke-width='0.8'/><path d='M30 4 L34 12 M84 4 L88 12' stroke='#ff8a30' stroke-width='1'/>`);
 const ANTENNA = svg(`width='30' height='36' viewBox='0 0 30 36'><path d='M15 36 V12 M8 20 L15 12 L22 20' stroke='#89e9f5' stroke-width='2' fill='none'/><circle cx='15' cy='8' r='4' fill='#6ff4ff'/>`);
 
 // Shared layer rules, then one block per level. `.cm-fx` is the effect layer inside each themed
@@ -143,6 +166,99 @@ export const MENU_CSS = `
 @keyframes cm-blink { 0%, 60% { filter: none; } 61%, 100% { filter: brightness(0.4); } }
 @keyframes cm-ring { from { opacity: 0.4; } to { opacity: 1; } }
 
+/* t51 Green Hell: big leaves at the corners, a liana with fruit hanging under, swaying. */
+[data-menu="jungle"] .cm-deco { background: ${LEAF} no-repeat left -6px top -4px / 40px 34px; }
+[data-menu="jungle"] .cm-deco::after { left: auto; right: -2px; top: auto; bottom: 18px; width: 40px; height: 34px; background: ${LEAF} no-repeat; transform: scaleX(-1) rotate(10deg); transform-origin: bottom right; transition: transform 500ms cubic-bezier(.3,1.6,.6,1); }
+[data-menu="jungle"] .cm-deco::before { bottom: 0; height: 44px; background: ${LIANA} repeat-x; background-size: 150px 44px; transform-origin: top; transform: scaleY(0.6); transition: transform 500ms; }
+[data-menu="jungle"] .cm-btn:hover > .cm-deco::before, [data-menu="jungle"] .cm-btn:focus-visible > .cm-deco::before { transform: scaleY(1); animation: cm-sway 2.2s ease-in-out infinite alternate; }
+[data-menu="jungle"] .cm-btn:hover > .cm-deco::after, [data-menu="jungle"] .cm-btn:focus-visible > .cm-deco::after { transform: scaleX(-1) rotate(-12deg) scale(1.15); }
+
+/* t51 Dead City: a rubble heap with rebar along the bottom; glowing cracks spread on hover. */
+[data-menu="ruins"] .cm-deco::before { bottom: 20px; height: 22px; background: ${RUBBLE} repeat-x; background-size: 200px 22px; transform-origin: bottom; transform: scaleY(0.7); transition: transform 400ms; }
+[data-menu="ruins"] .cm-deco::after { top: 12px; height: 40px; background: ${CRACKS} repeat-x; background-size: 120px 40px; opacity: 0; transition: opacity 300ms; }
+[data-menu="ruins"] .cm-btn:hover > .cm-deco::before, [data-menu="ruins"] .cm-btn:focus-visible > .cm-deco::before { transform: scaleY(1); animation: cm-rumble 0.25s steps(2) 3; }
+[data-menu="ruins"] .cm-btn:hover > .cm-deco::after, [data-menu="ruins"] .cm-btn:focus-visible > .cm-deco::after { opacity: 0.85; animation: cm-flicker 1.6s steps(1) infinite; }
+@keyframes cm-rumble { 0% { transform: translateX(-1px) scaleY(1); } 50% { transform: translateX(1px) scaleY(1); } }
+@keyframes cm-flicker { 0%, 40%, 44%, 100% { opacity: 0.85; } 42% { opacity: 0.3; } }
+
+/* t51 Ash Peak: a cracked rock crust on top and lava dripping off the bottom, glowing. */
+[data-menu="volcano"] .cm-deco::after { top: 4px; height: 14px; background: ${CRUST} repeat-x; background-size: 140px 14px; }
+[data-menu="volcano"] .cm-deco::before { bottom: 0; height: 36px; background: ${LAVA_DRIP} repeat-x; background-size: 100px 36px; transform-origin: top; transform: scaleY(0.5); transition: transform 600ms cubic-bezier(.3,1.4,.6,1); filter: drop-shadow(0 0 4px rgba(255,110,30,0.8)); }
+[data-menu="volcano"] .cm-btn:hover > .cm-deco::before, [data-menu="volcano"] .cm-btn:focus-visible > .cm-deco::before { transform: scaleY(1); animation: cm-lava 1.8s ease-in-out infinite alternate; }
+@keyframes cm-lava { from { filter: drop-shadow(0 0 3px rgba(255,110,30,0.6)); } to { filter: drop-shadow(0 0 10px rgba(255,160,40,1)); } }
+
+/* ── t51 Green Hell: falling leaves, light shafts through the canopy, dripping water. ── */
+[data-menu="jungle"] .cm-fx {
+  background:
+    linear-gradient(100deg, transparent 20%, rgba(220,255,180,0.22) 26%, transparent 32%, transparent 58%, rgba(220,255,180,0.18) 63%, transparent 68%),
+    linear-gradient(180deg, rgba(20,60,20,0.2), rgba(10,40,14,0.55));
+  animation: cm-shafts 4s ease-in-out infinite alternate;
+}
+[data-menu="jungle"] .cm-fx::before {
+  background:
+    radial-gradient(ellipse 5px 2.5px at 15% 20%, rgba(120,200,90,0.95), transparent 80%),
+    radial-gradient(ellipse 4px 2px at 48% 55%, rgba(180,210,80,0.9), transparent 80%),
+    radial-gradient(ellipse 5px 2.5px at 80% 35%, rgba(100,180,70,0.95), transparent 80%);
+  background-size: 130px 70px;
+  animation: cm-leaves 3.2s linear infinite;
+}
+[data-menu="jungle"] .cm-fx::after {
+  background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(200,240,255,0.3) 22px 23px, transparent 23px 41px);
+  background-size: 100% 30px;
+  -webkit-mask: linear-gradient(180deg, #000 0 30%, transparent 70%); mask: linear-gradient(180deg, #000 0 30%, transparent 70%);
+  animation: cm-drip2 1.1s linear infinite;
+}
+@keyframes cm-shafts { from { background-position: -40px 0, 0 0; } to { background-position: 40px 0, 0 0; } }
+@keyframes cm-leaves { from { background-position: 0 0; } to { background-position: 40px 70px; } }
+@keyframes cm-drip2 { from { background-position: 0 -30px; } to { background-position: 0 30px; } }
+
+/* ── t51 Dead City: smoke rolling past, ash falling, a fire glow pulsing from below. ── */
+[data-menu="ruins"] .cm-fx {
+  background:
+    radial-gradient(ellipse 60px 22px at 20% 40%, rgba(90,80,84,0.55), transparent 75%),
+    radial-gradient(ellipse 80px 26px at 70% 60%, rgba(70,62,66,0.5), transparent 75%),
+    linear-gradient(0deg, rgba(255,120,50,0.38), transparent 65%);
+  background-size: 240px 100%, 300px 100%, 100% 100%;
+  animation: cm-smoke 3s linear infinite;
+}
+[data-menu="ruins"] .cm-fx::before {
+  background:
+    radial-gradient(circle 1.6px at 12% 30%, rgba(210,200,196,0.9), transparent 80%),
+    radial-gradient(circle 1.2px at 44% 70%, rgba(210,200,196,0.8), transparent 80%),
+    radial-gradient(circle 1.6px at 76% 20%, rgba(210,200,196,0.9), transparent 80%);
+  background-size: 90px 60px;
+  animation: cm-ash 3.6s linear infinite;
+}
+[data-menu="ruins"] .cm-fx::after { background: rgba(255,140,60,0.18); animation: cm-glowpulse 1.3s ease-in-out infinite alternate; }
+@keyframes cm-smoke { from { background-position: 0 0, 0 0, 0 0; } to { background-position: -240px 0, 300px 0, 0 0; } }
+@keyframes cm-ash { from { background-position: 0 0; } to { background-position: -25px 60px; } }
+@keyframes cm-glowpulse { from { opacity: 0.2; } to { opacity: 1; } }
+
+/* ── t51 Ash Peak: lava welling up from the bottom, embers rising, heat shimmer. ── */
+[data-menu="volcano"] .cm-fx {
+  background:
+    radial-gradient(ellipse 40px 14px at 25% 100%, rgba(255,220,80,0.85), transparent 75%),
+    radial-gradient(ellipse 50px 16px at 75% 100%, rgba(255,200,60,0.8), transparent 75%),
+    linear-gradient(0deg, rgba(255,90,20,0.85) 0%, rgba(200,40,10,0.5) 30%, transparent 62%);
+  background-size: 160px 100%, 200px 100%, 100% 100%;
+  animation: cm-magma 2.4s ease-in-out infinite alternate;
+}
+[data-menu="volcano"] .cm-fx::before {
+  background:
+    radial-gradient(circle 2px at 14% 50%, rgba(255,210,90,1), transparent 80%),
+    radial-gradient(circle 1.5px at 42% 50%, rgba(255,150,50,1), transparent 80%),
+    radial-gradient(circle 2px at 70% 50%, rgba(255,200,80,1), transparent 80%),
+    radial-gradient(circle 1.5px at 90% 50%, rgba(255,130,40,1), transparent 80%);
+  background-size: 100% 50px;
+  animation: cm-embers 1.6s linear infinite;
+}
+[data-menu="volcano"] .cm-fx::after {
+  background: repeating-linear-gradient(0deg, transparent 0 5px, rgba(255,160,80,0.08) 5px 6px);
+  animation: cm-heat 0.5s ease-in-out infinite alternate;
+}
+@keyframes cm-magma { from { background-position: 0 4px, 0 6px, 0 0; } to { background-position: 60px 0, -60px 0, 0 0; } }
+@keyframes cm-embers { from { background-position: 0 60px; opacity: 0.3; } 40% { opacity: 1; } to { background-position: 10px -20px; opacity: 0; } }
+@keyframes cm-heat { from { transform: skewX(-1.5deg); } to { transform: skewX(1.5deg); } }
 
 /* ── Black Bayou: water ripples along the bottom, moss drifting in from the top, bubbles. ── */
 [data-menu="swamp"] .cm-fx {

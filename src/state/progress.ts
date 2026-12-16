@@ -4,7 +4,7 @@
 import type { LevelId } from './levels';
 
 export type PartSlot = 'jet' | 'gun' | 'bomb';
-export type PartId = 'falcon' | 'chinook' | 'arctic' | 'ufo' | 'cannon' | 'twin' | 'iron' | 'cluster';
+export type PartId = 'falcon' | 'chinook' | 'arctic' | 'ufo' | 'cannon' | 'twin' | 'iron' | 'cluster' | 'viper' | 'ghost' | 'inferno';
 
 export interface PartDef {
   id: PartId;
@@ -22,6 +22,9 @@ export const PARTS: readonly PartDef[] = [
   { id: 'falcon',  slot: 'jet',  name: 'Falcon',      desc: 'Standard-issue blue fighter.',            stats: ['Squadron blue', 'Standard markings'], unlock: null },
   { id: 'chinook', slot: 'jet',  name: 'Chinook',     desc: 'Twin-rotor transport. Tough, and it lands with two teammates.', stats: ['5 hull hits (3 for jets)', 'A bit slower', '2 AI teammates fight with you on the ground'], unlock: 'swamp' },
   { id: 'arctic',  slot: 'jet',  name: 'Arctic Fox',  desc: 'Winter-white fighter with ice-blue trim.', stats: ['Snow camouflage', 'Earned in White Out'], unlock: 'snow' },
+  { id: 'viper',   slot: 'jet',  name: 'Viper',       desc: 'Tiger-stripe jungle fighter.',           stats: ['Jungle camouflage', 'Earned in Green Hell'], unlock: 'jungle' },
+  { id: 'ghost',   slot: 'jet',  name: 'Ghost',       desc: 'Dark grey urban stealth fighter.',       stats: ['Urban camouflage', 'Earned in Dead City'], unlock: 'ruins' },
+  { id: 'inferno', slot: 'jet',  name: 'Inferno',     desc: 'Black fighter with flame paint.',        stats: ['Flame paint', 'Earned in Ash Peak'], unlock: 'volcano' },
   { id: 'ufo',     slot: 'jet',  name: 'UFO',         desc: 'A captured saucer. Fast, and it beams down aliens.', stats: ['30% faster', '3 aliens draw enemy fire on the ground'], unlock: 'moon' },
   { id: 'cannon',  slot: 'gun',  name: 'Cannon',      desc: 'Single forward gun.',                     stats: ['1 round per shot', 'Up to 4 rounds in the air'], unlock: null },
   { id: 'twin',    slot: 'gun',  name: 'Twin Cannon', desc: 'Two guns firing a slight spread.',        stats: ['2 rounds per shot', 'Up to 6 rounds in the air'], unlock: 'desert' },
@@ -43,6 +46,9 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { level: 'coldfront', name: 'Front Line',      desc: 'Beat Cold Front: hold the line through the night storm.',   unlocks: 'cluster' },
   { level: 'snow',      name: 'Whiteout Ace',    desc: 'Beat White Out: fly blind through the blizzard and win.',   unlocks: 'arctic' },
   { level: 'moon',      name: 'Far Side Legend', desc: 'Beat Far Side: take the fight to the Moon and come back.',  unlocks: 'ufo' },
+  { level: 'jungle',    name: 'Canopy Hunter',   desc: 'Beat Green Hell: fight through the rainforest and the temple ruins.', unlocks: 'viper' },
+  { level: 'ruins',     name: 'Street Sweeper',  desc: 'Beat Dead City: clear the bombed-out city block by block.', unlocks: 'ghost' },
+  { level: 'volcano',   name: 'Firewalker',      desc: 'Beat Ash Peak: launch through ash and lava and live.',     unlocks: 'inferno' },
 ];
 
 export interface Progress {

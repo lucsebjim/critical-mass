@@ -376,7 +376,7 @@ export class AttackRunScene extends Phaser.Scene {
       { fill: this.biome.ground.fill, edge: this.biome.ground.surface },
     );
     // t47: searchlights at night, birds by day, horizon behind the hills.
-    { const moon = missionState.level === 'moon', night = this.biome.body.kind === 'moon' || moon;
+    { const moon = missionState.level === 'moon', night = this.biome.body.kind === 'moon' || moon || missionState.level === 'volcano';
       this.battle.setAmbience({ night: night && !moon, birds: !night, horizonY: 430 }); }
 
     // ── Graphics layers ──────────────────────────────────────────────────────

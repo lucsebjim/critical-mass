@@ -5,9 +5,9 @@ import { RED, type JetPalette, type VehiclePalette } from './factions';
 import { HANGAR_LOCAL, type HangarLocal } from './hangarLocal';
 import { TROOPS, type Troops } from './troops';
 
-export type RidgeStyle = 'peaks' | 'dunes' | 'mesas';
-export type TreeKind = 'pine' | 'snowpine' | 'swamp' | 'cactus' | 'rocks';
-export type PoolKind = 'lake' | 'ice' | 'bog' | 'oasis' | 'crater';
+export type RidgeStyle = 'peaks' | 'dunes' | 'mesas' | 'skyline';
+export type TreeKind = 'pine' | 'snowpine' | 'swamp' | 'cactus' | 'rocks' | 'jungle' | 'ruins' | 'charred';
+export type PoolKind = 'lake' | 'ice' | 'bog' | 'oasis' | 'crater' | 'lava';
 export type SkyBodyKind = 'moon' | 'sun' | 'earth';
 export type BuildingKind =
   | 'block' | 'cabin' | 'adobe' | 'logcabin' | 'dome'
@@ -17,8 +17,8 @@ export type BuildingKind =
 export type SamKind = 'bunker' | 'raft' | 'sandbag' | 'snowdome' | 'pod';
 /** Look of the tall thin obstacle (pylon). Same hitbox for every kind. */
 export type TowerKind = 'mast' | 'watchtower' | 'derrick' | 'turbine' | 'antenna';
-export type Weather = 'none' | 'rain' | 'fireflies' | 'dust' | 'snow' | 'meteors';
-export type Landmark = 'tower' | 'shack' | 'arch' | 'radar' | 'dish';
+export type Weather = 'none' | 'rain' | 'fireflies' | 'dust' | 'snow' | 'meteors' | 'ash' | 'embers';
+export type Landmark = 'tower' | 'shack' | 'arch' | 'radar' | 'dish' | 'temple' | 'crane' | 'volcano';
 export type GroundDecor = 'grass' | 'reeds' | 'stones' | 'snow' | 'craters';
 
 export interface RidgeLayer {
@@ -166,6 +166,64 @@ const BIOMES: Record<LevelId, Biome> = {
     hangar:   { floor: 0x3a3e46, floorLine: 0x4c525c, wall: 0x262a32, wallRib: 0x3a404a, lamp: 0xbfeaff, drift: null, outside: 0x6b6e75, outsideDetail: 0x4e5056, local: HANGAR_LOCAL.moon },
     pylon:    { kind: 'antenna', body: 0x9aa0aa, beacon: 0x66ddff, detail: 0x5a606a },
     atmos:    { clouds: null, weather: 'meteors', weatherColor: 0xfff2d0, landmark: 'dish', beacon: 0x6af0ff },
+  },
+  // t51: three new levels.
+  jungle: {
+    sky:  { top: 0x3a6a6a, bottom: 0xb8d0a0, stars: 0xffffff, starAlpha: 0, horizonGlow: 0xd8e8b0 },
+    body: { kind: 'sun', color: 0xfff8d8, glow: 0xf0f0c0, x: 860, y: 120, r: 36 },
+    far:  { style: 'peaks', color: 0x4a7a6a, cap: null },
+    mid:  { style: 'dunes', color: 0x2e5a3e, cap: null },
+    hills: 0x24502e,
+    pools:  { kind: 'lake', color: 0x3a7a6a, shine: 0xa8e0c8, chance: 0.5 },
+    forest: { kind: 'jungle', floor: 0x163a1c, dark: 0x0f2e16, light: 0x2a6a2a, accent: 0x5a3a22 },
+    fog: { color: 0xe0f0d0, alpha: 0.16 },
+    ground:   { fill: 0x2e4a1e, band: 0x243c16, surface: 0x4a7a2a, decor: 'grass', decorColor: 0x5a8a30 },
+    building: { kind: 'thatch', variants: ['thatch', 'cabin', 'house'], wall: 0x6a4e30, edge: 0x4a3420, roof: 0xa08a4a, window: 0xffd080, windowAlpha: 0.85, lamp: 0xffd080, person: 0x2a2018, smoke: 0xb8c0a8 },
+    vehicle:  { kind: 'hauler', hull: 0x4a5a2e, dark: 0x323e1e, camo: [0x2a3a1a, 0x6a7a3a, 0x3a2a1a], tread: 0x22281a, wheel: 0x3a3c26, marking: RED },
+    troops:   TROOPS.jungle,
+    enemyJet: { body: 0x4a5a3a, dark: 0x323e26, camo: [0x2a3a1a, 0x6a7a44], canopy: 0xb8e0a0, marking: RED, markingCore: 0xffffff },
+    sam:      { kind: 'sandbag', box: 0x5a4a2e, rail: 0x4a5a2e, trim: 0x7a6a3a, light: 0xffcc33 },
+    hangar:   { floor: 0x2e322a, floorLine: 0x3c4236, wall: 0x22281e, wallRib: 0x343c2c, lamp: 0xf4ecb0, drift: 0x2a3a1a, outside: 0x2e4a1e, outsideDetail: 0x163a1c, local: HANGAR_LOCAL.jungle },
+    pylon:    { kind: 'watchtower', body: 0x5a4a32, beacon: 0xffcc33, detail: 0x3a2a1a },
+    atmos:    { clouds: { color: 0xf0f4e8, shade: 0xc8d4b8, alpha: 0.55 }, weather: 'rain', weatherColor: 0xd8ecd0, landmark: 'temple', beacon: 0xffd860 },
+  },
+  ruins: {
+    sky:  { top: 0x2a2430, bottom: 0xc87a5a, stars: 0xffd8c0, starAlpha: 0.25, horizonGlow: 0xe89060 },
+    body: { kind: 'sun', color: 0xffc890, glow: 0xff9a60, x: 330, y: 300, r: 40 },
+    far:  { style: 'skyline', color: 0x4a3a44, cap: 0xffc070 },
+    mid:  { style: 'skyline', color: 0x342a32, cap: 0xffb060 },
+    hills: 0x3a3236,
+    pools:  { kind: 'lake', color: 0x3a3a44, shine: 0xc89070, chance: 0.3 },
+    forest: { kind: 'ruins', floor: 0x2a2428, dark: 0x1e1a1e, light: 0x3e363a, accent: 0x8a5a3a },
+    fog: { color: 0x8a7a7a, alpha: 0.12 },
+    ground:   { fill: 0x4a4446, band: 0x3c3638, surface: 0x6a6262, decor: 'stones', decorColor: 0x5a5254 },
+    building: { kind: 'block', variants: ['block', 'house', 'quonset'], wall: 0x6a6262, edge: 0x8a8080, roof: 0x4a4446, window: 0x2a2228, windowAlpha: 0.9, lamp: 0xffb060, person: 0x1e1a1e, smoke: 0x6a6266 },
+    vehicle:  { kind: 'tank', hull: 0x5a5a56, dark: 0x3a3a38, camo: [0x4a4a46, 0x7a7a74, 0x2e2e2c], tread: 0x22221e, wheel: 0x3a3a36, marking: RED },
+    troops:   TROOPS.ruins,
+    enemyJet: { body: 0x5a5e66, dark: 0x3a3e46, camo: [0x4a4e56, 0x7a7e86], canopy: 0xe8b080, marking: RED, markingCore: 0xffffff },
+    sam:      { kind: 'bunker', box: 0x4a4446, rail: 0x5a5a56, trim: 0x8a8080, light: 0xff5522 },
+    hangar:   { floor: 0x34322f, floorLine: 0x44413e, wall: 0x262224, wallRib: 0x363034, lamp: 0xffe0b8, drift: 0x5a5254, outside: 0x4a4446, outsideDetail: 0x2a2428, local: HANGAR_LOCAL.ruins },
+    pylon:    { kind: 'mast', body: 0x4a4446, beacon: 0xff5522, detail: 0x2a2428 },
+    atmos:    { clouds: { color: 0x6a5056, shade: 0x3a2e34, alpha: 0.6 }, weather: 'ash', weatherColor: 0xb8aaa8, landmark: 'crane', beacon: 0xff3a2a },
+  },
+  volcano: {
+    sky:  { top: 0x120606, bottom: 0x6a2418, stars: 0xffb080, starAlpha: 0.3, horizonGlow: 0xff5a20 },
+    body: { kind: 'sun', color: 0xff8a50, glow: 0xff5020, x: 1080, y: 160, r: 30 },
+    far:  { style: 'peaks', color: 0x2a1614, cap: 0xff6a20 },
+    mid:  { style: 'peaks', color: 0x1e1210, cap: null },
+    hills: 0x2a1c18,
+    pools:  { kind: 'lava', color: 0xff5a14, shine: 0xffd040, chance: 0.75 },
+    forest: { kind: 'charred', floor: 0x1e1614, dark: 0x0e0a0a, light: 0x2a201c, accent: 0xff7a20 },
+    fog: { color: 0xff6a30, alpha: 0.08 },
+    ground:   { fill: 0x2e2422, band: 0x241c1a, surface: 0x4a3a34, decor: 'stones', decorColor: 0x5a2a1a },
+    building: { kind: 'adobe', variants: ['block', 'adobe', 'house'], wall: 0x4a403c, edge: 0x6a5a54, roof: 0x2e2624, window: 0xff9a40, windowAlpha: 0.85, lamp: 0xff9a40, person: 0x1a1210, smoke: 0x5a4a46 },
+    vehicle:  { kind: 'tank', hull: 0x4a3e38, dark: 0x2e2622, camo: [0x3a2e2a, 0x6a5a52], tread: 0x1e1816, wheel: 0x3a302c, marking: RED },
+    troops:   TROOPS.volcano,
+    enemyJet: { body: 0x4a4040, dark: 0x2e2626, camo: [0x3a2e2e, 0x6a5656], canopy: 0xff9a60, marking: RED, markingCore: 0xffffff },
+    sam:      { kind: 'bunker', box: 0x3a302c, rail: 0x4a403c, trim: 0x6a5a54, light: 0xff9a20 },
+    hangar:   { floor: 0x2e2826, floorLine: 0x3e3634, wall: 0x1e1816, wallRib: 0x2e2624, lamp: 0xffd0a0, drift: 0x3a2e2a, outside: 0x2e2422, outsideDetail: 0x1e1614, local: HANGAR_LOCAL.volcano },
+    pylon:    { kind: 'derrick', body: 0x3a302c, beacon: 0xff9a20, detail: 0x1e1614 },
+    atmos:    { clouds: { color: 0x3a2624, shade: 0x1e1210, alpha: 0.7 }, weather: 'embers', weatherColor: 0xffa040, landmark: 'volcano', beacon: 0xff6a20 },
   },
 };
 
