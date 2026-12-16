@@ -6,7 +6,7 @@ import { TouchControls } from '../../input/TouchControls';
 import { missionState } from '../../state/MissionState';
 import { debugInfo } from '../../state/debugInfo';
 import { gameUi } from '../../state/gameUi';
-import { ATTACK_RUN, TUNING, SCORE, BATTLE, LOADOUT, RIDES } from '../../state/tuning';
+import { ATTACK_RUN, TUNING, SCORE, BATTLE, LOADOUT, RIDES, DOGFIGHT } from '../../state/tuning';
 import { createRng } from '../../state/rng';
 import { ProximityBeep, BeepSource } from '../audio/ProximityBeep';
 import { EngineSound } from '../audio/EngineSound';
@@ -116,6 +116,11 @@ interface Interceptor {
   burstLeft: number;
   burstTimer: number;
   whooshPlayed: boolean;
+  /** t61: dogfighting: heading (radians, screen space), airspeed, what it's doing, turns left,
+   *  evasive jink, cooldown between bursts, age. */
+  heading: number; speed: number;
+  mode: 'attack' | 'extend' | 'turn' | 'chase' | 'exit';
+  loops: number; jinkT: number; jinkDir: number; fireCd: number; age: number;
 }
 
 interface HeatSeeker {
@@ -552,6 +557,7 @@ export class AttackRunScene extends Phaser.Scene {
     const maxRounds = twin ? LOADOUT.twinMaxInAir : LOADOUT.cannonMaxInAir;
     if (fireJust && this.projectiles.filter(p => !p.fromEnemy && p.alive).length < maxRounds) {
       const spreads = twin ? [-LOADOUT.twinSpreadVy, LOADOUT.twinSpreadVy] : [0];
+      this.fx.muzzleFlash(this.cameraX + this.planeX + PLANE_HIT_W + 8, planeScreenY, -this.planePitch); // t61
       for (const vy of spreads) {
         this.projectiles.push({
           x: this.planeX + PLANE_HIT_W,
@@ -809,11 +815,14 @@ export class AttackRunScene extends Phaser.Scene {
     ) {
       const spawnY = GROUND_BASE_Y - ATTACK_RUN.altitudeMax * 0.5 -
                      (this.rng.next() * ATTACK_RUN.altitudeMax * 0.3);
+      const sp = ATTACK_RUN.interceptorSpeed * density;
       this.interceptors.push({
         x: W + 60, y: spawnY,
-        vx: -ATTACK_RUN.interceptorSpeed * density, vy: 0,
-        alive: true, burstLeft: ATTACK_RUN.interceptorBurstShots,
+        vx: -sp, vy: 0,
+        alive: true, burstLeft: 0,
         burstTimer: 0.5, whooshPlayed: false,
+        heading: Math.PI, speed: sp, mode: 'attack', loops: this.rng.chance(DOGFIGHT.loopChance * (DOGFIGHT.loopByDifficulty[missionState.difficulty] ?? 1)) ? 1 : 0,
+        jinkT: 0, jinkDir: 1, fireCd: 0.6, age: 0,
       });
       if (!this.firstInterceptorVoiced) {
         this.firstInterceptorVoiced = true;
@@ -824,35 +833,12 @@ export class AttackRunScene extends Phaser.Scene {
 
     for (const ic of this.interceptors) {
       if (!ic.alive) continue;
-      // Fly like a jet: ease the climb rate toward the player's altitude (level off once
-      // past them); the nose pitches with the climb in renderFrame.
-      const wantVy = ic.x > this.planeX
-        ? Phaser.Math.Clamp((planeScreenY - ic.y) * 1.4, -ATTACK_RUN.interceptorClimbRate, ATTACK_RUN.interceptorClimbRate)
-        : 0;
-      const dv = ATTACK_RUN.interceptorPitchAccel * dt;
-      ic.vy += Phaser.Math.Clamp(wantVy - ic.vy, -dv, dv);
-      ic.x += ic.vx * dt;
-      ic.y += ic.vy * dt;
-
-      // Burst fire.
-      ic.burstTimer -= dt;
-      if (ic.burstTimer <= 0 && ic.burstLeft > 0) {
-        ic.burstLeft--;
-        ic.burstTimer = ATTACK_RUN.interceptorBurstGap;
-        // Straight out of the nose, along the direction the jet is flying.
-        const p = this.interceptorPitch(ic), c = Math.cos(p), sn = Math.sin(p);
-        this.projectiles.push({
-          x: ic.x - 30 * c, y: ic.y + 30 * sn,
-          vx: -ATTACK_RUN.interceptorBulletSpeed * c, vy: ATTACK_RUN.interceptorBulletSpeed * sn,
-          alive: true, fromEnemy: true, kind: 'bullet',
-        });
-      }
-
+      this.stepDogfighter(ic, dt, planeScreenY);
       if (!ic.whooshPlayed && ic.x < this.planeX + 60) {
         ic.whooshPlayed = true;
         this.engineSound.playWhoosh();
       }
-      if (ic.x < -80) ic.alive = false;
+      if (ic.x < (ic.mode === 'turn' || ic.mode === 'extend' ? -320 : -140) || ic.x > W + 260 || ic.y < -200 || ic.y > H + 120) ic.alive = false;
 
       // Player bullet kills interceptor.
       for (const proj of this.projectiles) {
@@ -1086,8 +1072,12 @@ export class AttackRunScene extends Phaser.Scene {
     // Interceptors: red-marked fighter jets flying left, afterburners lit.
     for (const ic of this.interceptors) {
       if (!ic.alive) continue;
-      // Mirrored jet: positive rot lifts the nose (which points left).
-      drawJet(this.enemyGfx, ic.x, ic.y, this.biome.enemyJet, { facing: -1, rot: this.interceptorPitch(ic), thrust: 0.8, time });
+      // t61: drawn along its heading; facing flips when it turns, and it looks side-on-thin
+      // (rolling) while it points steeply up or down through a turn.
+      const facing: 1 | -1 = Math.cos(ic.heading) >= 0 ? 1 : -1;
+      const pitchUp = this.interceptorPitch(ic);
+      const squash = Math.max(0.3, Math.abs(Math.cos(ic.heading)));
+      drawJet(this.enemyGfx, ic.x, ic.y, this.biome.enemyJet, { facing, rot: facing === 1 ? -pitchUp : pitchUp, thrust: ic.mode === 'extend' || ic.mode === 'turn' ? 1 : 0.7, time, squash });
     }
 
     // Heat-seeker.
@@ -1254,9 +1244,92 @@ export class AttackRunScene extends Phaser.Scene {
     return ATTACK_RUN.bombBlastRadius * (progress.loadout.bomb === 'cluster' ? LOADOUT.clusterBlastMult : 1);
   }
 
-  /** Interceptor nose pitch from its climb rate (positive = nose up), radians. */
+  /** Interceptor nose pitch from its flight path (positive = nose up), radians. */
   private interceptorPitch(ic: Interceptor): number {
-    return Phaser.Math.Clamp(Math.atan2(-ic.vy, Math.abs(ic.vx)), -ATTACK_RUN.interceptorMaxPitch, ATTACK_RUN.interceptorMaxPitch);
+    return Math.atan2(-ic.vy, Math.abs(ic.vx));
+  }
+
+  /** t61: one enemy fighter flying a real attack: it noses onto you with a little lead and fires
+   *  short bursts only when lined up; jinks when your rounds come close; after the pass it may
+   *  extend, pull a looping turn and come back at you from behind before leaving. */
+  private stepDogfighter(ic: Interceptor, dt: number, py: number): void {
+    const D = DOGFIGHT;
+    ic.age += dt; ic.jinkT = Math.max(0, ic.jinkT - dt); ic.fireCd -= dt;
+    const px = this.planeX, lead = this.planeVa * -0.35; // aim where you'll be
+    const tx = px, ty = py + lead;
+    let want = ic.heading;
+    switch (ic.mode) {
+      case 'attack':
+        want = Math.atan2(ty - ic.y, tx - ic.x);
+        // Break off before a collision: pass over or under you, never through you.
+        if (Math.hypot(px - ic.x, py - ic.y) < D.breakRange || ic.x < px + 40) { ic.mode = ic.loops > 0 ? 'extend' : 'exit'; ic.jinkDir = ic.y > py ? 1 : -1; }
+        break;
+      case 'extend':
+        // Run on past you, climbing or diving away to get room for the turn.
+        want = Math.PI + (ic.jinkDir > 0 ? -0.45 : 0.45);
+        if (ic.x < px - D.extendDist || ic.x < 90) {
+          // Loop over the top if it's low in the sky, under if it's high (stays in the band).
+          ic.mode = 'turn'; ic.loops--;
+          ic.jinkDir = ic.y > GROUND_BASE_Y - ATTACK_RUN.altitudeMax * 0.5 ? 1 : -1;
+        }
+        break;
+      case 'turn':
+        // Pull hard round (over the top if it's above you) until it points back at you.
+        want = ic.heading + ic.jinkDir * 1.5;
+        if (Math.cos(ic.heading) > 0.6) ic.mode = 'chase';
+        break;
+      case 'chase':
+        want = Math.atan2(ty - ic.y, tx - ic.x);
+        if (ic.x > px - 60 || Math.hypot(px - ic.x, py - ic.y) < D.breakRange * 0.7) ic.mode = 'exit';
+        break;
+      case 'exit':
+        want = Math.cos(ic.heading) >= 0 ? -0.5 : Math.PI + (ic.y > py ? -0.45 : 0.45);
+        break;
+    }
+    if (ic.age > D.maxAge && ic.mode !== 'exit') ic.mode = 'exit';
+    // Evasive: your rounds are coming at it → jink up or down for a moment.
+    if (ic.jinkT <= 0) {
+      for (const p of this.projectiles) {
+        if (!p.alive || p.fromEnemy) continue;
+        const dx = ic.x - p.x;
+        if (dx > 0 && dx < D.dodgeRange && Math.abs(p.y - ic.y) < 40 && this.rng.chance(D.dodgeChance * dt * 10)) {
+          ic.jinkT = 0.45; ic.jinkDir = p.y > ic.y ? -1 : 1; break;
+        }
+      }
+    }
+    if (ic.jinkT > 0 && ic.mode !== 'turn') want += ic.jinkDir * 0.9 * Math.sign(Math.cos(ic.heading) || 1);
+    // Turn toward the wanted heading at a limited rate (harder in the loop).
+    let d = Math.atan2(Math.sin(want - ic.heading), Math.cos(want - ic.heading));
+    const rate = (ic.mode === 'turn' ? D.loopTurnRate : D.turnRate) * dt;
+    d = Phaser.Math.Clamp(d, -rate, rate);
+    ic.heading += d;
+    // Keep it inside the playable sky band (pull up from the ground, down from the top).
+    const gy = GROUND_BASE_Y - 30, top = GROUND_BASE_Y - ATTACK_RUN.altitudeMax - 40;
+    if (ic.mode !== 'turn') {
+      if (ic.y > gy && Math.sin(ic.heading) > 0) ic.heading -= 2.5 * dt * Math.sign(Math.cos(ic.heading) || 1);
+      if (ic.y < top && Math.sin(ic.heading) < 0) ic.heading += 2.5 * dt * Math.sign(Math.cos(ic.heading) || 1);
+    }
+    const sp = ic.speed * (ic.mode === 'chase' ? D.chaseSpeed : ic.mode === 'turn' ? 0.8 : 1);
+    ic.vx = Math.cos(ic.heading) * sp; ic.vy = Math.sin(ic.heading) * sp;
+    ic.x += ic.vx * dt; ic.y += ic.vy * dt;
+
+    // Guns: short bursts, only when you're in front of the nose and in range.
+    ic.burstTimer -= dt;
+    const toYou = Math.atan2(py - ic.y, px - ic.x), off = Math.abs(Math.atan2(Math.sin(toYou - ic.heading), Math.cos(toYou - ic.heading)));
+    const range = Math.hypot(px - ic.x, py - ic.y);
+    if (ic.burstLeft <= 0 && ic.fireCd <= 0 && off < D.fireCone && range < D.fireRange && (ic.mode === 'attack' || ic.mode === 'chase')) {
+      ic.burstLeft = ATTACK_RUN.interceptorBurstShots; ic.burstTimer = 0; ic.fireCd = D.burstCooldown;
+    }
+    if (ic.burstLeft > 0 && ic.burstTimer <= 0) {
+      ic.burstLeft--; ic.burstTimer = ATTACK_RUN.interceptorBurstGap * 0.6;
+      const c = Math.cos(ic.heading), sn = Math.sin(ic.heading);
+      this.projectiles.push({
+        x: ic.x + 30 * c, y: ic.y + 30 * sn,
+        vx: ATTACK_RUN.interceptorBulletSpeed * c, vy: ATTACK_RUN.interceptorBulletSpeed * sn,
+        alive: true, fromEnemy: true, kind: 'bullet',
+      });
+      this.fx.muzzleFlash(this.cameraX + ic.x + 34 * c, ic.y + 34 * sn, ic.heading);
+    }
   }
 
   private drawSidePlane(sy: number, time: number): void {
@@ -1264,8 +1337,10 @@ export class AttackRunScene extends Phaser.Scene {
     if (this.invuln > 0 && Math.floor(time / 90) % 2 === 0) return;
     // Gentle bob while cruising so it floats like the other aircraft.
     const bob = Math.sin(time * 0.001 * ATTACK_RUN.planeBobSpeed) * ATTACK_RUN.planeBobAmp;
+    // t61: banks (looks thinner, rolling) when climbing or diving hard, and on sharp reversals.
+    const bank = Math.min(0.45, Math.abs(this.planeVa) / ATTACK_RUN.planeAltSpeed * 0.4 + Math.abs(this.planeVx) / ATTACK_RUN.planeXSpeed * 0.12);
     drawJet(this.planeGfx, this.planeX, sy + bob, playerJet(), {
-      facing: 1, rot: -this.planePitch, thrust: this.thrusting ? 1 : 0.25, time,
+      facing: 1, rot: -this.planePitch, thrust: this.thrusting ? 1 : 0.25, time, squash: 1 - bank,
     });
   }
 

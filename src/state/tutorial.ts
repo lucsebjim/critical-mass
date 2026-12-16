@@ -40,6 +40,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
     lines: [
       'Your plane can take 3 hits; the hull gauge (top right) shows what is left. The 3rd hit downs it.',
       'Buildings and towers are solid: fly over them. Heat-seekers chase you: duck low to shake them.',
+      'Enemy fighters make real attack passes: they fire short bursts when lined up, dodge your shots, and some loop round to come at you from behind.',
       'Run out of planes and the mission is over.',
     ],
   },

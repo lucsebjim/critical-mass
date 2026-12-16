@@ -322,6 +322,7 @@ tests/           # Vitest unit tests
 | t58 | Fixes: festive overlap, door kicks, menu overflow | Built |
 | t59 | Smoother, livelier soldier motion | Built |
 | t60 | Smarter enemies and teammates | Built |
+| t61 | Air combat: real dogfighting | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -856,3 +857,14 @@ Teammates (`stepMarine`):
 - They engage the enemy you're locked onto first (if they can see him), then their own.
 - Never stuck: trying to move but going nowhere, or 900 px behind, they catch up out of sight right
   behind you (same building or outside).
+
+## t61 — Air combat
+Enemy fighters in the attack run (`stepDogfighter`, tuning in `DOGFIGHT`) fly on a heading with a
+limited turn rate instead of sliding across the screen:
+- **Attack:** nose onto you with a little lead, short bursts only when you're in a 0.22 rad cone and
+  within 620 px; break off over or under you at 230 px (no ramming).
+- **Jink:** when your rounds come close it dodges up or down for a moment.
+- **Loop back** (55 % on Pilot, ×0.5 Cadet, ×1.45 Suicidal, never in the practice run): extend past
+  you, pull a loop (over the top if low, under if high), chase you from behind and fire, then leave.
+- Drawn along the heading, with roll (thin side-on look) through the steep part of a loop.
+Your plane banks (thinner, rolling) when climbing / diving hard, and the cannon shows a muzzle flash.

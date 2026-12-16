@@ -844,3 +844,28 @@ export const SOLDIER_ANIM = {
   /** Throw arm swing time. */
   throwTime: 0.32,
 } as const;
+
+/** t61: enemy fighters in the attack run fly real attack passes. Turn rates rad/s, ranges px. */
+export const DOGFIGHT = {
+  /** Chance a fighter loops back for a second pass from behind. */
+  loopChance: 0.55,
+  /** …times this per difficulty (none in the practice run). */
+  loopByDifficulty: { tutorial: 0, cadet: 0.5, pilot: 1, suicidal: 1.45 } as Record<string, number>,
+  turnRate: 1.4,
+  loopTurnRate: 2.6,
+  /** How far past you it runs before turning. */
+  extendDist: 160,
+  /** Speed factor while chasing you from behind (just faster than you). */
+  chaseSpeed: 0.75,
+  /** Fires a burst only when you're within this angle of its nose and this close. */
+  fireCone: 0.22,
+  fireRange: 620,
+  burstCooldown: 1.3,
+  /** Jinks away when your rounds come within this range (chance per 0.1 s). */
+  dodgeRange: 220,
+  dodgeChance: 0.35,
+  /** Breaks off its attack this close to you (passes over / under). */
+  breakRange: 230,
+  /** Seconds before it heads home whatever it's doing. */
+  maxAge: 16,
+} as const;
