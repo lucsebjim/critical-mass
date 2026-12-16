@@ -311,6 +311,7 @@ tests/           # Vitest unit tests
 | t47 | Cooler background and in-game animations | Done |
 | t48 | Six new guns | Built |
 | t49 | New enemies: shield trooper, attack dog, heavy | Built |
+| t50 | Gadgets: landmine, attack drone, airstrike radio | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -720,3 +721,12 @@ Timed headshots don't apply to flame or falling shots.
   no knockback. Headshots still kill.
 - Weights per tier in `FOE_WEIGHTS`: dogs from the first launch, shields from launch 2, heavies from 3.
 - No enemy sniper: owner rule "no snipers or rockets for enemies".
+
+## t50 — Gadgets
+New side tools in the Inventory (`TOOLS` in `soldierKit.ts`, counts in `KIT.toolCount`, tuning in `ITEMS`):
+- **Landmine** (3): thrown like a grenade, arms 0.6 s after it stops, blows under the first enemy
+  within 46 px (never hurts the player).
+- **Attack drone** (1): instant; outdoors only. Hovers off the shoulder of the nearest outdoor enemy
+  and fires 1-damage shots every 0.45 s for 14 s, then flies off. Green light, red in its last 3 s.
+- **Airstrike radio** (1): a red smoke marker thrown like smoke. Outdoors, after 2.4 s a friendly jet
+  passes and drops 4 bombs across the spot (no damage to the player). Indoors it fizzles.

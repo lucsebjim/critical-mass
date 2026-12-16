@@ -60,6 +60,7 @@ export const TUTORIAL_SLIDES: readonly TutorialSlide[] = [
       'J uses your side tool (RB on a pad, ITEM on touch); Q switches.',
       'Hold J to aim a grenade, firebomb or smoke: a red marker shows where it lands. Hold longer to throw farther, release to throw.',
       'A red ring on a live grenade is the blast: get out of it. Enemies cannot see or shoot through smoke.',
+      'Gadgets (pick them in Inventory): a landmine arms where it lands and blows under the next enemy; the attack drone hunts outside for a while; the airstrike radio is a red smoke marker: throw it outdoors and a jet bombs the spot.',
       'Keep your distance: walk up to an enemy and he kicks you down and shoots you (2 hits).',
     ],
   },

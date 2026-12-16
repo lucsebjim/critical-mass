@@ -4,7 +4,7 @@
 import { armory, spendCredits } from './armory';
 import { KIT } from './tuning';
 
-export type ToolId = 'frag' | 'molotov' | 'medkit' | 'smoke';
+export type ToolId = 'frag' | 'molotov' | 'medkit' | 'smoke' | 'mine' | 'drone' | 'airstrike';
 export type ArmorId = 'none' | 'light' | 'heavy';
 /** Only the starter soldier for now (more looks may come back later). */
 export type CharacterId = 'rook';
@@ -15,6 +15,9 @@ export const TOOLS: readonly ToolDef[] = [
   { id: 'molotov', name: 'Firebomb',       desc: 'Shatters into a patch of fire.' },
   { id: 'medkit',  name: 'Medkit',         desc: 'Restores 3 health.' },
   { id: 'smoke',   name: 'Smoke grenade',  desc: 'Thick smoke: enemies cannot see through it.' },
+  { id: 'mine',    name: 'Landmine',       desc: 'Throw it down; it arms and blows up under the next enemy.' },
+  { id: 'drone',   name: 'Attack drone',   desc: 'A quadcopter that hunts enemies outdoors for a while.' },
+  { id: 'airstrike', name: 'Airstrike radio', desc: 'Throw the red smoke marker outdoors: a jet bombs the spot.' },
 ];
 
 export interface CharacterDef {

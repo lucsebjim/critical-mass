@@ -602,7 +602,7 @@ export const KIT = {
   /** Walk speed multiplier with heavy armor. */
   heavySpeed: 0.9,
   toolSlots: 3,
-  toolCount: { frag: 3, molotov: 2, medkit: 1, smoke: 2 },
+  toolCount: { frag: 3, molotov: 2, medkit: 1, smoke: 2, mine: 3, drone: 1, airstrike: 1 },
 } as const;
 
 /** Endless mode scoring: every enemy is worth the same, and points turn into store credits. */
@@ -814,6 +814,12 @@ export const ITEMS = {
   aimFullTime: 0.8,
   /** Enemy grenadier throws: flight time to the target. */
   foeThrowTime: 1.05,
+  /** t50 landmine: arming time, trigger reach, blast radius, damage. */
+  mineArm: 0.6, mineReach: 46, mineRadius: 135, mineDamage: 12,
+  /** t50 attack drone: seconds aloft, seconds between shots, shot damage, hunt range, hover height. */
+  droneSecs: 14, droneFire: 0.45, droneDamage: 1, droneRange: 900, droneHover: 190,
+  /** t50 airstrike: marker fuse, wait for the jet, bombs, spacing, blast radius, damage. */
+  strikeFuse: 0.8, strikeDelay: 2.4, strikeBombs: 4, strikeSpacing: 120, strikeRadius: 140, strikeDamage: 14,
 } as const;
 
 /** Player animation and cover. */

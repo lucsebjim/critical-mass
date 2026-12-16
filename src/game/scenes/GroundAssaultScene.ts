@@ -136,8 +136,13 @@ interface Bullet {
 /** t48: a railgun beam left hanging in the air for a moment after the shot. */
 interface Beam { x0: number; y0: number; x1: number; y1: number; t: number }
 
-type ItemKind = 'frag' | 'molotov' | 'medkit' | 'smoke';
-type ThrowKind = 'frag' | 'molotov' | 'smoke';
+type ItemKind = 'frag' | 'molotov' | 'medkit' | 'smoke' | 'mine' | 'drone' | 'airstrike';
+type ThrowKind = 'frag' | 'molotov' | 'smoke' | 'mine' | 'airstrike';
+/** t50: attack drone hunting outdoors. */
+interface Drone { x: number; y: number; vx: number; vy: number; t: number; fireT: number; face: 1 | -1 }
+/** t50: an airstrike on its way: waits, then a jet passes and drops bombs. */
+interface Strike { x: number; t: number; jetT: number; dropped: number }
+interface Bomb { x: number; y: number; vx: number; vy: number }
 
 interface Throwable {
   kind: ThrowKind; enemy: boolean;
@@ -285,7 +290,10 @@ export class GroundAssaultScene extends Phaser.Scene {
   private beams: Beam[] = [];
   private burstT = 0;
   private wheelHi = -1;
-  private items: Record<ItemKind, number> = { frag: 0, molotov: 0, medkit: 0, smoke: 0 };
+  private items: Record<ItemKind, number> = { frag: 0, molotov: 0, medkit: 0, smoke: 0, mine: 0, drone: 0, airstrike: 0 };
+  private drones: Drone[] = [];
+  private strikes: Strike[] = [];
+  private bombs: Bomb[] = [];
   /** Side tools picked in the Inventory, in slot order. */
   private itemOrder: ItemKind[] = [];
   private itemSel: ItemKind = 'frag';
@@ -328,7 +336,8 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.vx = 0; this.vy = 0; this.face = 1; this.crouch = false; this.crouchV = 0; this.peekT = 0; this.cover = null;
     this.fireT = 0; this.burstLeft = 0; this.spin = 0; this.beams = []; this.wheelHi = -1; this.endT = 0;
     this.landT = 0; this.recoilT = 0; this.flinchT = 0; this.throwT = null;
-    this.items = { frag: 0, molotov: 0, medkit: 0, smoke: 0 };
+    this.items = { frag: 0, molotov: 0, medkit: 0, smoke: 0, mine: 0, drone: 0, airstrike: 0 };
+    this.drones = []; this.strikes = []; this.bombs = [];
     const tools = toolLoadout();
     for (const t of tools) this.items[t.id] = t.count;
     this.itemOrder = tools.map(t => t.id);
@@ -1072,7 +1081,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         const v = this.throwStart(this.throwPow);
         this.throwables.push({
           kind, enemy: false, ...v, rot: 0, resting: false, t: 0, room: this.room,
-          fuse: kind === 'smoke' ? ITEMS.smokeFuse : ITEMS.fragFuse,
+          fuse: this.fuseOf(kind),
         });
         if (this.items[this.itemSel] === 0) this.nextItem();
       }
@@ -1093,6 +1102,15 @@ export class GroundAssaultScene extends Phaser.Scene {
     if (!press || this.itemCd > 0 || this.state !== 'live' || this.itemOrder.length === 0) return;
     const kind = this.itemSel;
     if (this.items[kind] <= 0) { missionState.hudCue = 'NO ITEMS LEFT'; return; }
+    if (kind === 'drone') {
+      this.itemCd = ITEMS.cooldown;
+      if (this.room >= 0) { missionState.hudCue = 'DRONES ONLY FLY OUTSIDE'; return; }
+      this.items.drone--;
+      this.drones.push({ x: this.px, y: this.py - 90, vx: 0, vy: -200, t: ITEMS.droneSecs, fireT: 1, face: this.face });
+      missionState.hudCue = 'DRONE UP';
+      if (this.items.drone === 0) this.nextItem();
+      return;
+    }
     if (kind === 'medkit') {
       this.itemCd = ITEMS.cooldown;
       if (this.hits >= this.maxHits) { missionState.hudCue = 'HEALTH FULL'; return; }
@@ -1142,7 +1160,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const v = this.throwStart(pow);
     const kind = this.itemSel as ThrowKind;
     const t: Throwable = { kind, enemy: false, ...v, rot: 0, resting: false, t: 0, fuse: 0, room: this.room };
-    const fuse = kind === 'smoke' ? ITEMS.smokeFuse : ITEMS.fragFuse;
+    const fuse = this.fuseOf(kind);
     const pts: { x: number; y: number }[] = [];
     const dt = FIXED_DT;
     for (let i = 0; i < 240; i++) {
@@ -1157,6 +1175,16 @@ export class GroundAssaultScene extends Phaser.Scene {
     for (const t of this.throwables) {
       t.t += dt;
       if (this.moveThrowable(t, dt)) { this.burst(t); continue; }
+      if (t.kind === 'mine') { this.stepMine(t); continue; }
+      if (t.kind === 'airstrike') {
+        t.fuse -= dt;
+        if (t.fuse <= 0) {
+          t.fuse = -99;
+          if (t.room >= 0) missionState.hudCue = 'NO SKY INDOORS';
+          else { this.strikes.push({ x: t.x, t: ITEMS.strikeDelay, jetT: -1, dropped: 0 }); missionState.hudCue = 'AIRSTRIKE INBOUND'; }
+        }
+        continue;
+      }
       if (t.kind === 'frag' || t.kind === 'smoke') {
         t.fuse -= dt;
         if (t.kind === 'frag' && !t.resting && this.rng.chance(0.3)) this.fx.smokePuff(t.x, t.y - 8, 2);
@@ -1190,7 +1218,81 @@ export class GroundAssaultScene extends Phaser.Scene {
       if (tick && this.rng.chance(0.5)) this.fx.smokePuff(f.x + (this.rng.next() - 0.5) * f.w, this.groundY(f.x) - 30, 10);
     }
     this.fires = this.fires.filter(f => f.t > 0);
+    this.stepDrones(dt);
+    this.stepStrikes(dt);
   }
+
+  private fuseOf(kind: ThrowKind): number {
+    return kind === 'smoke' ? ITEMS.smokeFuse : kind === 'airstrike' ? ITEMS.strikeFuse : kind === 'mine' ? 99 : ITEMS.fragFuse;
+  }
+
+  /** t50: a resting landmine arms, then goes off under the first enemy that reaches it. */
+  private stepMine(t: Throwable): void {
+    if (!t.resting || t.t < ITEMS.mineArm) return;
+    const e = this.enemies.find(o => o.hp > 0 && o.room === t.room && Math.abs(o.x - t.x) < ITEMS.mineReach && Math.abs(o.y - t.y) < 40);
+    if (!e) return;
+    t.fuse = -99;
+    this.blast(t.x, t.y - 10, ITEMS.mineRadius, ITEMS.mineDamage, 0, t.room);
+  }
+
+  /** t50: drones climb, then hover off the shoulder of the nearest enemy outdoors and shoot down at him. */
+  private stepDrones(dt: number): void {
+    for (const d of this.drones) {
+      d.t -= dt;
+      let tx = this.px - this.face * 60, ty = this.py - ITEMS.droneHover - 40;
+      let target: Enemy | null = null, best: number = ITEMS.droneRange;
+      if (d.t > 0) for (const e of this.enemies) {
+        if (e.hp <= 0 || e.room >= 0) continue;
+        const dd = Math.abs(e.x - d.x);
+        if (dd < best) { best = dd; target = e; }
+      }
+      if (d.t <= 0) { tx = d.x + d.face * 400; ty = -200; }
+      else if (target) { const side = this.px < target.x ? -1 : 1; tx = target.x + side * 140; ty = target.y - ITEMS.droneHover; }
+      const k = 1 - Math.exp(-2.2 * dt);
+      d.vx += ((tx - d.x) * 2.4 - d.vx) * k; d.vy += ((ty - d.y) * 2.4 - d.vy) * k;
+      d.x += d.vx * dt; d.y += d.vy * dt;
+      if (Math.abs(d.vx) > 20) d.face = d.vx > 0 ? 1 : -1;
+      d.fireT -= dt;
+      if (target && d.t > 0 && d.fireT <= 0 && Math.abs(target.x - d.x) < 360) {
+        d.fireT = ITEMS.droneFire;
+        const tyy = target.y - this.foeH(target) * 0.5, a = Math.atan2(tyy - d.y, target.x - d.x), sp = 1400;
+        this.bullets.push({ x: d.x, y: d.y + 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.6, dmg: ITEMS.droneDamage, enemy: false, gun: 'smg',
+          pierce: false, splash: 0, hit: new Set(), ox: d.x, oy: d.y + 8, room: -1 });
+        this.fx.muzzleFlash(d.x, d.y + 8, a);
+        playShot('smg');
+      }
+    }
+    this.drones = this.drones.filter(d => d.y > -180);
+  }
+
+  /** t50: after the wait a jet sweeps in from behind the marker and drops a stick of bombs across it. */
+  private stepStrikes(dt: number): void {
+    for (const s of this.strikes) {
+      if (s.t > 0) {
+        s.t -= dt;
+        if (this.rng.chance(0.35)) this.fx.smokePuff(s.x + (this.rng.next() - 0.5) * 10, this.groundY(s.x) - 10, 6);
+        if (s.t <= 0) s.jetT = 0;
+        continue;
+      }
+      s.jetT += dt;
+      const jx = this.strikeJetX(s);
+      const first = s.x - ((ITEMS.strikeBombs - 1) / 2) * ITEMS.strikeSpacing - 260;
+      while (s.dropped < ITEMS.strikeBombs && jx >= first + s.dropped * ITEMS.strikeSpacing) {
+        this.bombs.push({ x: jx, y: 150, vx: 520, vy: 60 });
+        s.dropped++;
+      }
+    }
+    this.strikes = this.strikes.filter(s => s.t > 0 || this.strikeJetX(s) < s.x + 1600);
+    for (const b of this.bombs) {
+      b.vy += 900 * dt; b.vx *= Math.exp(-0.5 * dt);
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      const gy = this.groundY(b.x);
+      if (b.y >= gy) { b.y = 9999; this.blast(b.x, gy - 10, ITEMS.strikeRadius, ITEMS.strikeDamage, 0, -1); }
+    }
+    this.bombs = this.bombs.filter(b => b.y < 9000);
+  }
+
+  private strikeJetX(s: Strike): number { return s.x - 1300 + s.jetT * 1300; }
 
   /** A firebomb shatters into a fire patch on the ground. */
   private burst(t: Throwable): void {
@@ -1234,7 +1336,7 @@ export class GroundAssaultScene extends Phaser.Scene {
         e.rag.push(v.vx * 0.6, v.vy * 0.6, FIXED_DT);
       }
     }
-    if (this.state === 'live' && this.room === room && Math.hypot(this.px - x, this.py - this.height() / 2 - y) < r * 0.75) {
+    if (playerHits > 0 && this.state === 'live' && this.room === room && Math.hypot(this.px - x, this.py - this.height() / 2 - y) < r * 0.75) {
       this.hitPlayer(playerHits);
       if (this.playerRag) { const v = throwBody(this.px, this.py - 30); this.playerRag.push(v.vx, v.vy, FIXED_DT); }
     }
@@ -2470,6 +2572,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     for (const f of this.fires) this.drawFire(bg, f, cx, time);
     for (const th of this.throwables) this.drawDanger(bg, th, cx, time);
     for (const th of this.throwables) this.drawThrowable(bg, th, cx, time);
+    this.drawGadgets(bg, cx, time);
     if (this.aimT !== null) this.drawAim(bg, cx, time);
     for (const c of this.casings) this.drawCasing(bg, c, cx);
     for (const bm of this.beams) this.drawBeam(bg, bm.x0 - cx, bm.y0, bm.x1 - cx, bm.y1, bm.t / 0.35);
@@ -2814,6 +2917,21 @@ export class GroundAssaultScene extends Phaser.Scene {
       g.fillStyle(C.spark, 0.9); g.fillCircle(sp.x, sp.y, 1.6 + fl * 1.4);
       // Blinks faster as the fuse runs down.
       if (Math.sin(time * 0.001 * (8 + (2 - Math.max(0, t.fuse)) * 14)) > 0.3) { g.fillStyle(C.fuseLight, 1); g.fillCircle(sp.x, sp.y, 2.4); }
+    } else if (t.kind === 'mine') {
+      // t50: flat disc with pressure plate; blinks red once armed.
+      const yy = t.y - 4;
+      g.fillStyle(0x2e3324, 1); g.fillEllipse(x, yy, 26, 10);
+      g.fillStyle(0x4a5236, 1); g.fillEllipse(x, yy - 2, 20, 7);
+      g.fillStyle(0x6a6e5a, 1); g.fillRect(x - 4, yy - 6, 8, 3);
+      const armed = t.resting && t.t >= ITEMS.mineArm;
+      if (armed && Math.sin(time * 0.012) > 0.3) { g.fillStyle(0xff3020, 0.35); g.fillCircle(x + 8, yy - 3, 6); g.fillStyle(0xff3020, 1); g.fillCircle(x + 8, yy - 3, 2); }
+    } else if (t.kind === 'airstrike') {
+      // t50: red smoke marker can.
+      const p0 = at(0, -8), p1 = at(0, 8);
+      g.lineStyle(11, 0x8a2a22, 1); g.lineBetween(p0.x, p0.y, p1.x, p1.y);
+      const b0 = at(-5.5, -1), b1 = at(5.5, -1);
+      g.lineStyle(3, 0xf0d0c0, 1); g.lineBetween(b0.x, b0.y, b1.x, b1.y);
+      if (t.fuse < ITEMS.strikeFuse * 0.6) { const cap = at(0, -10); g.fillStyle(0xd84a3a, 0.6); g.fillCircle(cap.x, cap.y - 4, 4 + Math.sin(time * 0.02) * 1.5); }
     } else if (t.kind === 'smoke') {
       const p0 = at(0, -8), p1 = at(0, 8);
       g.lineStyle(11, C.smokeCan, 1); g.lineBetween(p0.x, p0.y, p1.x, p1.y);
@@ -2895,6 +3013,44 @@ export class GroundAssaultScene extends Phaser.Scene {
       g.fillStyle(C.fireMid, 0.9); g.fillTriangle(sx - 8, gy, sx + 8, gy, sx + (fl - 0.5) * 6, gy - h * 0.7);
       g.fillStyle(C.fireCore, 0.9); g.fillTriangle(sx - 4, gy, sx + 4, gy, sx, gy - h * 0.4);
       if (fl > 0.85) { g.fillStyle(C.ember, 0.9); g.fillCircle(sx + (fl - 0.9) * 40, gy - h - 8, 1.8); }
+    }
+  }
+
+  /** t50: drones, red marker smoke and the strike jet with its falling bombs. */
+  private drawGadgets(g: Phaser.GameObjects.Graphics, cx: number, time: number): void {
+    for (const s of this.strikes) {
+      if (s.t > 0) {
+        // Red smoke billowing up from the marker.
+        const gy = this.groundY(s.x), x = s.x - cx;
+        for (let i = 0; i < 7; i++) {
+          const k = ((time * 0.0006 + i / 7) % 1), r = 8 + k * 30;
+          g.fillStyle(0xd84a3a, 0.45 * (1 - k)); g.fillCircle(x + Math.sin(i * 2.3 + time * 0.002) * 12 * k + k * 30, gy - 10 - k * 150, r);
+        }
+      } else {
+        drawJet(g, this.strikeJetX(s) - cx, 140, ALLY_JET, { facing: 1, rot: 0, scale: NEAR_JETS.scale, thrust: 1, time });
+      }
+    }
+    for (const b of this.bombs) {
+      const x = b.x - cx, a = Math.atan2(b.vy, b.vx), ca = Math.cos(a), sa = Math.sin(a);
+      g.lineStyle(8, 0x3a4030, 1); g.lineBetween(x - ca * 10, b.y - sa * 10, x + ca * 8, b.y + sa * 8);
+      g.fillStyle(0x3a4030, 1); g.fillCircle(x + ca * 8, b.y + sa * 8, 4);
+      g.fillStyle(0x6a705a, 1); g.fillTriangle(x - ca * 10, b.y - sa * 10, x - ca * 16 - sa * 6, b.y - sa * 16 + ca * 6, x - ca * 16 + sa * 6, b.y - sa * 16 - ca * 6);
+    }
+    for (const d of this.drones) {
+      const x = d.x - cx, y = d.y, tilt = Phaser.Math.Clamp(d.vx / 600, -0.35, 0.35);
+      const c = Math.cos(tilt), s = Math.sin(tilt);
+      const at = (lx: number, ly: number) => ({ x: x + lx * c - ly * s, y: y + lx * s + ly * c });
+      const l = at(-18, -4), r = at(18, -4);
+      g.lineStyle(3, 0x30343a, 1); g.lineBetween(l.x, l.y, r.x, r.y);
+      for (const p of [l, r]) {
+        g.fillStyle(0xc8d0d8, 0.35); g.fillEllipse(p.x, p.y - 3, 22 + Math.sin(time * 0.09) * 3, 4);
+        g.fillStyle(0x30343a, 1); g.fillRect(p.x - 1.5, p.y - 4, 3, 4);
+      }
+      g.fillStyle(0x3c424a, 1); g.fillRoundedRect(x - 10, y - 6, 20, 10, 3);
+      g.fillStyle(0x5a626c, 1); g.fillRect(x - 8, y - 6, 16, 2);
+      const cam = at(d.face * 4, 7); g.fillStyle(0x15181c, 1); g.fillCircle(cam.x, cam.y, 3.5);
+      g.fillStyle(0x66d0ff, 1); g.fillCircle(cam.x + d.face, cam.y, 1.3);
+      if (Math.sin(time * 0.015) > 0) { g.fillStyle(d.t < 3 ? 0xff4030 : 0x40ff70, 1); g.fillCircle(x - d.face * 8, y - 2, 1.6); }
     }
   }
 

@@ -165,6 +165,26 @@ export function ItemIcon({ kind, size = 26 }: { kind: string; size?: number }) {
       <rect x="10" y="4" width="6" height="4" fill="#55595e" /><circle cx="20" cy="5" r="3" fill="#d8dcdc" opacity="0.8" />
     </svg>
   );
+  if (kind === 'mine') return (
+    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden>
+      <ellipse cx="13" cy="17" rx="11" ry="5" fill="#2e3324" /><ellipse cx="13" cy="15" rx="8.5" ry="3.5" fill="#4a5236" />
+      <rect x="10" y="10" width="6" height="3" fill="#6a6e5a" /><circle cx="20" cy="13" r="1.6" fill="#ff3020" />
+    </svg>
+  );
+  if (kind === 'drone') return (
+    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden>
+      <rect x="3" y="10" width="20" height="2" fill="#30343a" />
+      <ellipse cx="4" cy="8" rx="4" ry="1.4" fill="#c8d0d8" /><ellipse cx="22" cy="8" rx="4" ry="1.4" fill="#c8d0d8" />
+      <rect x="8" y="11" width="10" height="6" rx="2" fill="#3c424a" /><circle cx="13" cy="19" r="2" fill="#15181c" /><circle cx="13.5" cy="19" r="0.8" fill="#66d0ff" />
+    </svg>
+  );
+  if (kind === 'airstrike') return (
+    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden>
+      <rect x="4" y="9" width="10" height="14" rx="2" fill="#3a4030" /><rect x="6" y="5" width="3" height="5" fill="#55595e" />
+      <circle cx="12" cy="13" r="1.4" fill="#7dff9a" />
+      <path d="M15 20 L24 14 L21 13 L24 9 L17 14 L19 15 Z" fill="#d84a3a" />
+    </svg>
+  );
   if (kind === 'molotov') return (
     <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden>
       <rect x="8" y="10" width="10" height="14" rx="3" fill="#6a8a4a" /><rect x="11" y="5" width="4" height="6" fill="#6a8a4a" />
