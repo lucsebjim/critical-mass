@@ -46,7 +46,6 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
   const [codeFlash, setCodeFlash] = useState(0);
   const season = seasonOf(page === 'levels' ? browse : level);
   const levels = availableLevels(canPlay);
-  const eventLevel = levels.find(l => l.seasonal && l.id !== level);
   useEffect(() => { if (!codeFlash) return; const id = window.setTimeout(() => setSeasonTick(n => n + 1), 2600); return () => window.clearTimeout(id); }, [codeFlash]);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -166,16 +165,6 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
                   <span style={{ fontFamily: MONO, color: ACCENT, marginLeft: 8 }}>{Math.min(25, stat(season === 'halloween' ? 'treats' : 'gifts'))}/25</span>
                 </div>
               </div>
-            )}
-            {!season && eventLevel && (
-              <button data-nav className="cm-season-banner" onClick={() => chooseLevel(eventLevel.id)} style={{
-                ...resetBtn, display: 'block', marginTop: 16, maxWidth: 560, textAlign: 'left', cursor: 'pointer', color: '#fff',
-              }}>
-                <div style={{ fontFamily: MONO, fontSize: 16, letterSpacing: 3, color: eventLevel.id === 'halloween' ? '#ff9a2e' : '#ff6a6a' }}>
-                  {SEASONS[seasonOf(eventLevel.id)!].banner} · NEW LEVEL
-                </div>
-                <div style={{ fontSize: 22, fontWeight: 700 }}>Play {eventLevel.name} ›</div>
-              </button>
             )}
             {Date.now() - codeFlash < 2500 && (
               <div className="cm-code-flash" style={{ marginTop: 12, fontFamily: MONO, fontSize: 20, letterSpacing: 3, color: ACCENT }}>SEASONAL LEVELS UNLOCKED</div>
