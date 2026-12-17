@@ -16,13 +16,13 @@ export function ContextualHint({ hint }: Props) {
       zIndex: 50,
     }}>
       <span style={{
-        fontFamily: "'Space Grotesk', sans-serif",
+        fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
         fontSize: 22,
         color: '#aaaaaa',
         letterSpacing: 1,
         background: 'rgba(0,0,0,0.5)',
         padding: '6px 20px',
-        borderRadius: 4,
+        borderRadius: 0,
       }}>
         {hint}
       </span>

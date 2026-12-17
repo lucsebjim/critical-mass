@@ -74,7 +74,7 @@ export const SEASON_CSS = `
 @keyframes cm-xsnow { from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; } to { background-position: 20px 70px, -10px 70px, 15px 70px, -20px 70px, 0 0; } }
 @keyframes cm-cane { from { background-position: 0 0; } to { background-position: 28px 0; } }
 
-.cm-season-banner { padding: 12px 18px; border-radius: 8px; background: var(--menu-panel-bg); border: 1px dashed var(--menu-accent); animation: cm-banner 2.6s ease-in-out infinite alternate; }
+.cm-season-banner { padding: 12px 18px; border-radius: 0; background: var(--menu-panel-bg); border: 1px dashed var(--menu-accent); animation: cm-banner 2.6s ease-in-out infinite alternate; }
 @keyframes cm-banner { from { box-shadow: 0 0 6px var(--menu-glow); } to { box-shadow: 0 0 24px var(--menu-glow); } }
 .cm-code-flash { animation: cm-codeflash 0.5s steps(2) 5; }
 @keyframes cm-codeflash { 50% { opacity: 0.2; } }

@@ -6,8 +6,8 @@ import { LABEL_COLOR, PANEL } from './hudTheme';
 import { InputRouter } from '../input/InputRouter';
 import { RARITY_COLOR } from '../game/theme/groundAssault';
 
-const MONO = "'JetBrains Mono', monospace";
-const SANS = "'Space Grotesk', sans-serif";
+const MONO = "'Tiny5', 'Space Grotesk', sans-serif";
+const SANS = "'Tiny5', 'Space Grotesk', sans-serif";
 
 
 const LABEL: React.CSSProperties = {
@@ -46,8 +46,8 @@ export function WeaponHud({ s }: { s: HudState }) {
         {reloading ? (
           <div style={{ marginTop: 6 }}>
             <span style={{ ...LABEL, color: '#ffc23d' }}>Reloading</span>
-            <div style={{ height: 5, borderRadius: 3, background: 'rgba(255,255,255,0.1)', marginTop: 4 }}>
-              <div style={{ width: `${Math.round(w.reload * 100)}%`, height: '100%', borderRadius: 3, background: '#ffc23d' }} />
+            <div style={{ height: 5, borderRadius: 0, background: 'rgba(255,255,255,0.1)', marginTop: 4 }}>
+              <div style={{ width: `${Math.round(w.reload * 100)}%`, height: '100%', borderRadius: 0, background: '#ffc23d' }} />
             </div>
           </div>
         ) : (
@@ -130,7 +130,7 @@ export function InteractPrompt({ s }: { s: HudState }) {
         onPointerDown={e => { e.preventDefault(); e.stopPropagation(); InputRouter.tapInteract(); }}
         style={{
           position: 'absolute', left: '50%', top: '30%', animation: 'cm-prompt 1.1s ease-in-out infinite',
-          ...PANEL, borderRadius: 999, borderColor: 'rgba(255,215,106,0.7)', padding: '10px 22px 10px 12px',
+          ...PANEL, borderRadius: 0, borderColor: 'rgba(255,215,106,0.7)', padding: '10px 22px 10px 12px',
           display: 'flex', alignItems: 'center', gap: 14, cursor: 'pointer', color: '#fff',
           boxShadow: '0 0 24px rgba(255,200,80,0.35)', pointerEvents: touch ? 'auto' : 'none',
           font: 'inherit',
@@ -233,10 +233,10 @@ export function ItemHud({ s }: { s: HudState }) {
       {s.inCover && (
         <div style={{
           position: 'absolute', left: '50%', bottom: 108, transform: 'translateX(-50%)', ...PANEL,
-          borderRadius: 999, padding: '6px 16px', borderColor: 'rgba(95,209,122,0.6)', pointerEvents: 'none',
+          borderRadius: 0, padding: '6px 16px', borderColor: 'rgba(95,209,122,0.6)', pointerEvents: 'none',
           display: 'flex', alignItems: 'center', gap: 10,
         }}>
-          <span style={{ width: 8, height: 8, borderRadius: 999, background: '#5fd17a' }} />
+          <span style={{ width: 8, height: 8, borderRadius: 0, background: '#5fd17a' }} />
           <span style={{ ...LABEL, color: '#cfeedd', fontSize: 12 }}>In cover</span>
           <span style={{ fontFamily: SANS, fontSize: 12, color: 'rgba(200,215,230,0.7)' }}>
             {s.device === 'touch' ? 'Hold SHOOT to pop up' : s.device === 'gamepad' ? 'Hold fire to pop up' : 'Hold Space to pop up'}

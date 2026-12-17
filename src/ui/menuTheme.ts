@@ -173,7 +173,7 @@ export const MENU_CSS = `
 /* Far Side: a little antenna on top with a blinking light, and a glow ring. */
 [data-menu="moon"] .cm-deco::after { right: 22px; left: auto; top: -18px; width: 30px; height: 36px; background: ${ANTENNA} no-repeat; opacity: 0; transform: translateY(10px); transition: opacity 250ms, transform 350ms cubic-bezier(.3,1.6,.6,1); animation: cm-blink 1.4s steps(1) infinite; }
 [data-menu="moon"] .cm-btn:hover > .cm-deco::after, [data-menu="moon"] .cm-btn:focus-visible > .cm-deco::after { opacity: 1; transform: none; }
-[data-menu="moon"] .cm-btn:hover > .cm-deco::before, [data-menu="moon"] .cm-btn:focus-visible > .cm-deco::before { top: 10px; bottom: 26px; left: 10px; right: 10px; border-radius: 8px; box-shadow: 0 0 0 1px rgba(110,245,255,0.5), 0 0 18px rgba(110,245,255,0.5); animation: cm-ring 1.6s ease-in-out infinite alternate; }
+[data-menu="moon"] .cm-btn:hover > .cm-deco::before, [data-menu="moon"] .cm-btn:focus-visible > .cm-deco::before { top: 10px; bottom: 26px; left: 10px; right: 10px; border-radius: 0; box-shadow: 0 0 0 1px rgba(110,245,255,0.5), 0 0 18px rgba(110,245,255,0.5); animation: cm-ring 1.6s ease-in-out infinite alternate; }
 @keyframes cm-blink { 0%, 60% { filter: none; } 61%, 100% { filter: brightness(0.4); } }
 @keyframes cm-ring { from { opacity: 0.4; } to { opacity: 1; } }
 

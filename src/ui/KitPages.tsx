@@ -11,7 +11,7 @@ import { ItemIcon } from './WeaponHud';
 
 
 const card = (on: boolean, dim = false) => ({
-  ...resetBtn, textAlign: 'left' as const, borderRadius: 10, padding: '12px 16px',
+  ...resetBtn, textAlign: 'left' as const, borderRadius: 0, padding: '12px 16px',
   background: on ? 'rgba(136,204,255,0.12)' : dim ? 'rgba(8,14,22,0.6)' : 'rgba(8,14,22,0.92)',
   border: `2px solid ${on ? ACCENT : 'rgba(136,204,255,0.25)'}`,
   boxShadow: on ? `0 0 18px ${GLOW}` : 'none',

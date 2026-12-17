@@ -23,7 +23,7 @@ export function DebugOverlay({ s }: Props) {
       left: 8,
       background: 'rgba(0,0,0,0.78)',
       border: '1px solid rgba(0,255,136,0.3)',
-      borderRadius: 4,
+      borderRadius: 0,
       padding: '10px 16px',
       minWidth: 200,
     }}>
@@ -34,7 +34,7 @@ export function DebugOverlay({ s }: Props) {
           marginBottom: 4,
         }}>
           <span style={{
-            fontFamily: "'JetBrains Mono', monospace",
+            fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
             fontSize: 22,
             color: '#448866',
             minWidth: 60,
@@ -42,7 +42,7 @@ export function DebugOverlay({ s }: Props) {
             {label}
           </span>
           <span style={{
-            fontFamily: "'JetBrains Mono', monospace",
+            fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
             fontSize: 22,
             color: '#00ff88',
           }}>

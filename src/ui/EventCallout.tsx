@@ -26,7 +26,7 @@ export function EventCallout({ callout, calloutExpiry, now }: Props) {
       zIndex: 60,
     }}>
       <span style={{
-        fontFamily: "'Space Grotesk', sans-serif",
+        fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
         fontSize: 48,
         fontWeight: 700,
         color,

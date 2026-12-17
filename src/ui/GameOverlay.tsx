@@ -4,6 +4,7 @@ import { PauseOverlay, TouchPauseButton } from './PauseOverlay';
 import { useHudState } from './useHudState';
 import { GameHud } from './GameHud';
 import { hudVars } from './hudTheme';
+import { pxVars } from './pixelText';
 import { DebugOverlay } from './DebugOverlay';
 import { HowToPlayCard } from './HowToPlayCard';
 import { MainMenu } from './MainMenu';
@@ -51,6 +52,7 @@ export function GameOverlay() {
         height: CANVAS_HEIGHT,
         transformOrigin: 'top left',
         transform: `scale(${scale})`,
+        ...pxVars(inMenu ? s.menuPreview : s.level), // t72: pixel text colours for the level
       }}>
         {/* Non-interactive HUD elements (hidden behind the title menu) */}
         <div style={{ pointerEvents: 'none', display: s.screen !== 'game' ? 'none' : undefined, ...hudVars(s.level) }}>

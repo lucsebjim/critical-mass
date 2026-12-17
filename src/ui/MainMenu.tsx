@@ -139,20 +139,20 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', padding: '0 72px', gap: 56 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{
-              fontSize: 96, fontWeight: 700, letterSpacing: 8, color: '#ffffff', lineHeight: 1,
+              fontSize: 88, fontWeight: 700, letterSpacing: 4, color: '#ffffff', lineHeight: 1.05,
               textShadow: `0 0 40px ${GLOW}`, marginBottom: 36,
             }}>
-              CRITICAL<br />MASS
+              <div className="px-fat">CRITICAL</div><div className="px-fat">MASS</div>
             </div>
             {/* The chosen level, shown over its own scenery. */}
             <div style={{
-              display: 'inline-block', padding: '18px 24px', borderRadius: 8, maxWidth: 560,
+              display: 'inline-block', padding: '18px 24px', borderRadius: 0, maxWidth: 560,
               background: 'var(--menu-panel-bg)', borderLeft: `4px solid ${ACCENT}`,
             }}>
               <div style={{ fontFamily: MONO, fontSize: 20, color: ACCENT, letterSpacing: 2 }}>
                 LEVEL {levelNo} · {DIFFICULTIES.find(d => d.id === diff)?.label.toUpperCase()}
               </div>
-              <div style={{ fontSize: 44, fontWeight: 700, color: '#fff', lineHeight: 1.15 }}>{info.name}</div>
+              <div className="px-fat" style={{ fontSize: 40, fontWeight: 700, color: '#fff', lineHeight: 1.25 }}>{info.name}</div>
               <div style={{ fontSize: 22, color: '#b9cad8', lineHeight: 1.35 }}>{info.premise}</div>
             </div>
             {season && (
@@ -196,7 +196,7 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
                   onMouseEnter={() => setBrowse(l.id)}
                   className="cm-btn"
                   style={{
-                    ...resetBtn, textAlign: 'left', borderRadius: 8, overflow: 'hidden',
+                    ...resetBtn, textAlign: 'left', borderRadius: 0, overflow: 'hidden',
                     border: `2px solid ${selected ? ACCENT : 'rgba(255,255,255,0.12)'}`,
                     background: 'var(--menu-btn-bg)',
                     boxShadow: selected ? `0 0 24px ${GLOW}` : 'none',
@@ -216,7 +216,7 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
             })}
           </div>
           <button data-nav onClick={playEndless} style={{
-            ...resetBtn, width: '100%', textAlign: 'left', borderRadius: 8, padding: '6px 18px', marginBottom: 10,
+            ...resetBtn, width: '100%', textAlign: 'left', borderRadius: 0, padding: '6px 18px', marginBottom: 10,
             display: 'flex', alignItems: 'center', gap: 18,
             border: '2px solid rgba(255,215,106,0.55)',
             background: 'linear-gradient(90deg, rgba(255,215,106,0.16), rgba(8,14,22,0.92) 60%)',
@@ -233,7 +233,7 @@ export function MainMenu({ show, device }: { show: boolean; device: 'keyboard' |
           <div style={{ display: 'flex', gap: 12, marginBottom: 4 }}>
             {DIFFICULTIES.map(d => (
               <button key={d.id} data-nav className="cm-btn" onClick={() => { setDiff(d.id); updateSettings({ lastDifficulty: d.id }); }} style={{
-                ...resetBtn, flex: 1, padding: '10px 16px', borderRadius: 6, textAlign: 'left',
+                ...resetBtn, flex: 1, padding: '10px 16px', borderRadius: 0, textAlign: 'left',
                 border: `2px solid ${d.id === diff ? ACCENT : 'rgba(255,255,255,0.12)'}`,
                 background: d.id === diff ? 'color-mix(in srgb, var(--menu-accent) 14%, var(--menu-btn-bg))' : 'var(--menu-btn-bg)',
               }}>
@@ -329,7 +329,7 @@ function Choice({ label, note, value, options, onChange }: { label: string; note
       <span style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
         {options.map(([v, l]) => (
           <button key={v} data-nav onClick={() => onChange(v)} style={{
-            ...resetBtn, padding: '6px 12px', borderRadius: 6, fontSize: 18, cursor: 'pointer',
+            ...resetBtn, padding: '6px 12px', borderRadius: 0, fontSize: 18, cursor: 'pointer',
             border: `1px solid ${ACCENT}`, background: value === v ? ACCENT : 'transparent', color: value === v ? '#06121e' : '#dde8f2',
           }}>{l}</button>
         ))}
@@ -349,11 +349,11 @@ function Toggle({ label, note, value, onChange }: { label: string; note: string;
         <span style={{ display: 'block', fontSize: 20, color: '#8ea3b6' }}>{note}</span>
       </span>
       <span style={{
-        width: 72, height: 38, borderRadius: 19, flexShrink: 0, position: 'relative',
+        width: 72, height: 38, borderRadius: 0, flexShrink: 0, position: 'relative',
         background: value ? ACCENT : 'rgba(255,255,255,0.15)', transition: 'background 120ms',
       }}>
         <span style={{
-          position: 'absolute', top: 4, left: value ? 38 : 4, width: 30, height: 30, borderRadius: 15,
+          position: 'absolute', top: 4, left: value ? 38 : 4, width: 30, height: 30, borderRadius: 0,
           background: value ? '#06121e' : '#cfd8e0', transition: 'left 120ms',
         }} />
       </span>

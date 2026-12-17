@@ -4,8 +4,8 @@ import type { CSSProperties, ReactNode } from 'react';
 /** Themed per selected level (t34): see menuTheme.ts. */
 export const ACCENT = 'var(--menu-accent, #88ccff)';
 export const GLOW = 'var(--menu-glow, rgba(136,204,255,0.4))';
-export const FONT = "'Space Grotesk', sans-serif";
-export const MONO = "'JetBrains Mono', monospace";
+export const FONT = "'Tiny5', 'Space Grotesk', sans-serif"; // t72: pixel font
+export const MONO = "'Tiny5', 'Space Grotesk', sans-serif";
 
 export const resetBtn: CSSProperties = {
   font: 'inherit', color: 'inherit', cursor: 'pointer', padding: 0, margin: 0, outlineOffset: 3,
@@ -17,8 +17,8 @@ export function MenuButton({ children, onClick, primary, autoFocus, style }: {
   return (
     <button data-nav data-autofocus={autoFocus ? '' : undefined} onClick={onClick}
       className={primary ? 'cm-btn cm-primary' : 'cm-btn'} style={{
-      ...resetBtn, fontSize: 28, fontWeight: 700, letterSpacing: 4, textTransform: 'uppercase',
-      padding: '13px 24px', borderRadius: 6,
+      ...resetBtn, fontSize: 28, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase',
+      padding: '13px 24px', borderRadius: 0,
       color: primary ? 'var(--menu-ink, #06121e)' : '#eef4fa',
       background: primary ? ACCENT : 'var(--menu-btn-bg, rgba(8,14,22,0.85))',
       border: `2px solid ${primary ? ACCENT : 'var(--menu-btn-border, rgba(136,204,255,0.35))'}`,
@@ -27,7 +27,7 @@ export function MenuButton({ children, onClick, primary, autoFocus, style }: {
     }}>
       <span className="cm-fx" aria-hidden="true" />
       <span className="cm-deco" aria-hidden="true" />
-      {children}
+      <span className="px-fat" style={{ position: 'relative', zIndex: 2 }}>{children}</span>
     </button>
   );
 }
@@ -35,11 +35,11 @@ export function MenuButton({ children, onClick, primary, autoFocus, style }: {
 export function Panel({ title, children, onBack, narrow }: { title: string; children: ReactNode; onBack: () => void; narrow?: boolean }) {
   return (
     <div style={{
-      width: narrow ? 760 : 1200, maxHeight: 680, overflowY: 'auto', overflowX: 'hidden', padding: '30px 36px', borderRadius: 10,
+      width: narrow ? 760 : 1200, maxHeight: 680, overflowY: 'auto', overflowX: 'hidden', padding: '30px 36px', borderRadius: 0,
       background: 'var(--menu-panel-bg, rgba(4,8,14,0.82))', border: '1px solid var(--menu-panel-border, rgba(136,204,255,0.25))',
     }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 24 }}>
-        <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: 3, color: '#fff' }}>{title}</div>
+        <div className="px-fat" style={{ fontSize: 40, fontWeight: 700, letterSpacing: 3, color: '#fff' }}>{title}</div>
         <button onClick={onBack} style={{ ...resetBtn, background: 'none', border: 'none', fontSize: 22, color: '#7f97ad', letterSpacing: 2 }}>
           ESC · BACK
         </button>

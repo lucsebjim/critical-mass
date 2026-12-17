@@ -23,13 +23,13 @@ export function StageResultCard({ result }: Props) {
         background: 'var(--hud-bg)',
         border: 'var(--hud-border)',
         boxShadow: 'var(--hud-shadow)',
-        borderRadius: 6,
+        borderRadius: 0,
         padding: '32px 48px',
         minWidth: 400,
         textAlign: 'center',
       }}>
-        <div style={{
-          fontFamily: "'Space Grotesk', sans-serif",
+        <div className="px-fat" style={{
+          fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
           fontSize: 32,
           fontWeight: 700,
           color: isSuccess ? '#22ff88' : '#ff6644',
@@ -41,7 +41,7 @@ export function StageResultCard({ result }: Props) {
 
         {result.details.map((line, i) => (
           <div key={i} style={{
-            fontFamily: "'Space Grotesk', sans-serif",
+            fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
             fontSize: 18,
             color: '#aaaaaa',
             marginBottom: 8,
@@ -52,7 +52,7 @@ export function StageResultCard({ result }: Props) {
 
         {result.next && (
           <div style={{
-            fontFamily: "'Space Grotesk', sans-serif",
+            fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
             fontSize: 16,
             color: '#556677',
             marginTop: 16,

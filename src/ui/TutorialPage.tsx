@@ -38,7 +38,7 @@ export function TutorialPage({ device, onDone, onSkip, onCancel, finishLabel }: 
     <Panel title="How to play" onBack={onCancel}>
       <div style={{ display: 'flex', gap: 32, alignItems: 'center', height: 430, marginBottom: 20 }}>
         <div style={{
-          width: 460, height: 300, flexShrink: 0, borderRadius: 10, overflow: 'hidden',
+          width: 460, height: 300, flexShrink: 0, borderRadius: 0, overflow: 'hidden',
           background: 'linear-gradient(180deg, #0f2236 0%, #1b3550 62%, #2a3a2a 62%, #22301f 100%)',
           border: '1px solid rgba(136,204,255,0.25)',
         }}>
@@ -96,7 +96,7 @@ function Dots({ n, at, onPick }: { n: number; at: number; onPick: (i: number) =>
     <div style={{ flex: 1, display: 'flex', justifyContent: 'center', gap: 10 }}>
       {Array.from({ length: n }, (_, k) => (
         <button key={k} aria-label={`Step ${k + 1}`} onClick={() => onPick(k)} style={{
-          ...resetBtn, width: k === at ? 34 : 14, height: 14, borderRadius: 7, border: 'none',
+          ...resetBtn, width: k === at ? 34 : 14, height: 14, borderRadius: 0, border: 'none',
           background: k === at ? ACCENT : 'rgba(136,204,255,0.3)', transition: 'width 150ms',
         }} />
       ))}
@@ -145,13 +145,13 @@ function Art({ kind }: { kind: TutorialSlide['art'] }) {
           return <g key={k}>
             {k < 3 && <line x1={x + 22} y1={110} x2={x + 83} y2={110} stroke="rgba(136,204,255,0.5)" strokeWidth="3" strokeDasharray="6 6" />}
             <circle cx={x} cy={110} r="22" fill="#0b1724" style={{ stroke: ACCENT }} strokeWidth="3" />
-            <text x={x} y={119} textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="24" fontWeight="700" fill="#fff">{k + 1}</text>
-            <text x={x} y={152} textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="14" fontWeight="700" letterSpacing="1" fill="#8fb8d8">{MISSION_STEPS[k]}</text>
+            <text x={x} y={119} textAnchor="middle" fontFamily="Tiny5, monospace" fontSize="24" fontWeight="700" fill="#fff">{k + 1}</text>
+            <text x={x} y={152} textAnchor="middle" fontFamily="Tiny5, sans-serif" fontSize="14" fontWeight="700" letterSpacing="1" fill="#8fb8d8">{MISSION_STEPS[k]}</text>
           </g>;
         })}
         {[150, 230, 310].map(x => <g key={x}><rect x={x - 14} y={186} width="28" height="60" fill="#3a4250" /><ellipse cx={x} cy={186} rx="14" ry="5" fill="#5a6474" /></g>)}
         <polygon points="230,140 222,176 238,176" fill="#cc4422" /><rect x="226" y="176" width="8" height="10" fill="#8a8f96" />
-        <text x="230" y="276" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="20" fill="#cfdde9">One strike · stop the launch</text>
+        <text x="230" y="276" textAnchor="middle" fontFamily="Tiny5, sans-serif" fontSize="20" fill="#cfdde9">One strike · stop the launch</text>
       </>;
       break;
     case 'fly':
@@ -194,7 +194,7 @@ function Art({ kind }: { kind: TutorialSlide['art'] }) {
         <rect x="190" y="178" width="14" height="22" rx="3" fill="#4a5634" /><circle cx="197" cy="172" r="6" fill="#3a4428" />
         <rect x="200" y="184" width="22" height="4" fill="#1e2226" /><line x1="226" y1="186" x2="270" y2="186" stroke="#fff0a0" strokeWidth="3" />
         <Arrow x1={240} y1={150} x2={330} y2={160} />
-        <text x="230" y="260" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="18" fill="#cfdde9">5 hits · reach the button</text>
+        <text x="230" y="260" textAnchor="middle" fontFamily="Tiny5, sans-serif" fontSize="18" fill="#cfdde9">5 hits · reach the button</text>
       </>;
       break;
     case 'tools':
@@ -205,7 +205,7 @@ function Art({ kind }: { kind: TutorialSlide['art'] }) {
         <ellipse cx="360" cy="210" rx="56" ry="12" fill="none" stroke="#e0302a" strokeWidth="3" />
         <ellipse cx="360" cy="210" rx="9" ry="4" fill="#e0302a" />
         <ellipse cx="222" cy="92" rx="9" ry="11" fill="#55603a" /><rect x="218" y="78" width="8" height="5" fill="#8a8f96" />
-        <text x="230" y="262" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="18" fill="#cfdde9">Hold J to aim · release to throw</text>
+        <text x="230" y="262" textAnchor="middle" fontFamily="Tiny5, sans-serif" fontSize="18" fill="#cfdde9">Hold J to aim · release to throw</text>
       </>;
       break;
     case 'stealth':
@@ -219,17 +219,17 @@ function Art({ kind }: { kind: TutorialSlide['art'] }) {
         <rect x="106" y="190" width="24" height="5" fill="#1e2226" />
         <rect x="362" y="104" width="12" height="26" rx="3" fill="#1a1406" opacity="0.8" />
         <rect x="365" y="116" width="6" height="8" fill="#ffd23a" /><circle cx="368" cy="126" r="3" fill="#ffd23a" />
-        <text x="230" y="262" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="18" fill="#cfdde9">Crouch · stay out of sight</text>
+        <text x="230" y="262" textAnchor="middle" fontFamily="Tiny5, sans-serif" fontSize="18" fill="#cfdde9">Crouch · stay out of sight</text>
       </>;
       break;
     case 'store':
       body = <>
         <circle cx="140" cy="126" r="54" fill="#a8781e" /><circle cx="140" cy="120" r="54" fill="#e8b83c" />
-        <text x="140" y="134" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="40" fontWeight="700" fill="#5a3e0c">+5</text>
+        <text x="140" y="134" textAnchor="middle" fontFamily="Tiny5, monospace" fontSize="40" fontWeight="700" fill="#5a3e0c">+5</text>
         <Arrow x1={208} y1={120} x2={256} y2={120} />
         <rect x="286" y="108" width="120" height="16" rx="3" fill="#1e2226" /><rect x="300" y="124" width="18" height="30" rx="3" fill="#1e2226" />
         <rect x="340" y="124" width="12" height="24" rx="2" fill="#2c3238" /><rect x="406" y="112" width="20" height="6" fill="#1e2226" />
-        <text x="230" y="250" textAnchor="middle" fontFamily="Space Grotesk, sans-serif" fontSize="18" fill="#cfdde9">1000 points = 5 credits · daily store</text>
+        <text x="230" y="250" textAnchor="middle" fontFamily="Tiny5, sans-serif" fontSize="18" fill="#cfdde9">1000 points = 5 credits · daily store</text>
       </>;
       break;
     case 'loadout':

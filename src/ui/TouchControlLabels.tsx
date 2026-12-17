@@ -4,7 +4,7 @@ import {
   INVENTORY_CENTER, INVENTORY_VISUAL_RADIUS, ITEM_CENTER, ITEM_VISUAL_RADIUS,
 } from '../input/touchLayout';
 
-const LABEL_FONT = "'Space Grotesk', system-ui, sans-serif";
+const LABEL_FONT = "'Tiny5', 'Space Grotesk', sans-serif";
 
 function ButtonLabel({ x, y, r, text }: { x: number; y: number; r: number; text: string }) {
   return (

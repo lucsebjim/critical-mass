@@ -62,7 +62,7 @@ export function StageIntroCard({ intro, device }: Props) {
         background: 'var(--hud-bg, rgba(0,0,0,0.85))',
         border: 'var(--hud-border, 1px solid rgba(80,160,255,0.35))',
         boxShadow: 'var(--hud-shadow)',
-        borderRadius: 'var(--hud-radius, 6px)',
+        borderRadius: 0,
         animation: 'cm-card-in 320ms cubic-bezier(.2,1.3,.5,1) both',
         padding: '36px 48px',
         maxWidth: 580,
@@ -70,7 +70,7 @@ export function StageIntroCard({ intro, device }: Props) {
         textAlign: 'center',
       }}>
         <div style={{
-          fontFamily: "'Space Grotesk', sans-serif",
+          fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
           fontSize: 11,
           letterSpacing: 4,
           color: 'var(--hud-label, #556677)',
@@ -80,8 +80,8 @@ export function StageIntroCard({ intro, device }: Props) {
           STAGE
         </div>
 
-        <div style={{
-          fontFamily: "'Space Grotesk', sans-serif",
+        <div className="px-fat" style={{
+          fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
           fontSize: 30,
           fontWeight: 700,
           color: 'var(--hud-accent, #88ccff)',
@@ -93,7 +93,7 @@ export function StageIntroCard({ intro, device }: Props) {
         </div>
 
         <div style={{
-          fontFamily: "'Space Grotesk', sans-serif",
+          fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
           fontSize: 18,
           color: '#ffffff',
           marginBottom: 24,
@@ -108,7 +108,7 @@ export function StageIntroCard({ intro, device }: Props) {
         }}>
           {controls.map((line, i) => (
             <div key={i} style={{
-              fontFamily: "'JetBrains Mono', monospace",
+              fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
               fontSize: 15,
               color: '#d0d8e0',
               marginBottom: 6,
@@ -119,7 +119,7 @@ export function StageIntroCard({ intro, device }: Props) {
         </div>
 
         <div style={{
-          fontFamily: "'Space Grotesk', sans-serif",
+          fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
           fontSize: 12,
           color: 'var(--hud-label, #556677)',
           letterSpacing: 1,

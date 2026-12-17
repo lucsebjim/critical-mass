@@ -333,6 +333,7 @@ tests/           # Vitest unit tests
 | t69 | Realistic soldiers (faces, joined legs, readable guns) and menu depth sorting | Done |
 | t70 | Pixel-art look (HD-2D style), level atmosphere, art gallery page | Done |
 | t71 | Finish the pixel look: soft sunbeams, background and ground detail, full gallery | Done |
+| t72 | Pixel UI: pixel fonts, fat level-coloured lettering, square panels, pixel menu backdrop | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -954,3 +955,14 @@ stray leaves; pines with a lit left and shaded right flank; ribbed cacti; rocks 
 crack. Ground (effects/GroundDetail.ts, both play scenes): lit lip under the surface, soil specks and
 pebbles, grass clumps with lit tips or stones. Gallery adds dogs (models/Dog.ts, moved out of the
 scene), gadgets and grenades (the scene's own drawing), ground-level buildings per level, and landmarks.
+
+## t72 — Pixel UI
+Lucas wanted the UI "sorta pixelated" with lettering like the Thaleah Fat sample (that font is only on
+itch.io, which this workspace can't reach, so Silkscreen Bold stands in). Body text: Tiny5 (readable
+pixel font; Pixelify Sans was tried, its bold C reads as O). Titles, panel titles, menu buttons, the level
+name, stage intro / result headlines and the score use `.px-fat` (index.html): Silkscreen 700 with a
+stepped light / mid / dark fill, a 2px ink outline and a 4px drop shadow, coloured per level from
+ui/pixelText.ts (CSS vars set on the overlay from the level played, or the menu preview). Corners are
+square everywhere except true circles; text is drawn without smoothing. The menu backdrop uses the
+pixel look and the level's atmosphere too (MENU_BANDS; Atmosphere.setLevel when browsing). HudState
+gains menuPreview.

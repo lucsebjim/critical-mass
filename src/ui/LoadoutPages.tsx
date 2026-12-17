@@ -24,7 +24,7 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 export type KitSection = 'guns' | 'tools' | 'armor';
 
 const invCard = {
-  ...resetBtn, textAlign: 'left' as const, borderRadius: 10, padding: '10px 14px 12px',
+  ...resetBtn, textAlign: 'left' as const, borderRadius: 0, padding: '10px 14px 12px',
   background: 'rgba(8,14,22,0.92)', border: '2px solid rgba(136,204,255,0.3)',
   display: 'flex', flexDirection: 'column' as const, gap: 4, minWidth: 0,
 };
@@ -81,7 +81,7 @@ export function InventoryPage({ onBack, onOpenSlot, onOpenKit }: {
           <div style={{ minHeight: 72, display: 'flex', alignItems: 'center', gap: 8 }}>
             {k.tools.map((t, i) => t
               ? <ItemIcon key={i} kind={t} size={40} />
-              : <span key={i} style={{ width: 40, height: 40, borderRadius: 6, border: '2px dashed rgba(136,204,255,0.25)' }} />)}
+              : <span key={i} style={{ width: 40, height: 40, borderRadius: 0, border: '2px dashed rgba(136,204,255,0.25)' }} />)}
           </div>
           <div style={{ fontSize: 16, color: ACCENT, letterSpacing: 2 }}>CHANGE ›</div>
         </button>
@@ -123,7 +123,7 @@ export function PartsPage({ slot, onBack }: { slot: PartSlot; onBack: () => void
               onClick={() => pick(p)} onFocus={() => setFocus(p)} onMouseEnter={() => setFocus(p)}
               className="cm-card"
               style={{
-                ...resetBtn, textAlign: 'left', borderRadius: 10, padding: compact ? '8px 12px 10px' : '14px 16px 16px', position: 'relative', minWidth: 0,
+                ...resetBtn, textAlign: 'left', borderRadius: 0, padding: compact ? '8px 12px 10px' : '14px 16px 16px', position: 'relative', minWidth: 0,
                 background: open ? 'rgba(8,14,22,0.92)' : 'rgba(8,14,22,0.6)',
                 border: `2px ${open ? 'solid' : 'dashed'} ${on ? ACCENT : focus.id === p.id ? 'rgba(136,204,255,0.6)' : 'rgba(136,204,255,0.2)'}`,
                 boxShadow: on ? `0 0 22px ${GLOW}` : 'none',
@@ -143,7 +143,7 @@ export function PartsPage({ slot, onBack }: { slot: PartSlot; onBack: () => void
       </div>
       {/* Details of the highlighted part. */}
       <div style={{
-        display: 'flex', gap: 24, alignItems: 'center', padding: '14px 20px', borderRadius: 8, marginBottom: 22,
+        display: 'flex', gap: 24, alignItems: 'center', padding: '14px 20px', borderRadius: 0, marginBottom: 22,
         background: 'rgba(136,204,255,0.06)', borderLeft: `4px solid ${unlocked ? ACCENT : '#55677a'}`, minHeight: 100,
       }}>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -178,7 +178,7 @@ function ChallengeList() {
           const earned = isEarned(d.id), v = Math.min(d.goal, stat(d.stat)), f = v / d.goal;
           return (
             <div key={d.id} className="cm-card" tabIndex={0} data-nav style={{
-              padding: '10px 12px', borderRadius: 8, display: 'flex', gap: 12, alignItems: 'center',
+              padding: '10px 12px', borderRadius: 0, display: 'flex', gap: 12, alignItems: 'center',
               background: earned ? 'rgba(242,201,76,0.08)' : 'rgba(136,204,255,0.04)',
               border: `1px solid ${earned ? TIER_COLOR[d.tier] : 'rgba(136,204,255,0.14)'}`, opacity: earned ? 1 : 0.92,
             }}>
@@ -193,7 +193,7 @@ function ChallengeList() {
                   <span style={{ fontFamily: MONO, fontSize: 14, color: ACCENT, whiteSpace: 'nowrap' }}>+{d.reward}</span>
                 </div>
                 <div style={{ fontSize: 14, color: '#9fb2c4', margin: '2px 0 6px' }}>{d.desc}</div>
-                <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+                <div style={{ height: 6, borderRadius: 0, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
                   <div style={{ width: `${f * 100}%`, height: '100%', background: earned ? TIER_COLOR[d.tier] : ACCENT, transition: 'width 400ms' }} />
                 </div>
                 <div style={{ fontFamily: MONO, fontSize: 12, color: '#7f97ad', marginTop: 3 }}>{v} / {d.goal}</div>
@@ -222,7 +222,7 @@ export function AchievementsPage({ onBack }: { onBack: () => void }) {
 function AchTabs({ tab, setTab }: { tab: 'medals' | 'challenges'; setTab: (t: 'medals' | 'challenges') => void }) {
   const b = (t: 'medals' | 'challenges', label: string) => (
     <button data-nav onClick={() => setTab(t)} style={{
-      ...resetBtn, padding: '8px 18px', borderRadius: 6, fontSize: 18, letterSpacing: 2, cursor: 'pointer',
+      ...resetBtn, padding: '8px 18px', borderRadius: 0, fontSize: 18, letterSpacing: 2, cursor: 'pointer',
       background: tab === t ? ACCENT : 'transparent', color: tab === t ? '#06121e' : ACCENT, border: `1px solid ${ACCENT}`,
     }}>{label}</button>
   );
@@ -265,7 +265,7 @@ function MedalsPage({ onBack, tab, setTab }: { onBack: () => void; tab: 'medals'
       </div>
       {/* Tooltip for the hovered / focused / tapped coin. */}
       <div style={{
-        minHeight: 110, padding: '12px 20px', borderRadius: 8, marginBottom: 16,
+        minHeight: 110, padding: '12px 20px', borderRadius: 0, marginBottom: 16,
         background: 'rgba(136,204,255,0.06)', borderLeft: `4px solid ${shown ? (progress.achieved.includes(shown.level) ? '#f2c94c' : '#55677a') : 'transparent'}`,
       }}>
         {shown ? (() => {

@@ -34,7 +34,7 @@ export function HowToPlayCard({ stage }: Props) {
       transform: 'translate(-50%, -60%)',
       background: 'rgba(0,0,0,0.85)',
       border: '1px solid rgba(80,160,255,0.4)',
-      borderRadius: 6,
+      borderRadius: 0,
       padding: '32px 48px',
       minWidth: 420,
       textAlign: 'center',
@@ -43,7 +43,7 @@ export function HowToPlayCard({ stage }: Props) {
       pointerEvents: 'none',
     }}>
       <div style={{
-        fontFamily: "'Space Grotesk', sans-serif",
+        fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
         fontSize: 36,
         color: '#88ccff',
         letterSpacing: 3,
@@ -53,7 +53,7 @@ export function HowToPlayCard({ stage }: Props) {
       </div>
       {info.lines.map((line, i) => (
         <div key={i} style={{
-          fontFamily: "'JetBrains Mono', monospace",
+          fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
           fontSize: 24,
           color: '#ccddee',
           marginBottom: 10,
@@ -63,7 +63,7 @@ export function HowToPlayCard({ stage }: Props) {
         </div>
       ))}
       <div style={{
-        fontFamily: "'Space Grotesk', sans-serif",
+        fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
         fontSize: 20,
         color: '#445566',
         marginTop: 20,

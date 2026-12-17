@@ -17,6 +17,8 @@ export interface HudState {
   screen: UiScreen;
   /** Level being played (t32: picks the HUD theme). */
   level: LevelId;
+  /** t72: level shown on the menu (picks the pixel text colours there). */
+  menuPreview: LevelId;
   score: number;
   clock: number;
   planes: number;
@@ -68,6 +70,7 @@ function snapshot(): HudState {
   return {
     screen:       gameUi.screen,
     level:        missionState.level,
+    menuPreview:  gameUi.menuPreview,
     score:        missionState.score,
     clock:        missionState.impactClock,
     planes:       missionState.planes,

@@ -1,3 +1,5 @@
+import { enablePixelStyle, MENU_BANDS, pixelStyleOn } from '../effects/PixelLayer';
+import { Atmosphere } from '../effects/Atmosphere';
 // MenuScene — title / level select / settings backdrop.
 // The menu itself is React (<MainMenu/>); this scene only scrolls the highlighted level's
 // scenery behind it and starts the mission when React posts gameUi.menuRequest.
@@ -64,7 +66,14 @@ export class MenuScene extends Phaser.Scene {
     this.music.start();
     this.shownSeason = seasonOf(this.shownLevel);
     this.events.once('shutdown', () => this.music.fadeOut(0.8));
+    // t72: the menu backdrop uses the same pixel-art look and level atmosphere as the levels.
+    if (pixelStyleOn()) {
+      this.atmos = new Atmosphere(this, this.shownLevel, 'air');
+      enablePixelStyle(this, this.atmos, () => this.cameraX, MENU_BANDS);
+    }
   }
+
+  private atmos: Atmosphere | null = null;
 
   private skyGfx!: Phaser.GameObjects.Graphics;
   private baseGfx!: Phaser.GameObjects.Graphics;
@@ -114,6 +123,7 @@ export class MenuScene extends Phaser.Scene {
       this.shownLevel = gameUi.menuPreview;
       this.backdrop.setBiome(getBiome(this.shownLevel), 3);
       this.buildLife();
+      this.atmos?.setLevel(this.shownLevel);
       applyPostFx(this); // t66: bright levels get a gentler finish
     }
     const dt = Math.min(0.05, delta * 0.001);

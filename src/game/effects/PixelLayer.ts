@@ -141,9 +141,17 @@ const BANDS: readonly [number, number, boolean, boolean][] = [
 ];
 
 /** Turn on the pixel-art look and the level atmosphere for a play scene (call at the end of create). */
-export function enablePixelStyle(scene: Phaser.Scene, atmos: { draw(time: number, camX: number): void; destroy(): void }, camX: () => number): void {
+export function enablePixelStyle(
+  scene: Phaser.Scene, atmos: { draw(time: number, camX: number): void; destroy(): void }, camX: () => number,
+  bands: readonly [number, number, boolean, boolean][] = BANDS,
+): void {
   const draw = () => atmos.draw(scene.time.now, camX());
   scene.events.on(Phaser.Scenes.Events.PRE_RENDER, draw);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { scene.events.off(Phaser.Scenes.Events.PRE_RENDER, draw); atmos.destroy(); });
-  pixelateScene(scene, BANDS);
+  pixelateScene(scene, bands);
 }
+
+/** t72: menu scene bands: far backdrop, sky battle, hills + airbase, then the atmosphere layers. */
+export const MENU_BANDS: readonly [number, number, boolean, boolean][] = [
+  [0.05, 1.4, true, true], [1.4, 1.6, true, false], [1.9, 2.9, true, true], [4.28, 4.32, false, false], [4.35, 4.4, true, false],
+];

@@ -118,7 +118,7 @@ export function hudVars(level: LevelId): CSSProperties {
     '--hud-border': `1px solid ${t.border}`,
     '--hud-border-color': t.border,
     '--hud-shadow': `${t.shadow}, inset 0 1px 0 rgba(255,255,255,0.06)`,
-    '--hud-radius': `${t.radius}px`,
+    '--hud-radius': '0px', // t72: square pixel panels
     '--hud-accent': t.accent,
     '--hud-accent-glow': t.accentGlow,
     '--hud-label': t.label,

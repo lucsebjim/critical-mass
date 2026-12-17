@@ -37,7 +37,7 @@ export function applyPostFx(scene: Phaser.Scene): void {
   const q = settings.graphics;
   if (q === 'off') return;
   // t70: play scenes use the pixel-art look (sharp, no bloom or blur) instead of this finish.
-  if (scene.sys.settings.key === 'AttackRunScene' || scene.sys.settings.key === 'GroundAssaultScene') return;
+  if (scene.sys.settings.key === 'AttackRunScene' || scene.sys.settings.key === 'GroundAssaultScene' || scene.sys.settings.key === 'MenuScene') return;
   const bright = brightLevel(scene.sys.settings.key === 'MenuScene' ? gameUi.menuPreview : missionState.level);
   if (q === 'high') {
     const par = f.addParallelFilters();

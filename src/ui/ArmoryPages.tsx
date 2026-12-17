@@ -79,7 +79,7 @@ export function StorePage({ onBack }: { onBack: () => void }) {
           return (
             <button key={id} data-nav data-autofocus={i === 0 ? '' : undefined} onClick={() => onBuy(o)} className="cm-card"
               style={{
-                ...resetBtn, textAlign: 'left', borderRadius: 10, padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 6,
+                ...resetBtn, textAlign: 'left', borderRadius: 0, padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 6,
                 background: `linear-gradient(180deg, ${col}22, rgba(8,14,22,0.94) 45%)`, border: `2px solid ${col}88`,
                 opacity: owned ? 0.6 : 1,
               }}>
@@ -131,7 +131,7 @@ export function GunsPage({ onBack, onStore }: { onBack: () => void; onStore: () 
           const on = i === active, d = id ? gunDef(id) : null, col = id ? RARITY_COLOR[gunTier(id)] : '#4a5c70';
           return (
             <button key={i} data-nav data-autofocus={i === 0 ? '' : undefined} onClick={() => setActive(i)} style={{
-              ...resetBtn, textAlign: 'left', borderRadius: 10, padding: '10px 14px',
+              ...resetBtn, textAlign: 'left', borderRadius: 0, padding: '10px 14px',
               background: on ? 'rgba(136,204,255,0.12)' : 'rgba(8,14,22,0.92)',
               border: `2px solid ${on ? ACCENT : `${col}66`}`,
             }}>
@@ -149,7 +149,7 @@ export function GunsPage({ onBack, onStore }: { onBack: () => void; onStore: () 
           const col = RARITY_COLOR[tier];
           return (
             <button key={g.id} data-nav onClick={() => place(here ? null : g.id)} style={{
-              ...resetBtn, textAlign: 'left', borderRadius: 8, padding: '8px 12px',
+              ...resetBtn, textAlign: 'left', borderRadius: 0, padding: '8px 12px',
               background: here ? `${col}22` : 'rgba(8,14,22,0.9)', border: `2px solid ${here ? col : `${col}55`}`,
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>

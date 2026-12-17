@@ -21,8 +21,8 @@ function formatClock(secs: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-const MONO = "'JetBrains Mono', monospace";
-const SANS = "'Space Grotesk', sans-serif";
+const MONO = "'Tiny5', 'Space Grotesk', sans-serif";
+const SANS = "'Tiny5', 'Space Grotesk', sans-serif";
 
 const LABEL: React.CSSProperties = {
   fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: 2.5,
@@ -51,7 +51,7 @@ function HullGauge({ hull, max, label }: { hull: number; max: number; label: str
       <div style={{ display: 'flex', gap: 4 }}>
         {Array.from({ length: max }, (_, i) => (
           <div key={i} style={{
-            width: max > 3 ? 18 : 26, height: 12, borderRadius: 3,
+            width: max > 3 ? 18 : 26, height: 12, borderRadius: 0,
             background: i < hull ? color : 'rgba(255,255,255,0.08)',
             border: `1px solid ${i < hull ? color : 'rgba(255,255,255,0.15)'}`,
             boxShadow: i < hull ? `0 0 8px ${color}88` : 'none',
@@ -88,7 +88,7 @@ export function GameHud({ s }: Props) {
         {/* Score */}
         <div style={{ ...PANEL, justifySelf: 'start', padding: '9px 16px 8px', minWidth: 170 }}>
           <span style={LABEL}>Score</span>
-          <span style={{
+          <span className="px-fat" style={{
             fontFamily: MONO, fontSize: 28, fontWeight: 700, color: '#ffffff',
             letterSpacing: 2, fontVariantNumeric: 'tabular-nums', lineHeight: 1.15,
           }}>
@@ -146,7 +146,7 @@ export function GameHud({ s }: Props) {
       {s.hudCue && (
         <div key={s.hudCue} style={{
           position: 'absolute', bottom: s.touchLabels ? 100 : 22, left: '50%', transform: 'translateX(-50%)',
-          ...PANEL, borderRadius: 999, padding: '8px 26px', whiteSpace: 'nowrap',
+          ...PANEL, borderRadius: 0, padding: '8px 26px', whiteSpace: 'nowrap',
           borderColor: ACCENT, animation: 'cm-cue-in 180ms ease-out',
           pointerEvents: 'none',
         }}>
@@ -162,7 +162,7 @@ export function GameHud({ s }: Props) {
       {/* ── Attack run timer ────────────────────────────────────────────── */}
       {s.attackRunSecsLeft > 0 && (
         <div style={{
-          position: 'absolute', top: 82, right: 16, ...PANEL, borderRadius: 999,
+          position: 'absolute', top: 82, right: 16, ...PANEL, borderRadius: 0,
           padding: '4px 14px', display: 'flex', alignItems: 'baseline', gap: 8, pointerEvents: 'none',
         }}>
           <span style={{ ...LABEL, fontSize: 10 }}>Run</span>

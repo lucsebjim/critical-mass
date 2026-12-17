@@ -31,6 +31,13 @@ export class Atmosphere {
     this.frame = scene.add.graphics().setDepth(4.35);
   }
 
+  /** t72: switch to another level's look (the menu shows the level being browsed). */
+  setLevel(level: LevelId): void {
+    this.look = ATMOS[level];
+    const b = getBiome(level).body;
+    this.sun = { x: b.x, y: b.y };
+  }
+
   draw(time: number, camX: number): void {
     const t = time / 1000, L = this.look;
     // Shading: darker toward the top (canopy / sky depth) and the bottom (foreground ground).

@@ -7,6 +7,15 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Critical Mass</title>
     <style>
+      /* t72: crisp pixel lettering (no smoothing). */
+      body { -webkit-font-smoothing: none; -moz-osx-font-smoothing: unset; font-smooth: never; }
+      /* t72: fat pixel lettering: stepped light/mid/dark fill, 2px ink outline, 4px drop shadow (level colours). */
+      .px-fat { font-family: 'Silkscreen', 'Tiny5', sans-serif !important; font-weight: 700 !important; text-transform: uppercase;
+        background: linear-gradient(180deg, var(--px-hi, #fff) 0 38%, var(--px-mid, #8cf) 38% 68%, var(--px-lo, #48c) 68% 100%);
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent !important;
+        text-shadow: none !important;
+        filter: drop-shadow(2px 0 0 var(--px-ink, #000)) drop-shadow(-2px 0 0 var(--px-ink, #000)) drop-shadow(0 -2px 0 var(--px-ink, #000)) drop-shadow(0 4px 0 var(--px-ink, #000)); }
+      .px-body { color: var(--px-body, #fff); filter: drop-shadow(0 2px 0 var(--px-ink, #000)); }
       /* t68: menus still scroll (wheel, touch, keys) but never show scrollbars */
       * { scrollbar-width: none; -ms-overflow-style: none; }
       *::-webkit-scrollbar { display: none; width: 0; height: 0; }
