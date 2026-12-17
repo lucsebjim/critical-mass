@@ -333,8 +333,8 @@ tests/           # Vitest unit tests
 | t69 | Realistic soldiers (faces, joined legs, readable guns) and menu depth sorting | Done |
 | t70 | Pixel-art look (HD-2D style), level atmosphere, art gallery page | Done |
 | t71 | Finish the pixel look: soft sunbeams, background and ground detail, full gallery | Done |
-| t72 | Pixel UI: pixel fonts, fat level-coloured lettering, square panels, pixel menu backdrop | Built |
-| t73 | More unique models: attack-run building styles, Frost Village set, menu crew and parked jets | Built |
+| t72 | Pixel UI: pixel fonts, fat level-coloured lettering, square panels, pixel menu backdrop | Done |
+| t73 | More unique models: attack-run building styles, Frost Village set, menu crew and parked jets | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
