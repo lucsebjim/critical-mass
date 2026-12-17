@@ -328,7 +328,7 @@ tests/           # Vitest unit tests
 | t64 | The Sleigh is a real sleigh | Done |
 | t65 | Visual finish (bloom, grade, vignette), festive run music | Done |
 | t66 | Bright levels no longer wash out | Done |
-| t67 | Remove the seasonal "New level" banner from the title screen | Built |
+| t67 | Remove the seasonal "New level" banner from the title screen | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 

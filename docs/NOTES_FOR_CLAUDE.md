@@ -269,4 +269,4 @@ Things he asked for, changed his mind on, or rejected. Follow these unless he sa
 - Tutorial (and any menu page) navigation buttons must always stay visible on screen; long content
   scrolls inside the page, never pushing Back / Next off screen (t23).
 - Touch has an on-screen pause button, top right (t23).
-- **t67:** removed the title-screen seasonal "New level" banner (owner request). Seasonal levels stay in Select level.
+- **t67:** removed the title-screen seasonal "New level" banner (owner request). Seasonal levels stay in Select level. Merged and live (Dec 16).
