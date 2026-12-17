@@ -24,8 +24,11 @@ menu. Five biome levels plus Endless mode. Owner: Lucas.
 
 ## Architecture rules
 - Internal canvas **1280 × 720**, Phaser scale mode FIT, letterboxed. `pixelArt: false`,
-  `antialias: true`, rendered at `devicePixelRatio`. Clean vector style drawn in code (no pixel art,
-  no sprite atlas).
+  `antialias: true`, rendered at `devicePixelRatio`. Everything is drawn in code (no sprite atlas).
+  Since t70 (owner decision) the play scenes show a pixel-art look: `effects/PixelLayer.ts` renders the
+  Graphics layers at 1/PIXEL and scales them up with nearest sampling, adding ink outlines and lit/shaded
+  edges; `effects/Atmosphere.ts` adds per-level light beams, particles and foreground framing.
+  Graphics = Off turns the pixel look off. `gallery.html` shows every element for style review.
 - All px-based constants are pre-multiplied by `WORLD_SCALE = 10/3` from `tuning.ts`. Never hard-code
   raw pixel values.
 - All in-game text lives in the React overlay (`GameOverlay`, `GameHud`, `WeaponHud`; Space Grotesk for

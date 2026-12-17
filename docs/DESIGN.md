@@ -331,6 +331,7 @@ tests/           # Vitest unit tests
 | t67 | Remove the seasonal "New level" banner from the title screen | Done |
 | t68 | Hide scrollbars everywhere | Done |
 | t69 | Realistic soldiers (faces, joined legs, readable guns) and menu depth sorting | Built |
+| t70 | Pixel-art look (HD-2D style), level atmosphere, art gallery page | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -928,3 +929,17 @@ belt/seat piece joining the near thigh to the torso; a skin neck; head radius 2.
 0.84 k (muzzle maths matches) with a dark outline so its shape reads on any uniform, and the trigger
 hand drawn on the grip; slimmer front arm. MenuAirbase: fuel truck and ground crew are depth-sorted by
 their feet (crew walk on lanes in front of or behind the truck).
+
+## t70 — Pixel-art look, atmosphere, gallery
+Lucas picked the HD-2D pixel look from reference screenshots (chunky pixels, cartoon outlines, light
+beams, fireflies). PixelLayer renders the play scenes' Graphics in depth bands (backdrop, world +
+soldiers, shots/effects, light, framing, jet) at 1/PIXEL (PIXEL = 3 in tuning), composes a 1-pixel ink
+outline and lit top / shaded bottom edges at low resolution, and shows one nearest-scaled quad per
+band (cheap on phones). Atmosphere (theme/atmosphere.ts per level): light beams from the sun / moon,
+particles (fireflies, dust, snow, ash, embers), top/bottom shading, dark foreground framing (leaves,
+pines, rocks, rubble) at 1.4× scroll. The old bloom/grade finish is skipped in the play scenes; menus
+keep it. Graphics = Off disables the pixel look. gallery.html: every element by type with labels
+(soldier1, tank1…), filters for type and level, zoom, pixel on/off. models/Cover.ts holds the crate,
+sandbag and barrel drawing (was private in the scene). Known gaps: beams read a bit like searchlights;
+backgrounds need more detail (leaf clusters, grass, rocks); gallery lacks dogs, ground buildings,
+landmarks and gadgets.

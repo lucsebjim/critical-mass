@@ -1,3 +1,5 @@
+import { enablePixelStyle, pixelStyleOn } from '../effects/PixelLayer';
+import { Atmosphere } from '../effects/Atmosphere';
 import { drawCover } from '../models/Cover';
 // Ground Assault — after the attack run the pilot ejects and parachutes in as a soldier.
 // 2D side-scroller: fight through enemy troops and machine-gun nests, past crates and sandbag
@@ -463,6 +465,8 @@ export class GroundAssaultScene extends Phaser.Scene {
     // t65: built per assault so it picks the level's song (the event levels play festive music).
     this.music.stop(); this.music = new MusicTrack();
     this.music.start();
+    // t70: pixel-art look and the level's atmosphere (light beams, particles, framing).
+    if (pixelStyleOn()) enablePixelStyle(this, new Atmosphere(this, missionState.level, 'ground'), () => this.camX);
   }
 
   // ── Level ────────────────────────────────────────────────────────────────

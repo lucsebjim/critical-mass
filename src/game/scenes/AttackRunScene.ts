@@ -1,3 +1,5 @@
+import { enablePixelStyle, pixelStyleOn } from '../effects/PixelLayer';
+import { Atmosphere } from '../effects/Atmosphere';
 // Stage 3 — Attack Run.
 // Side-scrolling terrain, side-view plane, enemies (tanks, SAMs, interceptors, heat-seeker).
 import Phaser from 'phaser';
@@ -415,6 +417,8 @@ export class AttackRunScene extends Phaser.Scene {
     // t65: built per run so it picks the level's song (the event levels play festive music).
     this.musicTrack.stop(); this.musicTrack = new MusicTrack();
     this.musicTrack.start();
+    // t70: pixel-art look and the level's atmosphere (light beams, particles, framing).
+    if (pixelStyleOn()) enablePixelStyle(this, new Atmosphere(this, missionState.level, 'air'), () => this.cameraX);
   }
 
   update(time: number, delta: number): void {
