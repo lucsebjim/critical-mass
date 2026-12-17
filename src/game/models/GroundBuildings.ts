@@ -209,7 +209,7 @@ function shellPts(b: GBuilding, x: number, inset: number): { x: number; y: numbe
 
 /** Biome-flavoured materials for the t33 huts (from the level's main building kind). */
 function hutColors(st: BuildingKind, pal: BuildingPalette & { kind?: BuildingKind }): { body: number; trim: number; roof: number } {
-  const k = pal.kind ?? 'block';
+  const k0 = pal.kind ?? 'block', k = k0 === 'chalet' ? 'logcabin' : k0; // t73: chalet = log cabin palette
   if (st === 'quonset') {
     if (k === 'adobe') return { body: 0xb89a6a, trim: 0x8a7048, roof: 0xc8aa78 };
     if (k === 'dome') return { body: 0xaab0ba, trim: 0x6e747e, roof: 0xd0d4dc };

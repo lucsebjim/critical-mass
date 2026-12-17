@@ -7,19 +7,21 @@ import { HANGAR_LOCAL, type HangarLocal } from './hangarLocal';
 import { TROOPS, type Troops } from './troops';
 
 export type RidgeStyle = 'peaks' | 'dunes' | 'mesas' | 'skyline';
-export type TreeKind = 'pine' | 'snowpine' | 'swamp' | 'cactus' | 'rocks' | 'jungle' | 'ruins' | 'charred';
+export type TreeKind = 'pine' | 'snowpine' | 'swamp' | 'cactus' | 'rocks' | 'jungle' | 'ruins' | 'charred' | 'xmaspine';
 export type PoolKind = 'lake' | 'ice' | 'bog' | 'oasis' | 'crater' | 'lava';
 export type SkyBodyKind = 'moon' | 'sun' | 'earth';
 export type BuildingKind =
   | 'block' | 'cabin' | 'adobe' | 'logcabin' | 'dome'
   // t33: one-story shapes so each building in a level looks different.
-  | 'quonset' | 'house' | 'mudhut' | 'thatch' | 'pod';
+  | 'quonset' | 'house' | 'mudhut' | 'thatch' | 'pod'
+  // t73: Frost Village's own festive chalet.
+  | 'chalet';
 /** Look of the SAM launch site ("ground cannon"). Same hitbox for every kind. */
 export type SamKind = 'bunker' | 'raft' | 'sandbag' | 'snowdome' | 'pod';
 /** Look of the tall thin obstacle (pylon). Same hitbox for every kind. */
-export type TowerKind = 'mast' | 'watchtower' | 'derrick' | 'turbine' | 'antenna';
+export type TowerKind = 'mast' | 'watchtower' | 'derrick' | 'turbine' | 'antenna' | 'xmastree';
 export type Weather = 'none' | 'rain' | 'fireflies' | 'dust' | 'snow' | 'meteors' | 'ash' | 'embers' | 'bats';
-export type Landmark = 'tower' | 'shack' | 'arch' | 'radar' | 'dish' | 'temple' | 'crane' | 'volcano';
+export type Landmark = 'tower' | 'shack' | 'arch' | 'radar' | 'dish' | 'temple' | 'crane' | 'volcano' | 'chapel';
 export type GroundDecor = 'grass' | 'reeds' | 'stones' | 'snow' | 'craters';
 
 export interface RidgeLayer {
@@ -249,7 +251,7 @@ function seasonal(b: Biome, s: Season): Biome {
   return {
     ...b,
     building: { ...b.building, window: 0xffd080, windowAlpha: 0.95, lamp: 0xffd080 },
-    atmos: { ...b.atmos, weather: 'snow', weatherColor: 0xffffff },
+    atmos: { ...b.atmos, weather: 'snow', weatherColor: 0xffffff, landmark: 'chapel' },
   };
 }
 
@@ -258,7 +260,12 @@ const SEASONAL: Record<'halloween' | 'christmas', Biome> = {
   halloween: seasonal({ ...BIOMES.swamp, troops: TROOPS.halloween, hangar: { ...BIOMES.swamp.hangar, local: HANGAR_LOCAL.halloween },
     building: { ...BIOMES.swamp.building, variants: ['cabin', 'house', 'thatch'] } }, 'halloween'),
   christmas: seasonal({ ...BIOMES.snow, troops: TROOPS.christmas, hangar: { ...BIOMES.snow.hangar, local: HANGAR_LOCAL.christmas },
-    building: { ...BIOMES.snow.building, variants: ['house', 'logcabin', 'house'], roof: 0xf4f8fc } }, 'christmas'),
+    building: { ...BIOMES.snow.building, kind: 'chalet', variants: ['house', 'logcabin', 'house'], roof: 0xf4f8fc },
+    // t73: Frost Village's own models (White Out keeps its tank, turbine, pines and radar).
+    vehicle: { kind: 'snowcat', hull: 0xc8302a, dark: 0x3a2a2a, camo: [], tread: 0x2a2a30, wheel: 0x5a5a64, marking: 0xf4f8fc },
+    pylon: { ...BIOMES.snow.pylon, kind: 'xmastree' },
+    forest: { ...BIOMES.snow.forest, kind: 'xmaspine' },
+  }, 'christmas'),
 };
 
 export function getBiome(level: LevelId): Biome {

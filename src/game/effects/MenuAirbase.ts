@@ -6,6 +6,8 @@
 import Phaser from 'phaser';
 import type { Biome } from '../theme/biomes';
 import { drawJet } from '../models/Vehicles';
+import { basePose, drawSoldierRig } from '../models/SoldierRig';
+import type { SoldierPalette } from '../theme/factions';
 import { playerJet } from '../theme/loadoutTheme';
 import { hash01 } from './Backdrop';
 
@@ -95,15 +97,18 @@ export class MenuAirbase {
     g.lineStyle(1, dark, 0.5);
     g.lineBetween(0, BASE_Y - 20, W, BASE_Y - 20); g.lineBetween(0, BASE_Y - 12, W, BASE_Y - 12); g.lineBetween(0, BASE_Y - 4, W, BASE_Y - 4);
 
+    // t73: parked jets join the depth sort below (crew walk in front of or behind them).
+    const parked: { y: number; draw: () => void }[] = [];
     for (const it of this.items) {
       const x = sx(it.x);
       if (x < -320 || x > W + 320) continue;
+      if (it.kind === 'jet') { parked.push({ y: APRON_Y + 8, draw: () => this.drawItem(g, it, x, t, time, { wall, rib, dark, lamp }) }); continue; }
       this.drawItem(g, it, x, t, time, { wall, rib, dark, lamp });
     }
 
     // t69: the fuel truck and ground crew are depth-sorted by their feet, so a walker behind the truck
     // is hidden by it and one in front passes in front (no one walks "over" the truck).
-    const movers: { y: number; draw: () => void }[] = [];
+    const movers: { y: number; draw: () => void }[] = [...parked];
     {
       const span = 900, ph = (t * 60) % (span * 2), dir = ph < span ? 1 : -1, wx = 300 + (ph < span ? ph : span * 2 - ph);
       const x = sx(wx), y = APRON_Y + 10;
@@ -218,8 +223,13 @@ export class MenuAirbase {
       }
       case 'jet': {
         // Parked jet on the apron with wheel chocks and a crew ladder; canopy open on some.
-        drawJet(g, x, APRON_Y - 4, playerJet(), { facing: it.v > 0.5 ? 1 : -1, scale: 1.05, thrust: 0, time });
-        g.fillStyle(0x000000, 0.25); g.fillEllipse(x, APRON_Y + 10, 90, 7);
+        // t73: sits on its landing gear (struts and wheels down to the apron) instead of floating.
+        const f = it.v > 0.5 ? 1 : -1, jy = APRON_Y - 14;
+        g.fillStyle(0x000000, 0.3); g.fillEllipse(x, APRON_Y + 9, 96, 8);
+        g.lineStyle(3, 0x5a5e64, 1);
+        for (const gx of [x + f * 24, x - f * 8, x - f * 16]) g.lineBetween(gx, jy + 4, gx, APRON_Y + 4);
+        drawJet(g, x, jy, playerJet(), { facing: f, scale: 1.05, thrust: 0, time });
+        for (const gx of [x + f * 24, x - f * 8, x - f * 16]) { g.fillStyle(0x16181c, 1); g.fillCircle(gx, APRON_Y + 5, 4.5); g.fillStyle(0x7a7e84, 1); g.fillCircle(gx, APRON_Y + 5, 1.8); }
         g.fillStyle(0xffd040, 1); g.fillRect(x - 6, APRON_Y + 6, 5, 4); g.fillRect(x + 22, APRON_Y + 6, 5, 4);
         g.lineStyle(2, 0xc8ccd0, 1); g.lineBetween(x + 14, APRON_Y + 8, x + 22, APRON_Y - 18);
         if (it.v > 0.3) { g.fillStyle(0x30343a, 1); g.fillRect(x - 70, APRON_Y - 4, 22, 12); g.fillStyle(0x7a7e84, 1); g.fillCircle(x - 66, APRON_Y + 9, 3); g.fillCircle(x - 52, APRON_Y + 9, 3); }
@@ -253,13 +263,15 @@ export class MenuAirbase {
     g.fillStyle(0xfff6d8, 0.9); g.fillRect(x + (dir > 0 ? 54 : -58), y - 14, 4, 4);
   }
 
+  /** t73: ground crew drawn with the soldier rig (layered limbs, face, cap, hi-vis vest). */
   private walker(g: Phaser.GameObjects.Graphics, x: number, y: number, dir: number, ph: number, i: number): void {
-    const s = Math.sin(ph) * 4, vest = i % 2 ? 0xff8a1e : 0xffd040;
-    g.lineStyle(3, 0x2a2e30, 1); g.lineBetween(x, y - 12, x - s, y); g.lineBetween(x, y - 12, x + s, y);
-    g.fillStyle(vest, 1); g.fillRect(x - 4, y - 24, 8, 13);
-    g.fillStyle(0xd9a77c, 1); g.fillCircle(x + dir, y - 28, 3.5);
-    g.fillStyle(0x3a3e42, 1); g.fillRect(x - 4 + dir, y - 32, 8, 3);
-    g.lineStyle(2, vest, 1); g.lineBetween(x, y - 20, x + dir * 7, y - 14 + Math.sin(ph) * 2);
-    if (i === 2) { g.fillStyle(0xff3a2a, 1); g.fillRect(x + dir * 7, y - 18, 3, 9); } // marshalling wand
+    const pal: SoldierPalette = {
+      uniform: i % 2 ? 0xff8a1e : 0xe8c830, dark: 0x2a2e34, camo: null, helmet: 0x3a3e46, headgear: 'boonie',
+      gear: 0xe8ecf0, patch: 0x3a8fe0, skin: [0xd9a77c, 0xb98a62, 0x8a5a3a][i % 3], gun: 0x1a1a1a,
+    };
+    const pose = Object.assign(basePose('pistol', 0, ph / 6), { armed: false, move: 0.55, walk: ph * 0.9, pack: false });
+    g.fillStyle(0x000000, 0.25); g.fillEllipse(x, y + 1, 18, 4);
+    drawSoldierRig(g, x, y, dir > 0 ? 1 : -1, 2.2, pal, pose);
+    if (i === 2) { g.fillStyle(0xff3a2a, 1); g.fillRect(x + dir * 8, y - 26, 3, 10); } // marshalling wand
   }
 }

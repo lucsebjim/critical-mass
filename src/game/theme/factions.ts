@@ -21,7 +21,7 @@ export interface JetPalette {
 
 export interface VehiclePalette {
   /** tank, moon rover, desert humvee with roof gunner, swamp armoured truck on flotation tyres. */
-  kind: 'tank' | 'rover' | 'humvee' | 'hauler';
+  kind: 'tank' | 'rover' | 'humvee' | 'hauler' | 'snowcat';
   hull: number;
   dark: number;
   camo: readonly number[];

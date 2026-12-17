@@ -334,6 +334,7 @@ tests/           # Vitest unit tests
 | t70 | Pixel-art look (HD-2D style), level atmosphere, art gallery page | Done |
 | t71 | Finish the pixel look: soft sunbeams, background and ground detail, full gallery | Done |
 | t72 | Pixel UI: pixel fonts, fat level-coloured lettering, square panels, pixel menu backdrop | Built |
+| t73 | More unique models: attack-run building styles, Frost Village set, menu crew and parked jets | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -966,3 +967,14 @@ ui/pixelText.ts (CSS vars set on the overlay from the level played, or the menu 
 square everywhere except true circles; text is drawn without smoothing. The menu backdrop uses the
 pixel look and the level's atmosphere too (MENU_BANDS; Atmosphere.setLevel when browsing). HudState
 gains menuPreview.
+
+## t73 — More unique models (keeps every existing model)
+- Attack-run buildings: new styles thatch (Green Hell's main kind had no drawing, so its buildings were
+  invisible), quonset, house, mudhut, pod and chalet; each obstacle picks one of the level's styles by
+  position, so every run mixes the level's buildings.
+- Frost Village now has its own set (White Out keeps its tank, turbine, pines and radar): red snowcat
+  (vehicle kind 'snowcat'), festive chalet, giant decorated Christmas-tree mast (tower 'xmastree'), pines
+  with baubles, blinking lights and stars (tree 'xmaspine'), and a snowy chapel landmark ('chapel').
+- Menu airbase: parked jets stand on landing gear (struts + wheels) and join the depth sort with the fuel
+  truck and crew; the crew are drawn with the soldier rig (layered limbs, face, cap, hi-vis vest).
+- Gallery: building entries per style (building1…), Frost Village's new models appear automatically.

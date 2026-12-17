@@ -93,7 +93,9 @@ export function buildEntries(): Entry[] {
     add({ type: 'tank', level: lv, note: b.vehicle.kind, w: 140, h: 70, draw: (g, t) => drawTank(g, 0, 0, b.vehicle, { tilt: 0, aim: -2.6, recoil: 0, travel: t * 30, seed: 7, barrelLen: 30, recoilPx: 9 }) });
     add({ type: 'sam', level: lv, note: b.sam.kind, w: 90, h: 110, draw: (g, t) => drawSamSite(g, 0, 0, 40, 55, b, { aim: -2.2, railLen: 46, kick: 0, loaded: true, t, seed: 3 }) });
     add({ type: 'tower', level: lv, note: b.pylon.kind, w: 90, h: 200, draw: (g, t) => drawTower(g, 0, 0, 10, 180, b, t, 5) });
-    add({ type: 'building', level: lv, note: 'building', w: 120, h: 160, draw: (g, t) => drawBuilding(g, 0, -140, 10, 90, 140, b, 11, t * 1000, () => 0) });
+    for (const style of new Set([b.building.kind, ...b.building.variants])) {
+      add({ type: 'building', level: lv, note: style, w: 130, h: 160, draw: (g, t) => drawBuilding(g, 0, -140, 10, 90, 140, b, 11, t * 1000, () => 0, style) });
+    }
     add({ type: 'tree', level: lv, note: b.forest.kind, w: 200, h: 110, draw: (g, t) => {
       // Backdrop's own tree drawing: a small group, as in the level.
       const bd = treeDrawer(g, lv);

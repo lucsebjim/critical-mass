@@ -125,7 +125,7 @@ export interface GroundVehicleOpts {
 export const TURRET_PIVOT_Y = -34;
 /** Gun pivot height per vehicle kind (the swamp truck is taller, the humvee a bit lower). */
 export function turretPivotY(kind: VehiclePalette['kind']): number {
-  return kind === 'hauler' ? -47 : kind === 'humvee' ? -35 : TURRET_PIVOT_Y;
+  return kind === 'hauler' ? -47 : kind === 'humvee' ? -35 : kind === 'snowcat' ? -36 : TURRET_PIVOT_Y;
 }
 
 /** Tank sitting on (x, gy). Local y is up-negative, origin at the ground under its centre. */
@@ -133,6 +133,7 @@ export function drawTank(g: Phaser.GameObjects.Graphics, x: number, gy: number, 
   if (pal.kind === 'rover') { drawRover(g, x, gy, pal, o); return; }
   if (pal.kind === 'humvee') { drawHumvee(g, x, gy, pal, o); return; }
   if (pal.kind === 'hauler') { drawHauler(g, x, gy, pal, o); return; }
+  if (pal.kind === 'snowcat') { drawSnowcat(g, x, gy, pal, o); return; }
   const t = new Xform(g, x, gy, o.tilt);
 
   // Tracks + road wheels.
@@ -169,6 +170,30 @@ export function drawTank(g: Phaser.GameObjects.Graphics, x: number, gy: number, 
   g.lineBetween(piv.x, piv.y, piv.x + c * (len - 1), piv.y + s * (len - 1));
   g.fillStyle(pal.dark, 1);
   g.fillCircle(piv.x + c * len, piv.y + s * len, 3.2); // muzzle brake
+}
+
+/** t73 (Frost Village): red snowcat with wide twin tracks, a cab, a front plough and a roof gun. */
+function drawSnowcat(g: Phaser.GameObjects.Graphics, x: number, gy: number, pal: VehiclePalette, o: GroundVehicleOpts): void {
+  const t = new Xform(g, x, gy, o.tilt);
+  t.poly(pal.tread, [[-32, -14], [26, -14], [32, -7], [26, 0], [-32, 0], [-36, -7]]);
+  for (let k = 0; k < 6; k++) {
+    const wx = -26 + k * 10;
+    t.circle(pal.wheel, wx, -7, 3.6);
+    const a = o.travel / 3.6 + k;
+    t.line(pal.tread, 1.2, wx - Math.cos(a) * 2.8, -7 - Math.sin(a) * 2.8, wx + Math.cos(a) * 2.8, -7 + Math.sin(a) * 2.8);
+  }
+  for (let k = 0; k < 9; k++) t.rect(pal.dark, -31 + k * 7, -15, 3, 2); // track cleats
+  t.poly(pal.dark, [[30, -4], [40, -20], [44, -20], [36, 0]]);          // snow plough
+  t.poly(pal.hull, [[-30, -14], [-30, -30], [6, -30], [10, -40], [28, -40], [32, -26], [32, -14]]);
+  t.poly(pal.marking, [[-30, -20], [32, -20], [32, -23], [-30, -23]]);  // stripe
+  t.poly(0x9ad8ff, [[12, -38], [26, -38], [29, -28], [12, -28]]);       // windscreen
+  t.rect(pal.dark, -26, -36, 30, 4);                                     // roof rack
+  t.circle(0xfff2b0, 31, -18, 2);                                        // headlight
+  const piv = t.p(-4, -36);
+  const len = o.barrelLen * 0.8 - o.recoil * o.recoilPx;
+  const c = Math.cos(o.aim), s = Math.sin(o.aim);
+  g.lineStyle(4, pal.dark, 1); g.lineBetween(piv.x, piv.y, piv.x + c * len, piv.y + s * len);
+  g.fillStyle(pal.dark, 1); g.fillCircle(piv.x, piv.y, 4);
 }
 
 /** Six-wheeled moon rover with a pulse-cannon turret. */

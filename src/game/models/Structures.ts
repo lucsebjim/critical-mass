@@ -227,6 +227,27 @@ export function drawTower(
       g.fillStyle(p.detail, 1); g.fillCircle(tx, ty + 4, 5);
       break;
     }
+    case 'xmastree': {
+      // t73 (Frost Village): giant decorated spruce doubling as a radio mast: tiers of branches
+      // with snow, blinking baubles, a light garland, a mast and a beacon star on top.
+      const tiers = 6, tw = 46;
+      g.fillStyle(0x4a2e1a, 1); g.fillRect(sx - 5, base - 18, 10, 18);
+      for (let k = 0; k < tiers; k++) {
+        const yb = base - 14 - k * (height - 30) / tiers, wd = tw * (1 - k / (tiers + 1)), th = (height - 30) / tiers + 14;
+        g.fillStyle(k % 2 ? 0x1e5a32 : 0x184a2a, 1); g.fillTriangle(sx - wd, yb, sx + wd, yb, sx, yb - th);
+        g.fillStyle(0xf4f8fc, 0.9); g.fillTriangle(sx - wd * 0.5, yb - th * 0.55, sx + wd * 0.1, yb - th * 0.55, sx - wd * 0.1, yb - th * 0.85);
+        const cols = [0xff4a3a, 0xffd040, 0x4aa8ff, 0xff6ad8];
+        for (let j = 0; j < 3; j++) {
+          const bx = sx - wd * 0.7 + j * wd * 0.7, on = Math.sin(t * 3 + k + j * 2 + seed) > -0.4;
+          g.fillStyle(cols[(k + j) % 4], on ? 1 : 0.4); g.fillCircle(bx, yb - 3, 2.6);
+        }
+      }
+      g.lineStyle(2, p.detail, 1); g.lineBetween(sx, top + 14, sx, top - 6);
+      g.fillStyle(0xffe060, 1);
+      g.fillTriangle(sx - 7, top + 2, sx + 7, top + 2, sx, top - 10); g.fillTriangle(sx - 7, top - 5, sx + 7, top - 5, sx, top + 7);
+      beacon(sx, top - 2, 3);
+      break;
+    }
     case 'turbine': {
       // Wind turbine: tapered pole, nacelle, three blades turning; red night light.
       g.fillStyle(p.detail, 1);

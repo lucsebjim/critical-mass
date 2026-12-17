@@ -108,7 +108,11 @@ export class Backdrop {
   }
 
   /** time = scene clock in ms (drives clouds, weather and blinking lights). */
+  /** t73: last draw time (ms), for blinking decorations on trees. */
+  private lastTime = 0;
+
   draw(cameraX: number, time = 0): void {
+    this.lastTime = time;
     const b = this.biome;
     const g = this.farGfx;
     g.clear();
@@ -288,6 +292,21 @@ export class Backdrop {
         m.fillStyle(b.hills, 1); m.fillEllipse(x + 2, base - h * 0.28, w * 0.42, h * 1.05);
         m.fillStyle(0x000000, 0.18); m.fillEllipse(x + 4, base - h + 14, w * 0.9, h * 0.12);
         m.fillStyle(b.far.cap ?? b.mid.color, 0.25); m.fillEllipse(x - w * 0.1, base - h - 2, w * 0.7, h * 0.1);
+        break;
+      }
+      case 'chapel': {
+        // t73 (Frost Village): snowy chapel with a steeple, warm windows, a wreath and a star.
+        m.fillStyle(sil, 1); m.fillRect(x - 34, base - 40, 56, 40);
+        m.fillStyle(hi, 1); m.fillTriangle(x - 40, base - 38, x + 28, base - 38, x - 6, base - 64);
+        m.fillStyle(sil, 1); m.fillRect(x + 14, base - 80, 18, 80);
+        m.fillStyle(hi, 1); m.fillTriangle(x + 10, base - 78, x + 36, base - 78, x + 23, base - 112);
+        m.fillStyle(0xffd070, 0.9);
+        for (const wx of [x - 24, x - 8]) { m.fillRect(wx, base - 30, 8, 14); m.fillCircle(wx + 4, base - 30, 4); }
+        m.fillRect(x + 19, base - 66, 8, 10);
+        m.fillStyle(0x2a8a3a, 1); m.fillCircle(x + 23, base - 14, 5); m.fillStyle(sil, 1); m.fillCircle(x + 23, base - 14, 2.5);
+        const tw = 0.6 + 0.4 * Math.sin(time * 0.004 + n);
+        m.fillStyle(0xffe060, 0.25 * tw); m.fillCircle(x + 23, base - 118, 10);
+        m.fillStyle(0xffe060, 1); m.fillRect(x + 21, base - 122, 4, 8); m.fillRect(x + 19, base - 120, 8, 4);
         break;
       }
       case 'radar': {
@@ -516,12 +535,13 @@ export class Backdrop {
       if (f.kind === 'charred') { const h = (30 + r * 26) * k; m.lineStyle(2, col, alpha); m.lineBetween(sx, base, sx, base - h); m.lineBetween(sx, base - h * 0.6, sx + 10 * k, base - h * 0.85); return; }
       const h = (26 + r * 30) * k, w = h * 0.42;
       m.fillTriangle(sx - w, base, sx + w, base, sx, base - h);
-      if (f.kind === 'snowpine') { m.fillStyle(f.accent, alpha * 0.8); m.fillTriangle(sx - w * 0.35, base - h * 0.7, sx + w * 0.35, base - h * 0.7, sx, base - h); }
+      if (f.kind === 'snowpine' || f.kind === 'xmaspine') { m.fillStyle(f.accent, alpha * 0.8); m.fillTriangle(sx - w * 0.35, base - h * 0.7, sx + w * 0.35, base - h * 0.7, sx, base - h); }
       return;
     }
     switch (f.kind) {
       case 'pine':
-      case 'snowpine': {
+      case 'snowpine':
+      case 'xmaspine': {
         const h = 26 + r * 30, w = h * 0.42;
         m.fillStyle(col, 1);
         m.fillTriangle(sx - w, base - h * 0.25, sx + w, base - h * 0.25, sx, base - h);
@@ -534,10 +554,20 @@ export class Backdrop {
         m.fillTriangle(sx + w * 0.4, base - h * 0.27, sx + w, base - h * 0.27, sx + w * 0.2, base - h * 0.55);
         m.fillTriangle(sx + w * 0.5, base - 1, sx + w * 1.2, base - 1, sx + w * 0.3, base - h * 0.28);
         m.fillStyle(f.floor, 1); m.fillRect(sx - 1.5, base - 4, 3, 5);
-        if (f.kind === 'snowpine') {
+        if (f.kind === 'snowpine' || f.kind === 'xmaspine') {
           m.fillStyle(f.accent, 0.9);
           m.fillTriangle(sx - w * 0.35, base - h * 0.78, sx + w * 0.35, base - h * 0.78, sx, base - h);
           m.fillTriangle(sx - w * 0.6, base - h * 0.4, sx + w * 0.6, base - h * 0.4, sx, base - h * 0.6);
+        }
+        if (f.kind === 'xmaspine') {
+          // t73 (Frost Village): baubles, a blinking light string and a star on some trees.
+          const cols = [0xff4a3a, 0xffd040, 0x4aa8ff, 0x4ad86a];
+          for (let k = 0; k < 4; k++) {
+            const by = base - h * (0.15 + k * 0.17), bx = sx + (hash01(n * 3.1 + k) - 0.5) * w * (1.4 - k * 0.25);
+            const on = Math.sin(this.lastTime * 0.004 + n + k * 1.9) > -0.3;
+            m.fillStyle(cols[(n + k) % 4], on ? 1 : 0.35); m.fillRect(bx - 1.5, by - 1.5, 3, 3);
+          }
+          if (r > 0.55) { m.fillStyle(0xffe060, 1); m.fillRect(sx - 2, base - h - 3, 4, 4); }
         }
         break;
       }

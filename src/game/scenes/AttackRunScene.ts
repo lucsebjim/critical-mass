@@ -1446,8 +1446,11 @@ export class AttackRunScene extends Phaser.Scene {
       const halfW = obs.type === 'building' ? BLDG_W / 2 : 10;
       const base = Math.max(this.groundYAtWorldX(obs.worldX - halfW), this.groundYAtWorldX(obs.worldX + halfW), gy) + 12;
       if (obs.type === 'building') {
+        // t73: mix the level's building styles along the run.
+        const styles = [...new Set([this.biome.building.kind, ...this.biome.building.variants])];
+        const style = styles[Math.floor(hash01(Math.floor(obs.worldX) * 0.37) * styles.length) % styles.length];
         drawBuilding(g, sx, gy - BLDG_H, base, BLDG_W, BLDG_H, this.biome, Math.floor(obs.worldX), this.time.now,
-          x => this.groundYAtWorldX(x + this.cameraX));
+          x => this.groundYAtWorldX(x + this.cameraX), style);
       } else {
         drawTower(g, sx, gy, base, PYLON_H, this.biome, this.time.now / 1000, Math.floor(obs.worldX) % 89);
       }

@@ -8,7 +8,7 @@
 // on their own slow timers, chimneys smoke, lanterns swing. All motion is a smooth function
 // of time and the building's seed, so it is deterministic and costs no state.
 import type Phaser from 'phaser';
-import type { Biome } from '../theme/biomes';
+import type { Biome, BuildingKind } from '../theme/biomes';
 import { hash01 } from '../effects/Backdrop';
 
 interface Win { x: number; y: number; w: number; h: number; shape: 'rect' | 'arch' | 'circle' }
@@ -27,8 +27,10 @@ export function drawBuilding(
   w: number, h: number, b: Biome, seed: number, time: number,
   /** Screen-Y of the ground surface at screen-X, so the residents walk on slopes. */
   groundAt: (x: number) => number = () => top + h,
+  /** t73: draw this style instead of the level's main one (attack runs mix the level's styles). */
+  style?: BuildingKind,
 ): void {
-  const pal = b.building;
+  const pal = style ? { ...b.building, kind: style } : b.building;
   const t = time / 1000;
   const L = sx - w / 2, R = sx + w / 2;
   const ground = top + h;
@@ -252,6 +254,130 @@ export function drawBuilding(
       g.fillStyle(0xff3322, 0.35 + 0.65 * pulse); g.fillCircle(R - 12, top, 3);
       break;
     }
+
+    case 'thatch': {
+      // t73: jungle longhouse on stilts: bamboo walls, steep layered thatch roof, rope ladder.
+      const floor = top + h * 0.62, wallTop = top + h * 0.36;
+      onPorch = true; porchY = floor; doorX = sx;
+      g.lineStyle(4, pal.edge, 1);
+      for (const px of [L + 6, sx - 16, sx + 16, R - 6]) g.lineBetween(px, floor, px, base);
+      g.fillStyle(pal.edge, 1); g.fillRect(L - 4, floor, w + 8, 5);
+      g.fillStyle(pal.wall, 1); g.fillRect(L + 4, wallTop, w - 8, floor - wallTop);
+      g.lineStyle(1.5, pal.edge, 0.8);
+      for (let x = L + 9; x < R - 4; x += 7) g.lineBetween(x, wallTop, x, floor);
+      wins.push({ x: L + 12, y: wallTop + 10, w: 16, h: 14, shape: 'rect' }, { x: R - 28, y: wallTop + 10, w: 16, h: 14, shape: 'rect' });
+      ownWin = 1;
+      drawWindows();
+      g.fillStyle(0x140c06, 1); g.fillRect(sx - 7, wallTop + 12, 14, floor - wallTop - 12);
+      g.fillStyle(pal.lamp, 0.45 * ownLight); g.fillRect(sx - 7, wallTop + 12, 14, floor - wallTop - 12);
+      g.lineStyle(1.5, 0x8a6a3a, 1); g.lineBetween(sx - 5, floor, sx - 5, base); g.lineBetween(sx + 5, floor, sx + 5, base);
+      for (let y = floor + 6; y < base; y += 8) g.lineBetween(sx - 5, y, sx + 5, y);
+      for (let k = 0; k < 3; k++) {
+        const yb = wallTop + 4 - k * ((wallTop - top) / 3), ext = 16 - k * 4;
+        g.fillStyle(k % 2 ? pal.roof : shadeC(pal.roof, 0.85), 1);
+        g.fillTriangle(L - ext, yb, R + ext, yb, sx, yb - (wallTop - top) * 0.75);
+      }
+      g.fillStyle(shadeC(pal.roof, 1.2), 1); g.fillRect(sx - 3, top - 4, 6, 6);
+      smoke(sx + 10, top + 6);
+      break;
+    }
+    case 'quonset': {
+      // t73: half-round corrugated hut with a big sliding door and a vent.
+      const hy = top + h * 0.35;
+      g.fillStyle(pal.edge, 1); g.fillRect(L, hy + (base - hy) * 0.5, w, (base - hy) * 0.5);
+      g.fillStyle(pal.wall, 1);
+      g.beginPath(); g.slice(sx, base, w / 2, Math.PI, 0, false); g.closePath(); g.fillPath();
+      g.lineStyle(1, 0x000000, 0.18);
+      for (let k = 1; k < 7; k++) { const x = L + (w * k) / 7, dy = Math.sqrt(Math.max(0, (w / 2) ** 2 - (x - sx) ** 2)); g.lineBetween(x, base - dy, x, base); }
+      wins.push({ x: L + 10, y: base - 44, w: 10, h: 10, shape: 'circle' }, { x: R - 20, y: base - 44, w: 10, h: 10, shape: 'circle' });
+      drawWindows();
+      g.fillStyle(0x10141a, 1); g.fillRect(sx - 16, ground - 38, 32, 38);
+      g.fillStyle(pal.lamp, 0.3 * ownLight); g.fillRect(sx - 16, ground - 38, 32, 38);
+      g.fillStyle(pal.edge, 1); g.fillRect(sx - 18, ground - 40, 36, 3); g.fillRect(sx - 1, ground - 38, 2, 38);
+      g.fillStyle(pal.roof, 1); g.fillRect(sx - 5, base - w / 2 - 6, 10, 8);
+      break;
+    }
+    case 'house': {
+      // t73: two-storey house with a pitched roof, porch light, chimney and a fence.
+      const wallTop = top + h * 0.3;
+      g.fillStyle(pal.wall, 1); g.fillRect(L + 4, wallTop, w - 8, base - wallTop);
+      g.fillStyle(pal.edge, 0.5); g.fillRect(L + 4, wallTop + (base - wallTop) * 0.45, w - 8, 3);
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) wins.push({ x: L + 14 + c * (w - 46), y: wallTop + 12 + r * 44, w: 18, h: 20, shape: 'rect' });
+      ownWin = 2;
+      drawWindows();
+      g.lineStyle(2, pal.edge, 1); for (const wn of wins) { g.strokeRect(wn.x, wn.y, wn.w, wn.h); g.lineBetween(wn.x, wn.y + wn.h / 2, wn.x + wn.w, wn.y + wn.h / 2); }
+      g.fillStyle(0x1a120c, 1); g.fillRect(sx - 8, ground - 30, 16, 30);
+      g.fillStyle(pal.lamp, 0.35 * ownLight); g.fillRect(sx - 8, ground - 30, 16, 30);
+      g.fillStyle(pal.lamp, 0.9); g.fillCircle(sx + 13, ground - 30, 2.5);
+      g.fillStyle(0x5a4a44, 1); g.fillRect(R - 24, top + 4, 10, 26);
+      g.fillStyle(pal.roof, 1); g.fillTriangle(L - 8, wallTop + 2, R + 8, wallTop + 2, sx, top + 2);
+      g.fillStyle(shadeC(pal.roof, 0.8), 1); g.fillTriangle(sx, top + 2, R + 8, wallTop + 2, sx + 6, wallTop + 2);
+      smoke(R - 19, top + 2);
+      g.lineStyle(2, pal.edge, 0.9); for (let x = R + 4; x < R + 34; x += 7) g.lineBetween(x, ground, x, ground - 12);
+      g.lineBetween(R + 2, ground - 9, R + 34, ground - 9);
+      break;
+    }
+    case 'mudhut': {
+      // t73: round mud hut cluster with conical straw roofs.
+      for (const [dx, sc] of [[-24, 0.75], [16, 1]] as [number, number][]) {
+        const cx = sx + dx, rw = w * 0.42 * sc, wallTop = base - h * 0.45 * sc;
+        g.fillStyle(pal.wall, 1); g.fillRoundedRect(cx - rw, wallTop, rw * 2, base - wallTop, 8);
+        g.fillStyle(pal.edge, 0.6); g.fillRect(cx - rw, base - 8, rw * 2, 4);
+        g.fillStyle(0x1a0f08, 1); g.fillRect(cx - 6 * sc, ground - 26 * sc, 12 * sc, 26 * sc); g.fillCircle(cx, ground - 26 * sc, 6 * sc);
+        g.fillStyle(pal.roof, 1); g.fillTriangle(cx - rw - 8, wallTop + 4, cx + rw + 8, wallTop + 4, cx, wallTop - h * 0.4 * sc);
+        g.lineStyle(1, 0x000000, 0.2);
+        for (let k = -2; k <= 2; k++) g.lineBetween(cx, wallTop - h * 0.4 * sc, cx + k * rw * 0.45, wallTop + 4);
+      }
+      wins.push({ x: sx + 30, y: base - h * 0.3, w: 8, h: 8, shape: 'circle' });
+      drawWindows();
+      smoke(sx + 16, base - h * 0.85);
+      break;
+    }
+    case 'pod': {
+      // t73: moon habitat pod on legs, porthole row, solar panel wing.
+      const podTop = top + h * 0.35, podBot = base - 22;
+      g.lineStyle(3, pal.edge, 1); g.lineBetween(L + 12, podBot, L + 4, base); g.lineBetween(R - 12, podBot, R - 4, base);
+      g.fillStyle(pal.wall, 1); g.fillRoundedRect(L + 2, podTop, w - 4, podBot - podTop, 22);
+      g.fillStyle(pal.roof, 0.6); g.fillRoundedRect(L + 6, podTop + 4, w - 12, 10, 5);
+      for (let k = 0; k < 3; k++) wins.push({ x: L + 16 + k * 22, y: podTop + 22, w: 12, h: 12, shape: 'circle' });
+      ownWin = 1;
+      drawWindows();
+      g.fillStyle(0x1a2840, 1); g.fillRect(R + 4, podTop + 6, 30, 16);
+      g.lineStyle(1, 0x5a8ac8, 1); for (let x = R + 10; x < R + 34; x += 6) g.lineBetween(x, podTop + 6, x, podTop + 22);
+      g.lineStyle(2, pal.edge, 1); g.lineBetween(R - 2, podTop + 14, R + 4, podTop + 14);
+      break;
+    }
+    case 'chalet': {
+      // t73 (Frost Village): festive chalet: timber frame, deep snowy roof, string lights, wreath, lit tree.
+      const wallTop = top + h * 0.42;
+      g.fillStyle(pal.wall, 1); g.fillRect(L + 6, wallTop, w - 12, base - wallTop);
+      g.lineStyle(3, pal.edge, 1);
+      g.strokeRect(L + 6, wallTop, w - 12, base - wallTop);
+      g.lineBetween(L + 6, wallTop, sx, base); g.lineBetween(R - 6, wallTop, sx, base);
+      wins.push({ x: L + 14, y: wallTop + 16, w: 16, h: 16, shape: 'rect' }, { x: R - 30, y: wallTop + 16, w: 16, h: 16, shape: 'rect' }, { x: sx - 7, y: top + h * 0.22, w: 14, h: 14, shape: 'circle' });
+      ownWin = 0;
+      drawWindows();
+      g.fillStyle(0x3a1e10, 1); g.fillRect(sx - 9, ground - 32, 18, 32);
+      g.lineStyle(3, 0x2a8a3a, 1); g.strokeCircle(sx, ground - 22, 6);
+      g.fillStyle(0xd83a2a, 1); g.fillRect(sx - 2, ground - 17, 4, 4);
+      g.fillStyle(pal.edge, 1); g.fillTriangle(L - 14, wallTop + 4, R + 14, wallTop + 4, sx, top + 6);
+      g.fillStyle(0xf4f8fc, 1); g.fillTriangle(L - 16, wallTop, R + 16, wallTop, sx, top);
+      g.fillStyle(0xdfe9f2, 1); g.fillTriangle(sx, top, R + 16, wallTop, sx + 8, wallTop);
+      const cols = [0xff4a3a, 0x4ad86a, 0xffd040, 0x4aa8ff];
+      for (let k = 0; k <= 8; k++) {
+        const f = k / 8, x = L - 14 + (sx - (L - 14)) * Math.min(1, f * 2), y = f <= 0.5 ? wallTop + 2 - (wallTop - top) * f * 2 : top + (wallTop - top) * (f - 0.5) * 2;
+        const xx = f <= 0.5 ? x : sx + (R + 14 - sx) * (f - 0.5) * 2;
+        const on = Math.sin(t * 4 + k * 1.7) > -0.3;
+        g.fillStyle(cols[k % 4], on ? 1 : 0.35); g.fillCircle(xx, y + 4, 2.2);
+      }
+      const tx = R + 22;
+      g.fillStyle(0x1e5a32, 1); g.fillTriangle(tx - 12, ground - 2, tx + 12, ground - 2, tx, ground - 40);
+      g.fillStyle(0x5a3a20, 1); g.fillRect(tx - 2, ground - 4, 4, 4);
+      for (let k = 0; k < 5; k++) { g.fillStyle(cols[k % 4], 1); g.fillCircle(tx - 7 + k * 3.5, ground - 10 - (k % 3) * 8, 1.6); }
+      g.fillStyle(0xffe060, 1); g.fillCircle(tx, ground - 41, 2.6);
+      smoke(R - 18, top + 10);
+      break;
+    }
   }
 
   // ── The resident outside: walks in from the left to the door, later out to the right ──
@@ -286,4 +412,10 @@ function drawPerson(
   g.lineBetween(hipX, neckY + 2 * k, hipX + stride * 3.5 * k, neckY + 8 * k);
   g.fillStyle(color, alpha); g.fillCircle(hipX + facing * k, neckY - 3 * k, (astronaut ? 3.6 : 2.8) * k);
   if (astronaut) { g.fillStyle(0x2a3a55, alpha); g.fillCircle(hipX + facing * 2 * k, neckY - 3 * k, 1.8 * k); }
+}
+
+/** t73: scale a colour's brightness. */
+function shadeC(c: number, f: number): number {
+  const ch = (v: number) => Math.max(0, Math.min(255, Math.round(v * f)));
+  return (ch((c >> 16) & 255) << 16) | (ch((c >> 8) & 255) << 8) | ch(c & 255);
 }
