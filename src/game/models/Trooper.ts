@@ -40,11 +40,17 @@ export function trooperTorso(t: Xform, pal: SoldierPalette, x: number, y: number
 
 /** Eye, brow and nose on a face whose centre is (fx, fy) at head radius r (front = +x). */
 function face(t: Xform, pal: SoldierPalette, fx: number, fy: number, r: number, alpha: number): void {
+  // t69: a readable face: shaded nose, eye white with a dark pupil, brow, cheekbone, mouth and chin.
   const shadow = 0x1a1410;
-  t.poly(pal.skin, [[fx + r * 0.55, fy - r * 0.1], [fx + r * 0.95, fy + r * 0.25], [fx + r * 0.55, fy + r * 0.35]], alpha); // nose
-  t.circle(shadow, fx + r * 0.45, fy - r * 0.12, r * 0.13, 0.85 * alpha);                                                     // eye
-  t.line(shadow, r * 0.12, fx + r * 0.25, fy - r * 0.34, fx + r * 0.65, fy - r * 0.3, 0.6 * alpha);                          // brow
-  t.line(shadow, r * 0.08, fx + r * 0.35, fy + r * 0.62, fx + r * 0.6, fy + r * 0.6, 0.45 * alpha);                         // mouth
+  t.ellipse(tone(pal.skin, -0.25), fx + r * 0.35, fy + r * 0.45, r * 0.5, r * 0.32, 0.5 * alpha);                    // cheek/jaw shade
+  t.poly(pal.skin, [[fx + r * 0.6, fy - r * 0.15], [fx + r * 1.08, fy + r * 0.28], [fx + r * 0.62, fy + r * 0.38]], alpha); // nose
+  t.line(tone(pal.skin, -0.4), r * 0.07, fx + r * 0.66, fy + r * 0.36, fx + r * 0.95, fy + r * 0.3, 0.7 * alpha);    // nostril line
+  t.ellipse(0xf2ece2, fx + r * 0.5, fy - r * 0.1, r * 0.2, r * 0.13, 0.95 * alpha);                                    // eye white
+  t.circle(shadow, fx + r * 0.6, fy - r * 0.1, r * 0.1, alpha);                                                         // pupil
+  t.line(shadow, r * 0.14, fx + r * 0.28, fy - r * 0.36, fx + r * 0.72, fy - r * 0.32, 0.75 * alpha);                 // brow
+  t.line(tone(pal.skin, 0.3), r * 0.1, fx + r * 0.2, fy + r * 0.18, fx + r * 0.45, fy + r * 0.12, 0.5 * alpha);       // cheekbone light
+  t.line(shadow, r * 0.1, fx + r * 0.45, fy + r * 0.64, fx + r * 0.78, fy + r * 0.6, 0.6 * alpha);                    // mouth
+  t.ellipse(tone(pal.skin, 0.12), fx + r * 0.62, fy + r * 0.86, r * 0.22, r * 0.12, 0.8 * alpha);                     // chin
 }
 
 /** Head at (cx, cy) with radius r, wearing the region's headgear. */

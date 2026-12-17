@@ -330,6 +330,7 @@ tests/           # Vitest unit tests
 | t66 | Bright levels no longer wash out | Done |
 | t67 | Remove the seasonal "New level" banner from the title screen | Done |
 | t68 | Hide scrollbars everywhere | Done |
+| t69 | Realistic soldiers (faces, joined legs, readable guns) and menu depth sorting | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -918,3 +919,12 @@ Seasonal levels are still in Select level.
 Lucas asked to hide the scroll bars (seen on Select level in a small browser window). index.html hides
 scrollbars on every element (scrollbar-width: none plus ::-webkit-scrollbar); panels still scroll with
 wheel, touch and keys. Panel (menuKit) has overflowX hidden so no sideways scroll.
+
+## t69 — Realistic soldiers
+Lucas: soldiers should look like people (faces, legs attached, clearly holding a gun) and nobody should
+walk over a truck. SoldierRig: trousers in the uniform colour with rounded hip and knee joints and a
+belt/seat piece joining the near thigh to the torso; a skin neck; head radius 2.25 with a fuller face
+(eye white + pupil, brow, shaded nose, cheekbone, mouth, chin); head tips toward the aim; gun drawn at
+0.84 k (muzzle maths matches) with a dark outline so its shape reads on any uniform, and the trigger
+hand drawn on the grip; slimmer front arm. MenuAirbase: fuel truck and ground crew are depth-sorted by
+their feet (crew walk on lanes in front of or behind the truck).

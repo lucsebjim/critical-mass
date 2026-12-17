@@ -8,7 +8,7 @@
 import type Phaser from 'phaser';
 import type { SoldierPalette } from '../theme/factions';
 import type { GunId } from '../../state/armory';
-import { Xform } from './shapes';
+import { INK, tone, Xform } from './shapes';
 import { drawGun, MUZZLE } from './Guns';
 import { trooperHead, trooperPack, trooperTorso } from './Trooper';
 
@@ -157,6 +157,8 @@ function solve(face: 1 | -1, p: SoldierPose): Solved {
   // and nods back on a hit.
   head.y += Math.sin(p.walk * 2) * 0.12 * p.move;
   head.x -= (p.headLag ?? 0) * 0.9 + (p.hitBack ?? 0) * 0.35;
+  // t69: the head tips toward where he is aiming (looks down the sights, up at a target).
+  if (!p.relaxed && p.armed && p.dead === null) { const la = Math.max(-0.9, Math.min(0.9, localAim(face, p.aim))); head.y += la * 0.5; head.x += Math.abs(la) * -0.15; }
 
   // Gun: along the aim, held low while relaxed, tipped down while reloading or throwing.
   let gunAng = localAim(face, p.aim);
@@ -246,7 +248,7 @@ export function rigJoints(x: number, y: number, face: 1 | -1, k: number, p: Sold
 /** World position of the muzzle (for bullets, flashes and laser sights). */
 export function rigMuzzle(x: number, y: number, face: 1 | -1, k: number, p: SoldierPose): P {
   const s = solve(face, p);
-  const len = MUZZLE[p.gun] * 0.8;
+  const len = MUZZLE[p.gun] * 0.84;
   const lx = s.gunAt.x + Math.cos(s.gunAng) * len, ly = s.gunAt.y + Math.sin(s.gunAng) * len;
   return { x: x + lx * face * k, y: y + ly * k };
 }
@@ -275,10 +277,15 @@ export function drawSoldierRig(
   const t = new Xform(g, x, y - fall * 2 * k, rot, face, k);
 
   // Far leg and far arm first (darker), then torso, head, gun, near leg and arm.
+  // t69: legs are trousers in the uniform colour (far leg in shadow), joined at the hip and knee
+  // with rounded joints so they read as one leg attached to the body.
   const leg = (i: number, shade: number) => {
     const L = s.legs[i];
-    t.limb(shade, 2.3, s.hip.x, s.hip.y, L.knee.x, L.knee.y, al);
-    t.limb(shade, 2.1, L.knee.x, L.knee.y, L.foot.x, L.foot.y, al);
+    t.circle(INK, s.hip.x, s.hip.y, 1.45, 0.35 * al);
+    t.limb(shade, 2.5, s.hip.x, s.hip.y, L.knee.x, L.knee.y, al);
+    t.limb(shade, 2.2, L.knee.x, L.knee.y, L.foot.x, L.foot.y, al);
+    t.circle(shade, L.knee.x, L.knee.y, 1.15, al);
+    t.circle(shade, s.hip.x, s.hip.y, 1.3, al);
     // Cargo pocket halfway down the thigh, knee pad, laced boot with a heavy sole (t28).
     const mx = (s.hip.x + L.knee.x) / 2, my = (s.hip.y + L.knee.y) / 2;
     t.line(pal.dark, 1.4, mx - 0.1, my - 0.4, mx + 0.15, my + 0.5, 0.35 * al);
@@ -288,7 +295,7 @@ export function drawSoldierRig(
     t.line(pal.dark, 1.6, L.foot.x - 0.5, L.foot.y - 0.35, L.foot.x + 1.5, L.foot.y - 0.35, al);
     t.line(0x14110e, 0.5, L.foot.x - 0.6, L.foot.y + 0.25, L.foot.x + 1.6, L.foot.y + 0.25, al);
   };
-  leg(1, pal.dark);
+  leg(1, tone(pal.uniform, -0.38));
 
   // Far (rear) arm to the grip.
   const rElbow = ik(s.shoulder, s.rearHand, UPPER, FORE, 1);
@@ -302,22 +309,42 @@ export function drawSoldierRig(
   trooperTorso(torso, pal, -2.5, -7, 5, 7.2, al);
   if (p.armor !== 0) drawArmor(torso, pal, p.armor, al);
 
-  trooperHead(t, pal, s.head.x + 0.4, s.head.y, 2, al);
+  // t69: neck joins the head to the collar.
+  if (pal.headgear !== 'spacesuit') t.limb(pal.skin, 1.2, s.shoulder.x + 0.3, s.shoulder.y, s.head.x + 0.2, s.head.y + 1.2, al);
+  trooperHead(t, pal, s.head.x + 0.4, s.head.y, 2.25, al);
 
   // Gun.
   if (p.armed) {
     const gw = t.p(s.gunAt.x, s.gunAt.y);
-    const gt = new Xform(g, gw.x, gw.y, rot + s.gunAng * face, face, k * 0.8);
+    const gk = k * 0.84;
+    // t69: a dark outline around the gun so its shape reads against any uniform or background.
+    const ink = { body: INK, accent: INK };
+    if (al >= 0.95) for (const [ox, oy] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) {
+      const o = t.p(s.gunAt.x + ox, s.gunAt.y + oy);
+      g.fillStyle(INK, 1);
+      drawGun(new Xform(g, o.x, o.y, rot + s.gunAng * face, face, gk), p.gun, p.time * 1000, ink);
+    }
+    const gt = new Xform(g, gw.x, gw.y, rot + s.gunAng * face, face, gk);
     drawGun(gt, p.gun, p.time * 1000, p.gunTint ?? undefined);
+    // Trigger hand wrapped round the grip.
+    t.circle(INK, s.rearHand.x, s.rearHand.y + 0.15, 0.85, 0.6 * al);
+    t.circle(pal.headgear === 'spacesuit' ? pal.uniform : pal.dark, s.rearHand.x, s.rearHand.y + 0.15, 0.68, al);
     if (p.flash) gt.circle(MUZZLE_COLOR, MUZZLE[p.gun] + 1.5, -1.2, 2.2);
   }
 
-  leg(0, pal.uniform === pal.dark ? pal.gear : pal.dark);
+  leg(0, pal.uniform);
+  // Seat of the trousers / belt line blends the near thigh into the torso.
+  {
+    const hw = t.p(s.hip.x, s.hip.y);
+    const seat = new Xform(g, hw.x, hw.y, rot + s.lean * face, face, k);
+    seat.rect(pal.uniform, -2.3, -1.2, 4.5, 1.6, al);
+    seat.rect(pal.dark, -2.4, -1.5, 4.7, 0.6, al);
+  }
 
   // Near (front) arm.
   const fElbow = ik(s.shoulder, s.frontHand, UPPER, FORE, p.throwT !== null ? -1 : 1);
-  t.limb(pal.uniform, 1.8, s.shoulder.x, s.shoulder.y, fElbow.x, fElbow.y, al);
-  t.limb(pal.uniform, 1.7, fElbow.x, fElbow.y, s.frontHand.x, s.frontHand.y, al);
+  t.limb(pal.uniform, 1.5, s.shoulder.x, s.shoulder.y, fElbow.x, fElbow.y, al);
+  t.limb(pal.uniform, 1.35, fElbow.x, fElbow.y, s.frontHand.x, s.frontHand.y, al);
   // Gloved hands (bare in a spacesuit you'd see the suit glove: same idea).
   t.circle(pal.headgear === 'spacesuit' ? pal.uniform : pal.dark, s.frontHand.x, s.frontHand.y, 0.62, al);
   t.circle(pal.uniform, fElbow.x, fElbow.y, 0.5, 0.6 * al); // sleeve fold at the elbow

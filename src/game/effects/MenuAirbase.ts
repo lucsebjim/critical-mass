@@ -101,18 +101,21 @@ export class MenuAirbase {
       this.drawItem(g, it, x, t, time, { wall, rib, dark, lamp });
     }
 
-    // Fuel truck driving along the apron (turns around at the ends of a stretch).
+    // t69: the fuel truck and ground crew are depth-sorted by their feet, so a walker behind the truck
+    // is hidden by it and one in front passes in front (no one walks "over" the truck).
+    const movers: { y: number; draw: () => void }[] = [];
     {
       const span = 900, ph = (t * 60) % (span * 2), dir = ph < span ? 1 : -1, wx = 300 + (ph < span ? ph : span * 2 - ph);
       const x = sx(wx), y = APRON_Y + 10;
-      if (x > -100 && x < W + 100) this.truck(g, x, y, dir, wall, dark, t);
+      if (x > -100 && x < W + 100) movers.push({ y, draw: () => this.truck(g, x, y, dir, wall, dark, t) });
     }
-    // Ground crew walking between the jets.
     for (let i = 0; i < 5; i++) {
       const span = 220, ph = (t * (22 + i * 5) + i * 90) % (span * 2), dir = ph < span ? 1 : -1;
-      const x = sx(400 + i * 470 + (ph < span ? ph : span * 2 - ph));
-      if (x > -20 && x < W + 20) this.walker(g, x, APRON_Y + 4 + (i % 2) * 6, dir, t * 6 + i, i);
+      const x = sx(400 + i * 470 + (ph < span ? ph : span * 2 - ph)), y = APRON_Y + (i % 2 ? 18 : 2);
+      if (x > -20 && x < W + 20) movers.push({ y, draw: () => this.walker(g, x, y, dir, t * 6 + i, i) });
     }
+    movers.sort((p, q) => p.y - q.y);
+    for (const m of movers) m.draw();
 
     // Takeoff: rolls down the runway, rotates and climbs away to the right.
     if (this.takeoff) {

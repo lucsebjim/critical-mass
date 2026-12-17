@@ -271,3 +271,4 @@ Things he asked for, changed his mind on, or rejected. Follow these unless he sa
 - Touch has an on-screen pause button, top right (t23).
 - **t67:** removed the title-screen seasonal "New level" banner (owner request). Seasonal levels stay in Select level. Merged and live (Dec 16).
 - **t68:** scrollbars hidden globally in index.html; content still scrolls. Panel overflowX hidden. Merged and live (Dec 16).
+- **t69:** soldier rig upgrade (faces, joined legs, gun outline + grip hand), menu truck/crew depth sort. Next idea from Lucas: HD-2D pixel look (reference screenshots: forest with light shafts, fireflies, depth blur).
