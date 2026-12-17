@@ -1,3 +1,4 @@
+import { drawCover } from '../models/Cover';
 // Ground Assault — after the attack run the pilot ejects and parachutes in as a soldier.
 // 2D side-scroller: fight through enemy troops and machine-gun nests, past crates and sandbag
 // walls, to the launch-control bunker and press the big red button (T) to abort the launch.
@@ -2769,30 +2770,7 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 
   private drawBox(g: Phaser.GameObjects.Graphics, b: Box, cx: number): void {
-    const kit = this.biome.hangar.local.kit;
-    const x = b.x - cx, w = b.w, top = b.top, h = b.bottom - b.top;
-    if (b.kind === 'crate') {
-      g.fillStyle(kit.crateDark, 1); g.fillRect(x, top, w, h);
-      g.fillStyle(kit.crate, 1); g.fillRect(x + 4, top + 4, w - 8, h - 8);
-      g.lineStyle(4, kit.crateDark, 1);
-      g.lineBetween(x + 4, top + 4, x + w - 4, top + h - 4); g.lineBetween(x + w - 4, top + 4, x + 4, top + h - 4);
-      g.fillStyle(kit.strap, 1); g.fillRect(x + w * 0.2, top, 6, h); g.fillRect(x + w * 0.8 - 6, top, 6, h);
-    } else if (b.kind === 'sandbag') {
-      const rows = Math.max(2, Math.round(h / 18));
-      for (let r = 0; r < rows; r++) {
-        const y = top + h - (r + 1) * (h / rows) + 2, off = r % 2 ? 14 : 0;
-        for (let bx = x - off; bx < x + w; bx += 28) {
-          const l = Math.max(x, bx), rr = Math.min(x + w, bx + 28);
-          if (rr - l < 6) continue;
-          g.fillStyle(kit.sandbagDark, 1); g.fillRoundedRect(l, y, rr - l, h / rows + 2, 6);
-          g.fillStyle(kit.sandbag, 1); g.fillRoundedRect(l + 2, y + 1, rr - l - 4, h / rows - 3, 5);
-        }
-      }
-    } else {
-      g.fillStyle(kit.barrel, 1); g.fillRect(x, top, w, h);
-      g.fillStyle(kit.barrelTop, 1); g.fillRect(x, top, w, 6);
-      g.fillStyle(kit.barrelRed, 1); g.fillRect(x, top + h * 0.3, w, 7); g.fillRect(x, top + h * 0.7, w, 7);
-    }
+    drawCover(g, b.kind, b.x - cx, b.top, b.w, b.bottom - b.top, this.biome.hangar.local.kit);
   }
 
   /** Endless goal: an open, lit hangar. */

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Critical Mass — art gallery</title>
+    <style>
+      body { margin: 0; background: #111418; color: #e8eef4; font-family: system-ui, sans-serif; }
+      header { position: sticky; top: 0; z-index: 5; display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+        padding: 12px 20px; background: #161b21; border-bottom: 1px solid #2a323c; }
+      h1 { font-size: 18px; margin: 0 12px 0 0; letter-spacing: 1px; }
+      label { font-size: 13px; color: #9fb0c0; display: flex; gap: 6px; align-items: center; }
+      select, button { background: #222a33; color: #e8eef4; border: 1px solid #3a4654; border-radius: 6px; padding: 6px 10px; font-size: 14px; }
+      button.on { background: #2f6f4f; border-color: #4caf7a; }
+      #count { font-size: 13px; color: #9fb0c0; margin-left: auto; }
+      #wrap { position: relative; margin: 16px auto 40px; transform-origin: 0 0; }
+      #game canvas { image-rendering: pixelated; }
+      .lbl { position: absolute; width: 200px; text-align: center; font-size: 12px; pointer-events: none; }
+      .lbl b { display: block; font-size: 14px; color: #fff; font-family: ui-monospace, monospace; }
+      .lbl span { color: #8fa2b4; }
+      h2 { position: absolute; left: 0; margin: 0; font-size: 15px; color: #c9d6e2; letter-spacing: 1px; text-transform: uppercase; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>CRITICAL MASS · ART GALLERY</h1>
+      <label>Type <select id="type"></select></label>
+      <label>Level <select id="level"></select></label>
+      <label>Zoom <select id="zoom"><option value="1">1× (game size)</option><option value="2">2×</option><option value="3">3×</option></select></label>
+      <button id="pix" class="on">Pixel style: on</button>
+      <span id="count"></span>
+    </header>
+    <div id="wrap"><div id="game"></div><div id="labels"></div></div>
+    <script type="module" src="/src/gallery/main.ts"></script>
+  </body>
+</html>

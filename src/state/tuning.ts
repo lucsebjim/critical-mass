@@ -869,3 +869,6 @@ export const DOGFIGHT = {
   /** Seconds before it heads home whatever it's doing. */
   maxAge: 16,
 } as const;
+
+/** t70: size of one art pixel in layout px (pixel-art layers render at 1/PIXEL and scale back up). */
+export const PIXEL = 3;
