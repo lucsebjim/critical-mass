@@ -329,6 +329,7 @@ tests/           # Vitest unit tests
 | t65 | Visual finish (bloom, grade, vignette), festive run music | Done |
 | t66 | Bright levels no longer wash out | Done |
 | t67 | Remove the seasonal "New level" banner from the title screen | Done |
+| t68 | Hide scrollbars everywhere | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -912,3 +913,8 @@ mountains, trees and ground keep their shading. The menu re-applies the finish w
 ## t67 — No seasonal event banner
 Lucas asked to remove the "Christmas/Halloween event · New level · Play ..." button on the title screen.
 Seasonal levels are still in Select level.
+
+## t68 — No scrollbars
+Lucas asked to hide the scroll bars (seen on Select level in a small browser window). index.html hides
+scrollbars on every element (scrollbar-width: none plus ::-webkit-scrollbar); panels still scroll with
+wheel, touch and keys. Panel (menuKit) has overflowX hidden so no sideways scroll.

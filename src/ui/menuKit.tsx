@@ -35,7 +35,7 @@ export function MenuButton({ children, onClick, primary, autoFocus, style }: {
 export function Panel({ title, children, onBack, narrow }: { title: string; children: ReactNode; onBack: () => void; narrow?: boolean }) {
   return (
     <div style={{
-      width: narrow ? 760 : 1200, maxHeight: 680, overflowY: 'auto', padding: '30px 36px', borderRadius: 10,
+      width: narrow ? 760 : 1200, maxHeight: 680, overflowY: 'auto', overflowX: 'hidden', padding: '30px 36px', borderRadius: 10,
       background: 'var(--menu-panel-bg, rgba(4,8,14,0.82))', border: '1px solid var(--menu-panel-border, rgba(136,204,255,0.25))',
     }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 24 }}>
