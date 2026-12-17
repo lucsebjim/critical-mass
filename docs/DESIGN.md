@@ -329,7 +329,7 @@ tests/           # Vitest unit tests
 | t65 | Visual finish (bloom, grade, vignette), festive run music | Done |
 | t66 | Bright levels no longer wash out | Done |
 | t67 | Remove the seasonal "New level" banner from the title screen | Done |
-| t68 | Hide scrollbars everywhere | Built |
+| t68 | Hide scrollbars everywhere | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
