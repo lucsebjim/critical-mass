@@ -332,6 +332,7 @@ tests/           # Vitest unit tests
 | t68 | Hide scrollbars everywhere | Done |
 | t69 | Realistic soldiers (faces, joined legs, readable guns) and menu depth sorting | Done |
 | t70 | Pixel-art look (HD-2D style), level atmosphere, art gallery page | Done |
+| t71 | Finish the pixel look: soft sunbeams, background and ground detail, full gallery | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -943,3 +944,13 @@ keep it. Graphics = Off disables the pixel look. gallery.html: every element by 
 sandbag and barrel drawing (was private in the scene). Known gaps: beams read a bit like searchlights;
 backgrounds need more detail (leaf clusters, grass, rocks); gallery lacks dogs, ground buildings,
 landmarks and gadgets.
+
+## t71 — Finish the pixel look
+Sunbeams: three wide shafts from the sun / moon, each built from three nested layers so the edges fade
+in pixel steps, swaying and breathing slowly (the thin streaks still seen on night levels are those
+levels' own searchlights). Background detail (Backdrop): lit crest and dark hollows / bush clumps on
+the rolling hills; canopy trees (jungle, swamp) built from clumps with a dark underside, lit tops and
+stray leaves; pines with a lit left and shaded right flank; ribbed cacti; rocks with a lit top and a
+crack. Ground (effects/GroundDetail.ts, both play scenes): lit lip under the surface, soil specks and
+pebbles, grass clumps with lit tips or stones. Gallery adds dogs (models/Dog.ts, moved out of the
+scene), gadgets and grenades (the scene's own drawing), ground-level buildings per level, and landmarks.

@@ -136,6 +136,7 @@ export class Backdrop {
     m.beginPath(); m.moveTo(0, H);
     for (let sx = 0; sx <= W; sx += 20) m.lineTo(sx, hillY(sx));
     m.lineTo(W, H); m.closePath(); m.fillPath();
+    this.hillDetail(m, hillOff, hillY);
 
     // Landmarks on the hills: radio towers, shacks, rock arches, radar domes, dishes.
     const LGAP = 760;
@@ -525,6 +526,14 @@ export class Backdrop {
         m.fillStyle(col, 1);
         m.fillTriangle(sx - w, base - h * 0.25, sx + w, base - h * 0.25, sx, base - h);
         m.fillTriangle(sx - w * 1.2, base, sx + w * 1.2, base, sx, base - h * 0.6);
+        // t71: lit left flank and a shaded right flank on each tier, needles at the edges.
+        m.fillStyle(mix(col, 0xffffff, 0.22), 1);
+        m.fillTriangle(sx - w * 0.85, base - h * 0.3, sx - w * 0.2, base - h * 0.3, sx, base - h * 0.95);
+        m.fillTriangle(sx - w * 1.05, base - 2, sx - w * 0.3, base - 2, sx, base - h * 0.56);
+        m.fillStyle(mix(col, 0x000000, 0.3), 1);
+        m.fillTriangle(sx + w * 0.4, base - h * 0.27, sx + w, base - h * 0.27, sx + w * 0.2, base - h * 0.55);
+        m.fillTriangle(sx + w * 0.5, base - 1, sx + w * 1.2, base - 1, sx + w * 0.3, base - h * 0.28);
+        m.fillStyle(f.floor, 1); m.fillRect(sx - 1.5, base - 4, 3, 5);
         if (f.kind === 'snowpine') {
           m.fillStyle(f.accent, 0.9);
           m.fillTriangle(sx - w * 0.35, base - h * 0.78, sx + w * 0.35, base - h * 0.78, sx, base - h);
@@ -536,10 +545,7 @@ export class Backdrop {
         // Leaning trunk, wide lumpy canopy, hanging moss.
         const h = 34 + r * 26, lean = (hash01(n * 6.1) - 0.5) * 10;
         m.lineStyle(4, f.floor, 1); m.lineBetween(sx, base, sx + lean, base - h);
-        m.fillStyle(col, 1);
-        m.fillEllipse(sx + lean, base - h, 36 + r * 14, 18);
-        m.fillEllipse(sx + lean - 12, base - h + 6, 22, 14);
-        m.fillEllipse(sx + lean + 13, base - h + 5, 24, 13);
+        this.canopy(m, sx + lean, base - h + 3, 44 + r * 14, 22, n);
         m.lineStyle(1.5, f.accent, 0.7);
         for (let k = -2; k <= 2; k++) m.lineBetween(sx + lean + k * 7, base - h + 8, sx + lean + k * 7, base - h + 18 + hash01(n + k) * 10);
         break;
@@ -552,6 +558,9 @@ export class Backdrop {
         m.fillRect(sx - 12, base - h * 0.4, 9, 4);
         m.fillRoundedRect(sx + 7, base - h * 0.85, 5, h * 0.4, 2.5);
         m.fillRect(sx + 3, base - h * 0.5, 9, 4);
+        // t71: ribs and a lit side.
+        m.fillStyle(mix(col, 0xffffff, 0.25), 1); m.fillRect(sx - 2.5, base - h + 2, 2, h - 3);
+        m.fillStyle(mix(col, 0x000000, 0.3), 1); m.fillRect(sx + 1.5, base - h + 3, 1.5, h - 4);
         break;
       }
       case 'jungle': {
@@ -568,9 +577,7 @@ export class Backdrop {
         }
         const h = 50 + r * 40, w = 30 + r * 20;
         m.lineStyle(4, f.accent, 1); m.lineBetween(sx, base, sx + 2, base - h + 8);
-        m.fillStyle(f.dark, 1); m.fillEllipse(sx, base - h + 12, w * 1.3, 26);
-        m.fillStyle(col, 1); m.fillEllipse(sx - w * 0.3, base - h + 4, w, 22); m.fillEllipse(sx + w * 0.35, base - h + 8, w * 0.9, 20);
-        m.fillStyle(f.light, 0.7); m.fillEllipse(sx - w * 0.1, base - h - 4, w * 0.8, 16);
+        this.canopy(m, sx, base - h + 6, w * 1.3, 34, n);
         m.lineStyle(1.5, f.dark, 0.9);
         for (let k = -1; k <= 1; k++) m.lineBetween(sx + k * w * 0.35, base - h + 16, sx + k * w * 0.35 + 3, base - h + 30 + hash01(n + k) * 22);
         break;
@@ -610,8 +617,44 @@ export class Backdrop {
         const w = 10 + r * 18;
         m.fillStyle(col, 1); m.fillEllipse(sx, base - w * 0.25, w, w * 0.6);
         m.fillStyle(f.accent, 0.6); m.fillEllipse(sx + w * 0.15, base - w * 0.1, w * 0.6, w * 0.25);
+        m.fillStyle(mix(col, 0xffffff, 0.3), 1); m.fillEllipse(sx - w * 0.15, base - w * 0.42, w * 0.5, w * 0.16);
+        m.fillStyle(mix(col, 0x000000, 0.35), 1); m.fillRect(sx + w * 0.05, base - w * 0.45, 1.5, w * 0.3);
         break;
       }
+    }
+  }
+
+  /** t71: leafy canopy built from clumps: dark underside, mid clumps, lit clumps on top, stray leaves. */
+  private canopy(m: Phaser.GameObjects.Graphics, cx: number, cy: number, w: number, h: number, n: number): void {
+    const f = this.biome.forest;
+    const dark = mix(f.dark, 0x000000, 0.25), mid = f.dark, lit = f.light, top = mix(f.light, 0xffffff, 0.25);
+    m.fillStyle(dark, 1); m.fillEllipse(cx, cy + h * 0.2, w, h * 0.75);
+    const clumps = 5;
+    for (let i = 0; i < clumps; i++) {
+      const u = i / (clumps - 1) - 0.5, r = hash01(n * 3.3 + i);
+      m.fillStyle(mid, 1); m.fillEllipse(cx + u * w * 0.8, cy + (Math.abs(u) * 0.3 - 0.05) * h, w * (0.3 + r * 0.12), h * 0.5);
+    }
+    for (let i = 0; i < 3; i++) {
+      const u = (i - 1) * 0.28 - 0.08, r = hash01(n * 5.1 + i);
+      m.fillStyle(lit, 1); m.fillEllipse(cx + u * w, cy - h * (0.22 + r * 0.08), w * 0.24, h * 0.32);
+      m.fillStyle(top, 1); m.fillEllipse(cx + u * w - w * 0.03, cy - h * (0.3 + r * 0.08), w * 0.1, h * 0.12);
+    }
+    for (let i = 0; i < 6; i++) {
+      const r = hash01(n * 9.7 + i), r2 = hash01(n * 4.4 + i);
+      m.fillStyle(r > 0.5 ? lit : dark, 1); m.fillRect(cx + (r - 0.5) * w * 1.05, cy + (r2 - 0.4) * h * 0.9, 2, 2);
+    }
+  }
+
+  /** t71: texture on the rolling hills: a lit crest, darker hollows and scattered bush clumps. */
+  private hillDetail(m: Phaser.GameObjects.Graphics, off: number, hillY: (sx: number) => number): void {
+    const base = this.biome.hills, lit = mix(base, 0xffffff, 0.14), dark = mix(base, 0x000000, 0.18);
+    for (let sx = 0; sx <= W; sx += 8) { m.fillStyle(lit, 0.8); m.fillRect(sx, hillY(sx) - 1, 8, 3); }
+    const GAP = 30;
+    for (let n = Math.floor(off / GAP) - 1; n <= Math.floor((off + W) / GAP) + 1; n++) {
+      const r = hash01(n * 1.91 + this.seed), sx = n * GAP + r * GAP - off;
+      const y = hillY(sx) + 8 + hash01(n * 3.7) * 40;
+      if (r < 0.45) { m.fillStyle(dark, 0.7); m.fillEllipse(sx, y, 18 + r * 20, 6); }
+      else if (r > 0.8) { m.fillStyle(dark, 1); m.fillEllipse(sx, y, 10, 6); m.fillStyle(lit, 1); m.fillEllipse(sx - 1, y - 2, 6, 3); }
     }
   }
 

@@ -45,16 +45,20 @@ export class Atmosphere {
     const g = this.light;
     g.clear();
     if (L.rays > 0) {
+      // t71: a few wide, soft sunbeams (each built from nested layers so the edges fade in steps)
+      // that sway and breathe slowly, instead of thin searchlight streaks.
       const ox = this.sun.x, oy = Math.min(this.sun.y, 120);
-      for (let i = 0; i < 6; i++) {
-        const a = Math.PI / 2 + (L.rayLean + (i - 2.5) * 0.17) + Math.sin(t * 0.3 + i) * 0.02;
-        const len = 900, wTop = 10 + i * 3, wBot = 70 + hash(i) * 90;
-        const ex = ox + Math.cos(a) * len, ey = oy + Math.sin(a) * len;
+      for (let i = 0; i < 3; i++) {
+        const a = Math.PI / 2 + L.rayLean + (i - 1) * 0.3 + Math.sin(t * 0.12 + i * 2.1) * 0.05;
+        const len = 1100, k = L.rays * (0.6 + 0.4 * Math.sin(t * 0.35 + i * 1.9));
         const nx = -Math.sin(a), ny = Math.cos(a);
-        const k = L.rays * (0.55 + 0.45 * Math.sin(t * 0.5 + i * 1.7));
-        g.fillStyle(L.light, k);
-        g.fillTriangle(ox + nx * wTop, oy + ny * wTop, ex + nx * wBot, ey + ny * wBot, ex - nx * wBot, ey - ny * wBot);
-        g.fillTriangle(ox + nx * wTop, oy + ny * wTop, ox - nx * wTop, oy - ny * wTop, ex - nx * wBot, ey - ny * wBot);
+        const ex = ox + Math.cos(a) * len, ey = oy + Math.sin(a) * len;
+        for (const [wTop, wBot, f] of [[40, 260, 0.35], [26, 170, 0.45], [12, 90, 0.6]] as const) {
+          const bw = wBot * (0.8 + 0.3 * hash(i + 7));
+          g.fillStyle(L.light, k * f);
+          g.fillTriangle(ox + nx * wTop, oy + ny * wTop, ex + nx * bw, ey + ny * bw, ex - nx * bw, ey - ny * bw);
+          g.fillTriangle(ox + nx * wTop, oy + ny * wTop, ox - nx * wTop, oy - ny * wTop, ex - nx * bw, ey - ny * bw);
+        }
       }
     }
     // Particles that fit the level; each is a 1–2 art-pixel square with a faint glow.

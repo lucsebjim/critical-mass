@@ -16,6 +16,10 @@ import { drawCover } from '../game/models/Cover';
 import { JET_SKINS } from '../game/theme/loadoutTheme';
 import { santaHat, witchHat, pumpkinHead, treat } from '../game/models/Festive';
 import { Backdrop } from '../game/effects/Backdrop';
+import { drawDogBody } from '../game/models/Dog';
+import { drawBuildingBack, drawBuildingFront, styleHeight, type GBuilding } from '../game/models/GroundBuildings';
+import { BUILDINGS } from '../state/tuning';
+import { GroundAssaultScene } from '../game/scenes/GroundAssaultScene';
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -29,9 +33,10 @@ export interface Entry {
   draw: (g: G, t: number) => void;
 }
 
-export const TYPES = ['soldier', 'enemy', 'gun', 'jet', 'enemyjet', 'tank', 'sam', 'tower', 'building', 'tree', 'cover', 'festive'] as const;
+export const TYPES = ['soldier', 'enemy', 'dog', 'gun', 'gadget', 'jet', 'enemyjet', 'tank', 'sam', 'tower', 'building', 'house', 'landmark', 'tree', 'cover', 'festive'] as const;
 export const TYPE_NAMES: Record<string, string> = {
   soldier: 'Soldiers (your team)', enemy: 'Enemy soldiers', gun: 'Guns', jet: 'Your jets', enemyjet: 'Enemy jets',
+  dog: 'Dogs', gadget: 'Gadgets and grenades', house: 'Buildings (ground level)', landmark: 'Landmarks',
   tank: 'Tanks and vehicles', sam: 'SAM sites', tower: 'Towers', building: 'Buildings (attack run)', tree: 'Trees and props',
   cover: 'Cover', festive: 'Festive',
 };
@@ -62,9 +67,22 @@ export function buildEntries(): Entry[] {
       } });
     }
   }
+  add({ type: 'dog', level: null, note: 'standing', w: 110, h: 60, draw: (g, t) => { drawDogBody(g, 0, 0, -1, 0, 0, 0, t * 1000); } });
+  add({ type: 'dog', level: null, note: 'running', w: 110, h: 60, draw: (g, t) => { drawDogBody(g, 0, 0, -1, 1, t * 6, 0, t * 1000); } });
+  add({ type: 'dog', level: null, note: 'biting', w: 110, h: 60, draw: (g, t) => { drawDogBody(g, 0, 0, -1, 0, 0, 0.12, t * 1000); } });
   for (const id of Object.keys(GUN_STATS) as GunId[]) {
     add({ type: 'gun', level: null, note: id, w: 90, h: 40, draw: (g, t) => drawGun(new Xform(g, -30, -12, 0, 1, K * 0.84 * 1.2), id, t * 1000) });
   }
+  // Gadgets and grenades use the ground scene's own drawing (they only read what is passed in).
+  const proto = GroundAssaultScene.prototype as unknown as Record<string, (...a: unknown[]) => void>;
+  for (const kind of ['frag', 'molotov', 'smoke', 'mine', 'airstrike'] as const) {
+    add({ type: 'gadget', level: null, note: kind === 'airstrike' ? 'airstrike marker' : kind, w: 60, h: 50, draw: (g, t) =>
+      proto.drawThrowable.call(null, g, { x: 0, y: -6, rot: 0, kind, enemy: false, t: 1, fuse: 0.5, resting: true }, 0, t * 1000) });
+  }
+  add({ type: 'gadget', level: null, note: 'drone', w: 80, h: 50, draw: (g, t) =>
+    proto.drawGadgets.call({ strikes: [], bombs: [], drones: [{ x: 0, y: -30, vx: 0, face: 1, t: 10 }] }, g, 0, t * 1000) });
+  add({ type: 'gadget', level: null, note: 'airstrike bomb', w: 60, h: 50, draw: (g, t) =>
+    proto.drawGadgets.call({ strikes: [], bombs: [{ x: 0, y: -24, vx: 200, vy: 260 }], drones: [] }, g, 0, t * 1000) });
   for (const [id, pal] of Object.entries(JET_SKINS)) {
     if (!pal) continue;
     add({ type: 'jet', level: null, note: id, w: 150, h: 70, draw: (g, t) => drawJet(g, 0, -34, pal, { facing: 1, thrust: 1, time: t * 1000 }) });
@@ -81,6 +99,17 @@ export function buildEntries(): Entry[] {
       const bd = treeDrawer(g, lv);
       for (let n = 0; n < 4; n++) bd.drawTree(g, -70 + n * 46, 0, n + 3);
       void t;
+    } });
+    for (const style of new Set(b.building.variants)) {
+      const h = styleHeight(style), w = 600;
+      const gb: GBuilding = { style, x: -w / 2, w, top: -h, floor: 0, fade: 0, seed: 5, props: [], upper: null, stairs: null };
+      add({ type: 'house', level: lv, note: style, w, h: h + 20, draw: (g, t) => {
+        drawBuildingBack(g, gb, 0, t * 1000, b.building, () => null, { body: 0x1c1c1e, accent: 0x2c2c30 });
+        drawBuildingFront(g, gb, 0, b.building, BUILDINGS.fade, BUILDINGS.doorH);
+      } });
+    }
+    add({ type: 'landmark', level: lv, note: b.atmos.landmark, w: 440, h: 340, draw: (g, t) => {
+      (treeDrawer(g, lv) as unknown as { drawLandmark: (g: G, x: number, base: number, n: number, time: number) => void }).drawLandmark(g, 0, 0, 3, t * 1000);
     } });
     const kit = b.hangar.local.kit;
     add({ type: 'cover', level: lv, note: 'crate', w: 80, h: 70, draw: g => drawCover(g, 'crate', -28, -56, 56, 56, kit) });
