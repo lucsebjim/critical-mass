@@ -332,7 +332,7 @@ tests/           # Vitest unit tests
 | t68 | Hide scrollbars everywhere | Done |
 | t69 | Realistic soldiers (faces, joined legs, readable guns) and menu depth sorting | Done |
 | t70 | Pixel-art look (HD-2D style), level atmosphere, art gallery page | Done |
-| t71 | Finish the pixel look: soft sunbeams, background and ground detail, full gallery | Built |
+| t71 | Finish the pixel look: soft sunbeams, background and ground detail, full gallery | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
