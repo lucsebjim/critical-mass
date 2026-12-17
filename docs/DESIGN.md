@@ -330,8 +330,8 @@ tests/           # Vitest unit tests
 | t66 | Bright levels no longer wash out | Done |
 | t67 | Remove the seasonal "New level" banner from the title screen | Done |
 | t68 | Hide scrollbars everywhere | Done |
-| t69 | Realistic soldiers (faces, joined legs, readable guns) and menu depth sorting | Built |
-| t70 | Pixel-art look (HD-2D style), level atmosphere, art gallery page | Built |
+| t69 | Realistic soldiers (faces, joined legs, readable guns) and menu depth sorting | Done |
+| t70 | Pixel-art look (HD-2D style), level atmosphere, art gallery page | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
