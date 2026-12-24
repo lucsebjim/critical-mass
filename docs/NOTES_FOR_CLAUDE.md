@@ -280,3 +280,4 @@ Things he asked for, changed his mind on, or rejected. Follow these unless he sa
 - **t73:** attack-run building styles (incl. missing thatch), Frost Village unique set (snowcat, chalet, xmastree, xmaspine, chapel), menu crew via soldier rig and jets on landing gear. Open idea: Haunted Hollow still shares most models with Black Bayou; more per-level vehicles/enemy looks next.
 - t72–t73 merged to main and live (Dec 17).
 - **t74 (built, not merged):** Critical Pixel font (tools/font), HD-2D finish (grade, vignette, gentle glow), critters / falling leaves / flowers / mushrooms. To resume: check the menu overflow script with the new font, then ask Lucas to merge.
+- **t74 (in progress, branch t74-font-finish, committed locally, not pushed):** own font Critical Pixel, HD-2D finish, critters/flowers/falling leaves. Remaining: overflow check (/tmp/scripts/overflow.py), final checks, push, merge when Lucas says.
