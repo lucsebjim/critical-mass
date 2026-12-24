@@ -14,8 +14,10 @@ import { drawSamSite, drawTower } from '../game/models/Structures';
 import { drawBuilding } from '../game/models/Buildings';
 import { drawCover } from '../game/models/Cover';
 import { JET_SKINS } from '../game/theme/loadoutTheme';
-import { santaHat, witchHat, pumpkinHead, treat } from '../game/models/Festive';
+import { santaHat, witchHat, treat } from '../game/models/Festive';
 import { Backdrop } from '../game/effects/Backdrop';
+import { creatureFor, drawCreature } from '../game/models/Creatures';
+import { seasonOf } from '../state/season';
 import { drawDogBody } from '../game/models/Dog';
 import { drawBuildingBack, drawBuildingFront, styleHeight, type GBuilding } from '../game/models/GroundBuildings';
 import { BUILDINGS } from '../state/tuning';
@@ -60,10 +62,15 @@ export function buildEntries(): Entry[] {
     for (const kind of Object.keys(FOES) as FoeKind[]) {
       if (kind === 'dog') continue;
       const f = FOES[kind];
-      add({ type: 'enemy', level: lv, note: kind, w: 110, h: 90, draw: (g, t) => {
+      add({ type: 'enemy', level: lv, note: creatureFor(seasonOf(lv), kind) ? `${creatureFor(seasonOf(lv), kind)} (${kind})` : kind, w: 110, h: 90, draw: (g, t) => {
         const p = Object.assign(basePose(f.gun as GunId, Math.PI, t), { gunTint: { body: 0x1c1c1e, accent: 0x2c2c30 }, armor: kind === 'heavy' ? 2 : kind === 'shield' ? 1 : 0 });
-        drawSoldierRig(g, 10, 0, -1, K * (f.bulk ?? 1), b.troops.red, p as never);
-        if (lv === 'halloween') { const h = rigHead(10, 0, -1, K, p as never); pumpkinHead(g, h.x, h.y, -1, 1, t * 1000); }
+        const cr = creatureFor(seasonOf(lv), kind);
+        const kk = K * (f.bulk ?? 1);
+        if (cr) {
+          // t75: seasonal creatures cast / shoot every couple of seconds so their attack shows.
+          const firing = (t % 2) < 0.12;
+          drawCreature(g, cr, 10, 0, -1, kk, { ...(p as never as import('../game/models/SoldierRig').SoldierPose), flash: firing, recoil: firing ? 1 : 0, move: 0.6, walk: t * 7 }, b.troops.red, t * 1000);
+        } else drawSoldierRig(g, 10, 0, -1, kk, b.troops.red, p as never);
       } });
     }
   }

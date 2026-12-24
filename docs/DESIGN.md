@@ -336,6 +336,7 @@ tests/           # Vitest unit tests
 | t72 | Pixel UI: pixel fonts, fat level-coloured lettering, square panels, pixel menu backdrop | Done |
 | t73 | More unique models: attack-run building styles, Frost Village set, menu crew and parked jets | Done |
 | t74 | Own chunky pixel font, HD-2D finish (glow, grade, vignette), little details | Done |
+| t75 | Spooky creatures in Haunted Hollow, elves and a nutcracker in Frost Village | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -991,3 +992,14 @@ gains menuPreview.
 - Details: birds, butterflies or bats per level, falling leaves / petals (jungle, swamp, ruins, Haunted
   Hollow), flowers between the grass and mushrooms in damp levels (GroundDetail extras).
 - Menu overflow check: all 28 pages fit at 1280×720 and 667×375.
+
+## t75 — Spooky and festive enemies
+models/Creatures.ts. Same stats, AI and timing; only the look and the shots change (creatureFor maps
+season + FoeKind). Haunted Hollow: rifleman / gunner / shield → skeleton (bones, ribcage, skull with
+glowing eyes, chattering jaw; shield = coffin lid), smg → ghost (floating sheet, wavy hem, flicker; on
+death it rises and fades, no ragdoll), shotgun → pumpkin dude (cloak, vine limbs, carved head),
+grenadier → witch (robe, broom, green face, hat), heavy → pumpkin brute. They fire glowing orbs from
+the front hand (Bullet.bolt, colour per creature) and their hand orb flares when they cast. Frost
+Village: elves (striped stockings, bell shoes, pointy ears, floppy hat with bell, candy-striped toy
+guns, gingerbread shield) and a nutcracker heavy (bearskin hat, beard, clacking jaw, gold gun).
+Ragdolls use creaturePalette colours. Gallery enemy entries show the creatures and flash their attack.

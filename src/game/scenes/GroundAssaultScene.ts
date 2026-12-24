@@ -1,3 +1,4 @@
+import { creatureBolt, creatureFor, creaturePalette, drawCreature, isCaster, type CreatureKind } from '../models/Creatures';
 import { ATMOS } from '../theme/atmosphere';
 import { drawDogBody } from '../models/Dog';
 import { drawGroundDetail } from '../effects/GroundDetail';
@@ -104,6 +105,8 @@ interface Enemy {
   room: number;
   st: FoeStats;
   look: SoldierLook;
+  /** t75: spooky / festive creature drawn instead of a soldier in seasonal levels. */
+  creature: CreatureKind | null;
   x: number; y: number; vx: number; home: number;
   /** Patrol limits: open ground between the nearest boxes. */
   lo: number; hi: number;
@@ -145,6 +148,8 @@ interface Bullet {
   drone?: boolean;
   /** t54: freezes what it hits (snowballs). */
   freeze?: number;
+  /** t75: a creature's magic bolt (orb of this colour) or a toy-gun shot tinted this colour. */
+  bolt?: { color: number; orb: boolean };
   /** t48: falls at this many px/s² (bolts, grenades). */
   grav?: number;
   /** t48: flame (burns, sets the ground alight). */
@@ -645,8 +650,10 @@ export class GroundAssaultScene extends Phaser.Scene {
     const look = soldierLook(this.biome.troops.red, Math.floor(x * 7.31) + this.launchIndex * 101);
     if (st.bulk) look.scale *= st.bulk;
     if (st.armor) look.pal = { ...look.pal, headgear: look.pal.headgear === 'spacesuit' ? 'spacesuit' : 'helmet', gear: 0x2a2c2e };
+    const creature = creatureFor(this.season, kind);
+    if (creature) look.pal = creaturePalette(creature, look.pal); // ragdoll colours match the creature
     return {
-      kind, post, kickCd: 0, kickT: 0, sus: 0, armed: true, activity: null, rackX: x, pickT: 0, upper: null, room: this.spaceOf(x), st, look,
+      creature, kind, post, kickCd: 0, kickT: 0, sus: 0, armed: true, activity: null, rackX: x, pickT: 0, upper: null, room: this.spaceOf(x), st, look,
       x, y: this.groundY(x), vx: 0, home: x, lo, hi,
       hp, maxHp: hp, face: -1, aware: false, state: 'idle', stateT: 0.5 + this.rng.next() * 2, alertT: 0,
       goal: x, coverBox: null,
@@ -1821,6 +1828,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     this.bullets.push({
       x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: 2.2,
       dmg, enemy: true, gun: null, pierce: false, splash: 0, hit: new Set(), ox: x, oy: y, room: e.room,
+      bolt: e.creature ? { color: creatureBolt(e.creature), orb: isCaster(e.creature) } : undefined,
     });
     e.flash = 0.07;
     this.fx.glow(x, e.y, 40);
@@ -1858,11 +1866,12 @@ export class GroundAssaultScene extends Phaser.Scene {
       return;
     }
     // Goes limp: a ragdoll from the last live pose, thrown by the shot or the blast.
+    // t75: a ghost gets no ragdoll; it rises and fades away (drawn in drawEnemy).
     const k = GROUND.soldierScale * e.look.scale;
     const live = this.foePose(e, this.simT);
     live.dead = null; live.alpha = 1; live.flinch = 0;
     const v = fling ?? { vx: push * GROUND.shotThrow, vy: -GROUND.shotThrow * 0.35 };
-    e.rag = new Ragdoll(rigJoints(e.x, e.y, e.face, k, live), v.vx + e.vx * 0.5, v.vy, e.look.pal, k, e.face, e.look.pack, 0, FIXED_DT);
+    if (e.creature !== 'ghost') e.rag = new Ragdoll(rigJoints(e.x, e.y, e.face, k, live), v.vx + e.vx * 0.5, v.vy, e.look.pal, k, e.face, e.look.pack, 0, FIXED_DT);
     e.state = 'dead';
     e.deadT = 0;
     e.vx = 0;
@@ -2846,6 +2855,15 @@ export class GroundAssaultScene extends Phaser.Scene {
 
   private drawEnemy(a: Phaser.GameObjects.Graphics, e: Enemy, cx: number, t: number): void {
     const x = e.x - cx;
+    if (e.creature === 'ghost' && e.hp <= 0 && !e.rag) {
+      // t75: a ghost doesn't fall: it rises, stretches and fades away.
+      const f = Math.max(0, 1 - e.deadT * 1.2);
+      if (f <= 0) return;
+      const k = GROUND.soldierScale * e.look.scale;
+      const pose = this.foePose(e, t); pose.alpha = f; pose.dead = null;
+      drawCreature(a, 'ghost', x, e.y - e.deadT * 60, e.face, k * (1 + e.deadT * 0.4), pose, e.look.pal, t);
+      return;
+    }
     if (e.rag) {
       const fade = e.deadT > GROUND.bodyFadeAt ? Math.max(0, 1 - (e.deadT - GROUND.bodyFadeAt)) : 1;
       if (fade > 0) e.rag.draw(a, cx, fade);
@@ -2857,14 +2875,17 @@ export class GroundAssaultScene extends Phaser.Scene {
     const k = GROUND.soldierScale * e.look.scale;
     if (e.hp > 0) this.shadow(a, x, e.x, e.y, 12 * k);
     if (e.hitT > 0) pose.alpha *= 0.6;
-    drawSoldierRig(a, x, e.y, e.face, k, e.look.pal, pose);
+    if (e.creature) drawCreature(a, e.creature, x, e.y, e.face, k, pose, e.look.pal, t);
+    else drawSoldierRig(a, x, e.y, e.face, k, e.look.pal, pose);
     if (e.hp <= 0) return;
     const head = rigHead(x, e.y, e.face, k, pose);
-    if (e.st.armor) this.drawHeavyArmor(a, head.x, head.y, e.face, k, pose.alpha);
-    if (this.season === 'christmas') santaHat(a, head.x, head.y, e.face, k / GROUND.soldierScale, pose.alpha);
-    else if (this.season === 'halloween') pumpkinHead(a, head.x, head.y, e.face, k / GROUND.soldierScale, t, pose.alpha);
+    if (!e.creature) {
+      if (e.st.armor) this.drawHeavyArmor(a, head.x, head.y, e.face, k, pose.alpha);
+      if (this.season === 'christmas') santaHat(a, head.x, head.y, e.face, k / GROUND.soldierScale, pose.alpha);
+      else if (this.season === 'halloween') pumpkinHead(a, head.x, head.y, e.face, k / GROUND.soldierScale, t, pose.alpha);
+    }
     if (e.frozenT && e.frozenT > 0) this.drawFrozen(a, x, e.y, this.foeH(e));
-    if (e.st.shield) this.drawShield(a, x, e.y, e.face, e.crouch, pose.alpha);
+    if (e.st.shield) this.drawShield(a, x, e.y, e.face, e.crouch, pose.alpha, e.creature);
     if (e.alertT > 0) this.alertMark(a, head.x, head.y - 34, e.alertT);
     else if (!e.aware && e.sus > 0.04) this.suspicionMark(a, head.x, head.y - 34, e.sus);
     if (e.hp < e.maxHp) this.hpBar(a, x, head.y - 26, e.hp / e.maxHp);
@@ -2879,9 +2900,25 @@ export class GroundAssaultScene extends Phaser.Scene {
   }
 
   /** t49: riot shield carried in front: dark panel, lit edge, a viewing slit and a scuffed logo. */
-  private drawShield(a: Phaser.GameObjects.Graphics, x: number, y: number, face: 1 | -1, crouch: number, alpha: number): void {
+  private drawShield(a: Phaser.GameObjects.Graphics, x: number, y: number, face: 1 | -1, crouch: number, alpha: number, creature: CreatureKind | null = null): void {
     const sx = x + face * 20, top = y - 70 + crouch * 22, bot = y - 4;
     const x0 = face === 1 ? sx - 4 : sx - 8;
+    if (creature === 'skeleton') {
+      // t75: a coffin lid with a cross and rusty nails.
+      a.fillStyle(0x4a2e1e, 0.97 * alpha); a.fillTriangle(x0 - 2, top + 14, x0 + 14, top + 14, x0 + 6, top - 2); a.fillRect(x0 - 2, top + 14, 16, bot - top - 14);
+      a.fillStyle(0x2a1a10, alpha); a.fillRect(x0 + 5, top + 12, 3, 22); a.fillRect(x0 + 1, top + 18, 11, 3);
+      a.fillStyle(0x8a7a6a, alpha); for (const ny of [top + 8, bot - 6]) { a.fillRect(x0, ny, 2, 2); a.fillRect(x0 + 10, ny, 2, 2); }
+      return;
+    }
+    if (creature === 'elf') {
+      // t75: a big gingerbread-man shield with icing and gumdrop buttons.
+      const cx = x0 + 6, h = bot - top;
+      a.fillStyle(0xb8742e, 0.97 * alpha); a.fillCircle(cx, top + 8, 8); a.fillRoundedRect(cx - 9, top + 14, 18, h - 14, 6);
+      a.lineStyle(2, 0xffffff, alpha); a.strokeCircle(cx, top + 8, 6); a.lineBetween(cx - 7, bot - 10, cx + 7, bot - 10);
+      a.fillStyle(0xff3a3a, alpha); a.fillCircle(cx, top + 22, 2.4); a.fillStyle(0x3ac86a, alpha); a.fillCircle(cx, top + 30, 2.4);
+      a.fillStyle(0x1a1010, alpha); a.fillRect(cx - 3, top + 6, 2, 2); a.fillRect(cx + 2, top + 6, 2, 2);
+      return;
+    }
     a.fillStyle(0x1e2328, 0.95 * alpha); a.fillRoundedRect(x0, top, 12, bot - top, 4);
     a.fillStyle(0x4a5560, 0.9 * alpha); a.fillRect(face === 1 ? x0 + 9 : x0, top + 3, 3, bot - top - 6);
     a.fillStyle(0x9ab8cc, 0.55 * alpha); a.fillRect(x0 + 3, top + 8, 6, 5);
@@ -3254,9 +3291,18 @@ export class GroundAssaultScene extends Phaser.Scene {
       if (Math.sin(this.time0 * 0.04) > 0) { g.fillStyle(0xff4030, 1); g.fillCircle(x - ca * 0.6, b.y - sa * 0.6, 2); }
       return;
     }
+    if (b.bolt?.orb) {
+      // t75: a creature's magic bolt: glowing orb with a sparkly fading trail.
+      const c = b.bolt.color, wob = Math.sin(this.time0 * 0.03 + b.ox) * 2;
+      for (let i = 4; i >= 1; i--) { g.fillStyle(c, 0.12 * (5 - i)); g.fillCircle(x - ux * i * 7, b.y - uy * i * 7 + wob * (i / 4), 6 - i); }
+      g.fillStyle(c, 0.3); g.fillCircle(x, b.y, 9);
+      g.fillStyle(c, 1); g.fillCircle(x, b.y, 4.5);
+      g.fillStyle(0xffffff, 1); g.fillCircle(x, b.y, 2);
+      return;
+    }
     const laser = b.gun === 'laser';
     const len = laser ? 70 : Math.min(46, sp * 0.028) + (b.enemy ? 6 : 10);
-    const col = laser ? C.laser : b.enemy ? C.enemyBullet : C.playerBullet;
+    const col = laser ? C.laser : b.bolt ? b.bolt.color : b.enemy ? C.enemyBullet : C.playerBullet;
     // Glow, then the tail in 3 fading steps, then the hot core at the head.
     g.lineStyle(laser ? 10 : 7, col, 0.14); g.lineBetween(x - ux * len, b.y - uy * len, x, b.y);
     for (let i = 0; i < 3; i++) {
