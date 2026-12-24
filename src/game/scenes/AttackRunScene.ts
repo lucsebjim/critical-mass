@@ -1,3 +1,4 @@
+import { ATMOS } from '../theme/atmosphere';
 import { drawGroundDetail } from '../effects/GroundDetail';
 import { enablePixelStyle, pixelStyleOn } from '../effects/PixelLayer';
 import { Atmosphere } from '../effects/Atmosphere';
@@ -1044,7 +1045,7 @@ export class AttackRunScene extends Phaser.Scene {
     // they always stand up out of the ground, even on a slope.
     this.drawObstacles();
     this.drawGround();
-    drawGroundDetail(this.terrainGfx, this.cameraX, x => this.groundYAtWorldX(x), this.biome.ground); // t71
+    drawGroundDetail(this.terrainGfx, this.cameraX, x => this.groundYAtWorldX(x), this.biome.ground, ATMOS[missionState.level] ?? undefined); // t71
 
     // ── Enemies ───────────────────────────────────────────────────────────────
     this.enemyGfx.clear();

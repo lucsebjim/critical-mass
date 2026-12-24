@@ -15,7 +15,7 @@ export function PauseOverlay({ paused, device }: { paused: boolean; device: stri
       position: 'absolute', left: 0, top: 0, width: CANVAS_WIDTH, height: CANVAS_HEIGHT,
       background: 'rgba(0,0,0,0.6)',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18,
-      fontFamily: "'Tiny5', 'Space Grotesk', sans-serif", color: '#fff',
+      fontFamily: "'Critical Pixel', 'Tiny5', sans-serif", color: '#fff',
     }}>
       <div style={{ fontSize: 72, fontWeight: 700, letterSpacing: '0.12em' }}>PAUSED</div>
       <div style={{ fontSize: 28, letterSpacing: '0.08em', opacity: 0.75 }}>

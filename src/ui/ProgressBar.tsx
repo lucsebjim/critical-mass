@@ -28,7 +28,7 @@ function stepColor(key: ProgressStep, current: ProgressStep): string {
 
 export function ProgressBar({ progressStep, launchNumber, launchSite, endlessStage = 0 }: Props) {
   if (!progressStep) return null;
-  const SANS = "'Tiny5', 'Space Grotesk', sans-serif";
+  const SANS = "'Critical Pixel', 'Tiny5', sans-serif";
 
   return (
     <div style={{

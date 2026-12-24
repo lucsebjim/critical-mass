@@ -70,7 +70,7 @@ export function StageIntroCard({ intro, device }: Props) {
         textAlign: 'center',
       }}>
         <div style={{
-          fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
+          fontFamily: "'Critical Pixel', 'Tiny5', sans-serif",
           fontSize: 11,
           letterSpacing: 4,
           color: 'var(--hud-label, #556677)',
@@ -81,7 +81,7 @@ export function StageIntroCard({ intro, device }: Props) {
         </div>
 
         <div className="px-fat" style={{
-          fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
+          fontFamily: "'Critical Pixel', 'Tiny5', sans-serif",
           fontSize: 30,
           fontWeight: 700,
           color: 'var(--hud-accent, #88ccff)',
@@ -93,7 +93,7 @@ export function StageIntroCard({ intro, device }: Props) {
         </div>
 
         <div style={{
-          fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
+          fontFamily: "'Critical Pixel', 'Tiny5', sans-serif",
           fontSize: 18,
           color: '#ffffff',
           marginBottom: 24,
@@ -108,7 +108,7 @@ export function StageIntroCard({ intro, device }: Props) {
         }}>
           {controls.map((line, i) => (
             <div key={i} style={{
-              fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
+              fontFamily: "'Critical Pixel', 'Tiny5', sans-serif",
               fontSize: 15,
               color: '#d0d8e0',
               marginBottom: 6,
@@ -119,7 +119,7 @@ export function StageIntroCard({ intro, device }: Props) {
         </div>
 
         <div style={{
-          fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
+          fontFamily: "'Critical Pixel', 'Tiny5', sans-serif",
           fontSize: 12,
           color: 'var(--hud-label, #556677)',
           letterSpacing: 1,

@@ -1,0 +1,8 @@
+/* t74: Critical Pixel, the game's own chunky pixel font (7-pixel caps, 2-pixel strokes).
+   Glyphs live in tools/font/glyphs.py; rebuild with `python3 tools/font/build.py`. */
+@font-face {
+  font-family: 'Critical Pixel';
+  src: url('./CriticalPixel.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: block;
+}

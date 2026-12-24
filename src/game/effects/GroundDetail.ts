@@ -20,6 +20,7 @@ export interface GroundLook { fill: number; surface: number; band: number; decor
 
 export function drawGroundDetail(
   g: Phaser.GameObjects.Graphics, camX: number, groundY: (worldX: number) => number, gr: GroundLook,
+  extras: { flowers: number[]; mushrooms: boolean } = { flowers: [], mushrooms: false },
 ): void {
   const light = mix(gr.surface, 0xffffff, 0.3), dark = mix(gr.fill, 0x000000, 0.28), speck = mix(gr.fill, 0xffffff, 0.12);
   // Lit lip just under the surface line.
@@ -60,6 +61,22 @@ export function drawGroundDetail(
     } else {
       g.fillStyle(dark, 1); g.fillRect(sx - 5, y - 4, 10, 5);
       g.fillStyle(light, 0.8); g.fillRect(sx - 4, y - 5, 6, 2);
+    }
+  }
+  // t74: little details: flowers between the grass and mushrooms in damp places.
+  const FG = 37;
+  for (let n = Math.floor(camX / FG) - 1; n <= Math.floor((camX + W) / FG) + 1; n++) {
+    const r = hash(n * 8.17 + 5);
+    const wx = n * FG + hash(n * 2.9) * FG, sx = wx - camX, y = groundY(wx);
+    if (extras.flowers.length && r > 0.55) {
+      const c = extras.flowers[n % extras.flowers.length], h = 5 + hash(n * 4.4) * 7;
+      g.fillStyle(gr.decorColor, 1); g.fillRect(sx, y - h, 2, h);
+      g.fillStyle(c, 1); g.fillRect(sx - 2, y - h - 3, 6, 3); g.fillRect(sx, y - h - 5, 2, 7);
+      g.fillStyle(0xffe880, 1); g.fillRect(sx, y - h - 3, 2, 3);
+    } else if (extras.mushrooms && r < 0.12) {
+      g.fillStyle(0xe8dcc8, 1); g.fillRect(sx - 1, y - 6, 3, 6);
+      g.fillStyle(r < 0.06 ? 0xd83a2a : 0xb88a5a, 1); g.fillRect(sx - 4, y - 9, 9, 4);
+      g.fillStyle(0xffffff, 0.9); g.fillRect(sx - 2, y - 9, 2, 2);
     }
   }
 }

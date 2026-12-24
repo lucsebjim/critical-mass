@@ -6,8 +6,8 @@ import { LABEL_COLOR, PANEL } from './hudTheme';
 import { InputRouter } from '../input/InputRouter';
 import { RARITY_COLOR } from '../game/theme/groundAssault';
 
-const MONO = "'Tiny5', 'Space Grotesk', sans-serif";
-const SANS = "'Tiny5', 'Space Grotesk', sans-serif";
+const MONO = "'Critical Pixel', 'Tiny5', sans-serif";
+const SANS = "'Critical Pixel', 'Tiny5', sans-serif";
 
 
 const LABEL: React.CSSProperties = {

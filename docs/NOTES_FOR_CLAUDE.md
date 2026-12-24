@@ -279,3 +279,4 @@ Things he asked for, changed his mind on, or rejected. Follow these unless he sa
 - **t72:** pixel UI (Tiny5 body, Silkscreen fat titles via .px-fat, per-level text colours in ui/pixelText.ts, square corners), pixel menu backdrop. Lucas: t73 = MORE unique models per level (vehicles, enemy looks, buildings/props, trees/landmarks), keep all existing ones and add new.
 - **t73:** attack-run building styles (incl. missing thatch), Frost Village unique set (snowcat, chalet, xmastree, xmaspine, chapel), menu crew via soldier rig and jets on landing gear. Open idea: Haunted Hollow still shares most models with Black Bayou; more per-level vehicles/enemy looks next.
 - t72–t73 merged to main and live (Dec 17).
+- **t74 (built, not merged):** Critical Pixel font (tools/font), HD-2D finish (grade, vignette, gentle glow), critters / falling leaves / flowers / mushrooms. To resume: check the menu overflow script with the new font, then ask Lucas to merge.

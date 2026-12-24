@@ -8,9 +8,10 @@
     <title>Critical Mass</title>
     <style>
       /* t72: crisp pixel lettering (no smoothing). */
+      * { font-synthesis: none; } /* t74: the pixel font has one weight; never fake bold */
       body { -webkit-font-smoothing: none; -moz-osx-font-smoothing: unset; font-smooth: never; }
       /* t72: fat pixel lettering: stepped light/mid/dark fill, 2px ink outline, 4px drop shadow (level colours). */
-      .px-fat { font-family: 'Silkscreen', 'Tiny5', sans-serif !important; font-weight: 700 !important; text-transform: uppercase;
+      .px-fat { font-family: 'Critical Pixel', 'Tiny5', sans-serif !important; font-weight: 400 !important; text-transform: uppercase;
         background: linear-gradient(180deg, var(--px-hi, #fff) 0 38%, var(--px-mid, #8cf) 38% 68%, var(--px-lo, #48c) 68% 100%);
         -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent !important;
         text-shadow: none !important;

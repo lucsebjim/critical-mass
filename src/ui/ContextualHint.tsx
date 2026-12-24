@@ -16,7 +16,7 @@ export function ContextualHint({ hint }: Props) {
       zIndex: 50,
     }}>
       <span style={{
-        fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
+        fontFamily: "'Critical Pixel', 'Tiny5', sans-serif",
         fontSize: 22,
         color: '#aaaaaa',
         letterSpacing: 1,

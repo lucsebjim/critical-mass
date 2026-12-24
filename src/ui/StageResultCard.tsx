@@ -29,7 +29,7 @@ export function StageResultCard({ result }: Props) {
         textAlign: 'center',
       }}>
         <div className="px-fat" style={{
-          fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
+          fontFamily: "'Critical Pixel', 'Tiny5', sans-serif",
           fontSize: 32,
           fontWeight: 700,
           color: isSuccess ? '#22ff88' : '#ff6644',
@@ -41,7 +41,7 @@ export function StageResultCard({ result }: Props) {
 
         {result.details.map((line, i) => (
           <div key={i} style={{
-            fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
+            fontFamily: "'Critical Pixel', 'Tiny5', sans-serif",
             fontSize: 18,
             color: '#aaaaaa',
             marginBottom: 8,
@@ -52,7 +52,7 @@ export function StageResultCard({ result }: Props) {
 
         {result.next && (
           <div style={{
-            fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
+            fontFamily: "'Critical Pixel', 'Tiny5', sans-serif",
             fontSize: 16,
             color: '#556677',
             marginTop: 16,

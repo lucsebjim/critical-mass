@@ -1,3 +1,4 @@
+import { ATMOS } from '../theme/atmosphere';
 import { drawDogBody } from '../models/Dog';
 import { drawGroundDetail } from '../effects/GroundDetail';
 import { enablePixelStyle, pixelStyleOn } from '../effects/PixelLayer';
@@ -2708,7 +2709,7 @@ export class GroundAssaultScene extends Phaser.Scene {
     const g = this.worldGfx;
     g.clear();
     this.drawGround(g, cx);
-    drawGroundDetail(g, cx, x => this.groundY(x), this.biome.ground); // t71
+    drawGroundDetail(g, cx, x => this.groundY(x), this.biome.ground, ATMOS[missionState.level] ?? undefined); // t71
     if (missionState.endless) this.drawHangar(g, this.bunkerX - cx, time);
     else this.drawBunker(g, this.bunkerX - cx, time);
     for (const b of this.buildings) if (b.x + b.w > cx - 40 && b.x < cx + W + 40) this.drawBuildingBack(g, b, cx, time);

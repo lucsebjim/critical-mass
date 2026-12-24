@@ -335,6 +335,7 @@ tests/           # Vitest unit tests
 | t71 | Finish the pixel look: soft sunbeams, background and ground detail, full gallery | Done |
 | t72 | Pixel UI: pixel fonts, fat level-coloured lettering, square panels, pixel menu backdrop | Done |
 | t73 | More unique models: attack-run building styles, Frost Village set, menu crew and parked jets | Done |
+| t74 | Own pixel font (Critical Pixel), HD-2D finish (grade, vignette, glow), little details | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -978,3 +979,14 @@ gains menuPreview.
 - Menu airbase: parked jets stand on landing gear (struts + wheels) and join the depth sort with the fuel
   truck and crew; the crew are drawn with the soldier rig (layered limbs, face, cap, hi-vis vest).
 - Gallery: building entries per style (building1…), Frost Village's new models appear automatically.
+
+## t74 — Own pixel font, HD-2D finish, little details
+- Font: Lucas's sample ("Pixel Game", dafont, unreachable here) recreated as our own font, Critical Pixel:
+  7-pixel caps, 2-pixel strokes, rounded corners, digits, punctuation, arrows and UI symbols. Glyphs in
+  tools/font/glyphs.py, build with `python3 tools/font/build.py` (fonttools + brotli) →
+  src/assets/fonts/CriticalPixel.woff2. Used for all UI text and the .px-fat titles; font-synthesis off.
+- Finish (pixel scenes): per-level colour grade multiplied over the scene (theme/atmosphere.ts `grade`),
+  stepped side vignette, and on Graphics High a glow only on the brightest pixels (PIXEL_FINISH in
+  PostFx; skipped on bright levels) plus a little saturation / contrast.
+- Details: birds, butterflies or bats per level, falling leaves / petals (jungle, swamp, ruins, Haunted
+  Hollow), flowers between the grass and mushrooms in damp levels (GroundDetail extras).

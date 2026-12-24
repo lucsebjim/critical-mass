@@ -19,6 +19,9 @@ export class Atmosphere {
   private light: Phaser.GameObjects.Graphics;
   private shade: Phaser.GameObjects.Graphics;
   private frame: Phaser.GameObjects.Graphics;
+  /** t74: colour grade (multiply) and little life (critters, falling leaves / petals). */
+  private grade: Phaser.GameObjects.Graphics;
+  private life: Phaser.GameObjects.Graphics;
   private look: AtmosLook;
   private sun: { x: number; y: number };
 
@@ -29,6 +32,8 @@ export class Atmosphere {
     this.shade = scene.add.graphics().setDepth(4.25);
     this.light = scene.add.graphics().setDepth(4.3).setBlendMode(Phaser.BlendModes.ADD);
     this.frame = scene.add.graphics().setDepth(4.35);
+    this.life = scene.add.graphics().setDepth(4.36);
+    this.grade = scene.add.graphics().setDepth(4.24).setBlendMode(Phaser.BlendModes.MULTIPLY);
   }
 
   /** t72: switch to another level's look (the menu shows the level being browsed). */
@@ -46,7 +51,12 @@ export class Atmosphere {
     for (let i = 0; i < 8; i++) {
       s.fillStyle(L.shadeColor, L.shadeTop * (1 - i / 8)); s.fillRect(0, i * 18, W, 18);
       s.fillStyle(L.shadeColor, L.shadeBottom * (1 - i / 8)); s.fillRect(0, H - (i + 1) * 14, W, 14);
+      // t74: soft side vignette in steps.
+      s.fillStyle(L.shadeColor, 0.22 * (1 - i / 8)); s.fillRect(i * 16, 0, 16, H); s.fillRect(W - (i + 1) * 16, 0, 16, H);
     }
+    // t74: colour grade, multiplied over everything below (warm in the desert, cool in the snow...).
+    this.grade.clear(); this.grade.fillStyle(L.grade, 1); this.grade.fillRect(0, 0, W, H);
+    this.drawLife(t, camX);
 
     // Light beams fanning out from the sun / moon, slowly breathing.
     const g = this.light;
@@ -118,6 +128,52 @@ export class Atmosphere {
     }
   }
 
+  /** t74: birds / butterflies / bats flying about, and leaves or petals drifting down. */
+  private drawLife(t: number, camX: number): void {
+    const g = this.life, L = this.look;
+    g.clear();
+    const n = L.critters === 'butterflies' ? 7 : L.critters === 'none' ? 0 : 5;
+    for (let i = 0; i < n; i++) {
+      const h1 = hash(i * 3.7 + 11), h2 = hash(i * 5.1 + 3), h3 = hash(i * 9.3 + 7);
+      const span = W + 400;
+      if (L.critters === 'birds') {
+        // Small flock gliding across the sky with flapping wings.
+        let x = ((h1 * span + t * (40 + h3 * 30) - camX * 0.15) % span + span) % span - 200;
+        const y = 120 + h2 * 160 + Math.sin(t * 0.7 + i) * 10;
+        const flap = Math.sin(t * 8 + i * 2) * 4;
+        g.lineStyle(3, 0x1a1a22, 1);
+        g.lineBetween(x - 9, y - flap, x, y); g.lineBetween(x, y, x + 9, y - flap);
+        x += 0;
+      } else if (L.critters === 'bats') {
+        const x = ((h1 * span - t * (60 + h3 * 40) - camX * 0.2) % span + span) % span - 200;
+        const y = 110 + h2 * 200 + Math.sin(t * 3 + i * 1.7) * 26;
+        const flap = Math.sin(t * 14 + i) > 0 ? 6 : -2;
+        g.fillStyle(0x0c0a10, 1);
+        g.fillTriangle(x - 12, y - flap, x, y + 2, x - 3, y - 3); g.fillTriangle(x + 12, y - flap, x, y + 2, x + 3, y - 3);
+        g.fillRect(x - 2, y - 3, 4, 5);
+      } else if (L.critters === 'butterflies') {
+        const x = ((h1 * span + Math.sin(t * 0.5 + i) * 80 - camX * 0.9) % span + span) % span - 200;
+        const y = 430 + h2 * 180 + Math.sin(t * 2.3 + i * 2) * 20;
+        const open = Math.abs(Math.sin(t * 12 + i * 3));
+        const col = [0xffd040, 0xff6ad8, 0x6ad8ff, 0xffffff][i % 4];
+        g.fillStyle(col, 1);
+        g.fillRect(x - 3 - open * 3, y - 3, 3 + open * 3, 4); g.fillRect(x + 1, y - 3, 3 + open * 3, 4);
+        g.fillStyle(0x1a1410, 1); g.fillRect(x - 1, y - 4, 2, 6);
+      }
+    }
+    if (L.fall) {
+      for (let i = 0; i < 22; i++) {
+        const h1 = hash(i * 2.3 + 40), h2 = hash(i * 7.9 + 41), h3 = hash(i * 4.1 + 42);
+        const y = ((h2 * H + t * (22 + h3 * 22)) % (H + 40)) - 20;
+        let x = h1 * (W + 100) - 50 + Math.sin(t * 1.4 + i * 2.1) * 30 + t * 12 - camX * 0.4;
+        x = ((x % (W + 100)) + W + 100) % (W + 100) - 50;
+        const tilt = Math.sin(t * 3 + i) > 0;
+        g.fillStyle(L.fall[i % L.fall.length], 1);
+        if (tilt) g.fillRect(x, y, 6, 3); else g.fillRect(x, y, 3, 6);
+      }
+    }
+  }
+
   private frameBottom(g: Phaser.GameObjects.Graphics, x: number, L: AtmosLook): void {
     if (x < -300 || x > W + 300) return;
     const c = L.frame.color, base = H + 6;
@@ -164,5 +220,5 @@ export class Atmosphere {
     }
   }
 
-  destroy(): void { this.light.destroy(); this.shade.destroy(); this.frame.destroy(); }
+  destroy(): void { this.light.destroy(); this.shade.destroy(); this.frame.destroy(); this.grade.destroy(); this.life.destroy(); }
 }

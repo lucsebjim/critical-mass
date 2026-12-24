@@ -27,7 +27,7 @@ export function AchievementToast() {
       position: 'absolute', top: 250, left: 16, zIndex: 50, pointerEvents: 'none',
       display: 'flex', alignItems: 'center', gap: 14, padding: '12px 18px 12px 12px', minWidth: 340,
       background: 'linear-gradient(180deg, rgba(20,18,10,0.94), rgba(8,8,6,0.94))', border: `2px solid ${c}`, borderRadius: 0,
-      boxShadow: `0 0 24px ${c}66, 0 8px 22px rgba(0,0,0,0.5)`, color: '#fff', fontFamily: "'Tiny5', 'Space Grotesk', sans-serif",
+      boxShadow: `0 0 24px ${c}66, 0 8px 22px rgba(0,0,0,0.5)`, color: '#fff', fontFamily: "'Critical Pixel', 'Tiny5', sans-serif",
       animation: `cm-toast ${SHOW_MS}ms cubic-bezier(.2,1.3,.4,1) forwards`,
     }}>
       <style>{`@keyframes cm-toast { 0% { transform: translateX(-120%); opacity: 0; } 8% { transform: none; opacity: 1; } 88% { transform: none; opacity: 1; } 100% { transform: translateX(-30%); opacity: 0; } }
@@ -38,7 +38,7 @@ export function AchievementToast() {
         fontSize: 26, color: '#1a1406', fontWeight: 800, animation: 'cm-medal 1.4s ease-out',
       }}>★</div>
       <div>
-        <div style={{ fontSize: 12, letterSpacing: 3, color: c, fontWeight: 700, fontFamily: "'Tiny5', 'Space Grotesk', sans-serif" }}>ACHIEVEMENT UNLOCKED</div>
+        <div style={{ fontSize: 12, letterSpacing: 3, color: c, fontWeight: 700, fontFamily: "'Critical Pixel', 'Tiny5', sans-serif" }}>ACHIEVEMENT UNLOCKED</div>
         <div style={{ fontSize: 22, fontWeight: 800 }}>{cur.name}</div>
         <div style={{ fontSize: 14, color: '#c8d0d8' }}>{cur.desc} <span style={{ color: c, fontWeight: 700 }}>+{cur.reward} credits</span></div>
       </div>

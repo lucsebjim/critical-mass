@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",
-    "@fontsource/silkscreen": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.0",
     "@fontsource/tiny5": "^5.3.2",
     "phaser": "4.2.1",

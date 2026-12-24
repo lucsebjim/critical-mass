@@ -21,8 +21,8 @@ function formatClock(secs: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-const MONO = "'Tiny5', 'Space Grotesk', sans-serif";
-const SANS = "'Tiny5', 'Space Grotesk', sans-serif";
+const MONO = "'Critical Pixel', 'Tiny5', sans-serif";
+const SANS = "'Critical Pixel', 'Tiny5', sans-serif";
 
 const LABEL: React.CSSProperties = {
   fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: 2.5,

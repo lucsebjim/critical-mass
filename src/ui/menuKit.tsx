@@ -4,8 +4,8 @@ import type { CSSProperties, ReactNode } from 'react';
 /** Themed per selected level (t34): see menuTheme.ts. */
 export const ACCENT = 'var(--menu-accent, #88ccff)';
 export const GLOW = 'var(--menu-glow, rgba(136,204,255,0.4))';
-export const FONT = "'Tiny5', 'Space Grotesk', sans-serif"; // t72: pixel font
-export const MONO = "'Tiny5', 'Space Grotesk', sans-serif";
+export const FONT = "'Critical Pixel', 'Tiny5', sans-serif"; // t72: pixel font
+export const MONO = "'Critical Pixel', 'Tiny5', sans-serif";
 
 export const resetBtn: CSSProperties = {
   font: 'inherit', color: 'inherit', cursor: 'pointer', padding: 0, margin: 0, outlineOffset: 3,
