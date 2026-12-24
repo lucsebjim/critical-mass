@@ -336,7 +336,7 @@ tests/           # Vitest unit tests
 | t72 | Pixel UI: pixel fonts, fat level-coloured lettering, square panels, pixel menu backdrop | Done |
 | t73 | More unique models: attack-run building styles, Frost Village set, menu crew and parked jets | Done |
 | t74 | Own chunky pixel font, HD-2D finish (glow, grade, vignette), little details | Done |
-| t75 | Spooky creatures in Haunted Hollow, elves and a nutcracker in Frost Village | Built |
+| t75 | Spooky creatures in Haunted Hollow, elves and a nutcracker in Frost Village | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 

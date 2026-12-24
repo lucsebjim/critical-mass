@@ -283,3 +283,4 @@ Things he asked for, changed his mind on, or rejected. Follow these unless he sa
 - **t74 (in progress, branch t74-font-finish, committed locally, not pushed):** own font Critical Pixel, HD-2D finish, critters/flowers/falling leaves. Remaining: overflow check (/tmp/scripts/overflow.py), final checks, push, merge when Lucas says.
 - t74 merged to main and live (Dec 23); menu overflow check all OK.
 - **t75:** seasonal creatures (models/Creatures.ts): skeletons, ghosts, pumpkin dudes, witch, pumpkin brute in Haunted Hollow; elves + nutcracker in Frost Village. Open idea: creature-shaped ragdolls (they reuse the soldier ragdoll in creature colours).
+- t75 merged to main and live (Dec 23).
