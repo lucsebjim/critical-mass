@@ -335,7 +335,7 @@ tests/           # Vitest unit tests
 | t71 | Finish the pixel look: soft sunbeams, background and ground detail, full gallery | Done |
 | t72 | Pixel UI: pixel fonts, fat level-coloured lettering, square panels, pixel menu backdrop | Done |
 | t73 | More unique models: attack-run building styles, Frost Village set, menu crew and parked jets | Done |
-| t74 | Own chunky pixel font, HD-2D finish (glow, grade, vignette), little details | In progress |
+| t74 | Own chunky pixel font, HD-2D finish (glow, grade, vignette), little details | Done |
 | t74 | Own pixel font (Critical Pixel), HD-2D finish (grade, vignette, glow), little details | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
@@ -992,7 +992,7 @@ gains menuPreview.
 - Details: birds, butterflies or bats per level, falling leaves / petals (jungle, swamp, ruins, Haunted
   Hollow), flowers between the grass and mushrooms in damp levels (GroundDetail extras).
 
-## t74 — Pixel font, HD-2D finish, little details (in progress)
+## t74 — Pixel font, HD-2D finish, little details
 - Critical Pixel: the game's own font matching Lucas's "Pixel Game" sample (7-pixel caps, 2-pixel
   strokes). Glyphs in tools/font/glyphs.py, built by tools/font/build.py into
   src/assets/fonts/CriticalPixel.woff2; used for all UI text (Tiny5 fallback). `font-synthesis: none`.
@@ -1001,4 +1001,4 @@ gains menuPreview.
   side vignette in Atmosphere.
 - Little details: critters per level (birds, butterflies, bats), falling leaves / petals, flowers and
   mushrooms on the ground (theme/atmosphere.ts fields grade, critters, fall, flowers, mushrooms).
-- Still to do: menu overflow check with the new font, docs/NOTES, commit, push, merge.
+- Menu overflow check: all 28 pages fit at 1280×720 and 667×375.

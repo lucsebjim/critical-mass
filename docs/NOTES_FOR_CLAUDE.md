@@ -281,3 +281,4 @@ Things he asked for, changed his mind on, or rejected. Follow these unless he sa
 - t72–t73 merged to main and live (Dec 17).
 - **t74 (built, not merged):** Critical Pixel font (tools/font), HD-2D finish (grade, vignette, gentle glow), critters / falling leaves / flowers / mushrooms. To resume: check the menu overflow script with the new font, then ask Lucas to merge.
 - **t74 (in progress, branch t74-font-finish, committed locally, not pushed):** own font Critical Pixel, HD-2D finish, critters/flowers/falling leaves. Remaining: overflow check (/tmp/scripts/overflow.py), final checks, push, merge when Lucas says.
+- t74 merged to main and live (Dec 23); menu overflow check all OK.
