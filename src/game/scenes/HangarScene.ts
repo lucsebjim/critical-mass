@@ -1,3 +1,4 @@
+import { HANGAR_BANDS, pixelateScene, pixelStyleOn } from '../effects/PixelLayer';
 import Phaser from 'phaser';
 import { seasonOf } from '../../state/season';
 import { hangarFestive } from '../models/Festive';
@@ -201,6 +202,8 @@ export class HangarScene extends Phaser.Scene {
     this.pauseCtl = new PauseController(this);
     this.ambience.start();
     this.events.once('shutdown', () => { this.ambience.stop(); this.engine.stop(); this.takeoff?.destroy(); this.chatter.hush(); });
+    // t76: the hangar and the take-off cutscene use the pixel-art look too.
+    if (pixelStyleOn()) pixelateScene(this, HANGAR_BANDS);
 
     // ── Pause on visibility ──────────────────────────────────────────────────
     this.visibilityHandler = () => {

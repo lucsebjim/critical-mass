@@ -42,7 +42,7 @@ export function applyPostFx(scene: Phaser.Scene): void {
   const bright = brightLevel(scene.sys.settings.key === 'MenuScene' ? gameUi.menuPreview : missionState.level);
   // t74: pixel scenes get the HD-2D finish: a glow only on the very brightest pixels (lamps, windows,
   // muzzle flashes, sun), slightly richer colour; the picture itself stays sharp (no blur, no wash-out).
-  if (scene.sys.settings.key === 'AttackRunScene' || scene.sys.settings.key === 'GroundAssaultScene' || scene.sys.settings.key === 'MenuScene') {
+  if (scene.sys.settings.key === 'AttackRunScene' || scene.sys.settings.key === 'GroundAssaultScene' || scene.sys.settings.key === 'MenuScene' || scene.sys.settings.key === 'HangarScene') {
     if (q === 'high' && !bright) {
       const par = f.addParallelFilters();
       par.top.addThreshold(PIXEL_FINISH.glowThreshold, 1);

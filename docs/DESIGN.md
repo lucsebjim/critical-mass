@@ -337,6 +337,7 @@ tests/           # Vitest unit tests
 | t73 | More unique models: attack-run building styles, Frost Village set, menu crew and parked jets | Done |
 | t74 | Own chunky pixel font, HD-2D finish (glow, grade, vignette), little details | Done |
 | t75 | Spooky creatures in Haunted Hollow, elves and a nutcracker in Frost Village | Done |
+| t76 | Pixel-art look in the hangar and the take-off cutscene | Built |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
@@ -1003,3 +1004,9 @@ the front hand (Bullet.bolt, colour per creature) and their hand orb flares when
 Village: elves (striped stockings, bell shoes, pointy ears, floppy hat with bell, candy-striped toy
 guns, gingerbread shield) and a nutcracker heavy (bearskin hat, beard, clacking jaw, gold gun).
 Ragdolls use creaturePalette colours. Gallery enemy entries show the creatures and flash their attack.
+
+## t76 — Pixel hangar and take-off
+HangarScene runs pixelateScene with HANGAR_BANDS: the top-down hangar (floor, crew, live props, bay
+doors), the jet (a Container), and the side-view take-off cutscene (far/mid hills and the runway, depth
+20.x; its sky stays smooth like the play scenes). pixelateScene now also takes Containers and
+Rectangles. The hangar gets the pixel finish instead of the old bloom.

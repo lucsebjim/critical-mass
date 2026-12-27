@@ -112,15 +112,19 @@ export function pixelateScene(scene: Phaser.Scene, bands: readonly [number, numb
   const sync = () => {
     for (const o of [...scene.children.list]) {
       const tag = o as unknown as { __pix?: boolean };
-      if (!(o instanceof Phaser.GameObjects.Graphics) || tag.__pix) continue;
+      // Graphics layers, plus (t76) containers and filled shapes such as the hangar's jet and bay doors.
+      const ok = o instanceof Phaser.GameObjects.Graphics || o instanceof Phaser.GameObjects.Container || o instanceof Phaser.GameObjects.Rectangle;
+      if (!ok || tag.__pix) continue;
       tag.__pix = true;
-      const bi = bands.findIndex(([a, b]) => o.depth >= a && o.depth < b);
+      const d = (o as unknown as { depth: number }).depth;
+      const bi = bands.findIndex(([a, b]) => d >= a && d < b);
       if (bi < 0) continue;
-      const add = o.blendMode !== Phaser.BlendModes.NORMAL;
+      const src = o as unknown as Src;
+      const add = src.blendMode !== Phaser.BlendModes.NORMAL;
       const key = `${bi}${add ? 'a' : ''}`;
       const g = groups.get(key);
-      if (g) g.add(o);
-      else groups.set(key, new PixelLayer(scene, o, { outline: !add && bands[bi][2], rim: !add && bands[bi][3], depth: add ? o.depth : bands[bi][1] - 0.001 }));
+      if (g) g.add(src);
+      else groups.set(key, new PixelLayer(scene, src, { outline: !add && bands[bi][2], rim: !add && bands[bi][3], depth: add ? d : bands[bi][1] - 0.001 }));
     }
   };
   const tick = () => { sync(); for (const l of groups.values()) l.update(); };
@@ -154,4 +158,9 @@ export function enablePixelStyle(
 /** t72: menu scene bands: far backdrop, sky battle, hills + airbase, then the atmosphere layers. */
 export const MENU_BANDS: readonly [number, number, boolean, boolean][] = [
   [0.05, 1.4, true, true], [1.4, 1.6, true, false], [1.9, 2.9, true, true], [4.28, 4.32, false, false], [4.35, 4.4, true, false],
+];
+
+/** t76: hangar bands: the top-down hangar (floor, crew, doors), the jet, then the take-off cutscene. */
+export const HANGAR_BANDS: readonly [number, number, boolean, boolean][] = [
+  [-0.5, 3.5, true, true], [3.5, 4.5, true, true], [20.05, 20.25, true, true], [20.25, 20.4, true, true],
 ];
