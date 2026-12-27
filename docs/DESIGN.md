@@ -337,7 +337,7 @@ tests/           # Vitest unit tests
 | t73 | More unique models: attack-run building styles, Frost Village set, menu crew and parked jets | Done |
 | t74 | Own chunky pixel font, HD-2D finish (glow, grade, vignette), little details | Done |
 | t75 | Spooky creatures in Haunted Hollow, elves and a nutcracker in Frost Village | Done |
-| t76 | Pixel-art look in the hangar and the take-off cutscene | Built |
+| t76 | Pixel-art look in the hangar and the take-off cutscene | Done |
 
 Next ideas (each its own ticket, not scheduled): see "Open ideas" in `docs/NOTES_FOR_CLAUDE.md`.
 
